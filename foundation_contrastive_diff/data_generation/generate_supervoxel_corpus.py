@@ -395,7 +395,8 @@ def all_cases(args):
     cases_root = getattr(args, "cases_root", None)
     cases = bundle_cases(cases_root) if cases_root else train_cases(args.source_manifest)
     remap = [item.split("=", 1) for item in (getattr(args, "ct_path_map", None) or [])]
-    if not remap:
+    roots = [Path(root) for root in (getattr(args, "ct_search_roots", None) or [])]
+    if not remap and not roots:
         return cases
     for old, _ in remap:
         if not old:
@@ -404,7 +405,17 @@ def all_cases(args):
     def moved(path):
         for old, new in remap:
             if path.startswith(old):
-                return new + path[len(old):]
+                path = new + path[len(old):]
+                break
+        if roots and not os.path.isfile(path):
+            name = os.path.basename(path)
+            stem = name[:-len(".nii.gz")] if name.endswith(".nii.gz") else name
+            parts = stem.split("_")
+            for root in roots:
+                # flat (<root>/<name>) or the CT-RATE layout (<root>/train_12/train_12_a/train_12_a_1.nii.gz)
+                for candidate in (root / name, root / "_".join(parts[:2]) / "_".join(parts[:3]) / name):
+                    if candidate.is_file():
+                        return str(candidate)
         return path
 
     return [(case, moved(path), patient) for case, path, patient in cases]
@@ -562,6 +573,9 @@ def parse_args(argv=None):
                                              "--source_manifest, e.g. the CT-RATE preview cases")
     parser.add_argument("--ct_path_map", nargs="*", metavar="OLD=NEW",
                         help="Rewrite CT paths that start with OLD to start with NEW (moved scan folders)")
+    parser.add_argument("--ct_search_roots", nargs="*", metavar="DIR",
+                        help="For CT files that are missing (e.g. broken symlinks), look in DIR/<name> and in the "
+                             "CT-RATE layout DIR/train_12/train_12_a/<name>")
     parser.add_argument("--output", required=True)
     parser.add_argument("--scenes_per_ct", type=int, default=8)
     parser.add_argument("--tiers", nargs="+", default=["T1", "T2"], choices=["T1", "T2", "T2near"])

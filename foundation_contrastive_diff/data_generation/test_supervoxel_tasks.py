@@ -367,6 +367,14 @@ class GeneratorTests(unittest.TestCase):
             moved = corpus.all_cases(corpus.parse_args(["--source_manifest", str(source), "--output", folder,
                                                         "--ct_path_map", "a.nii=new/a.nii"]))
             self.assertEqual(moved, [("a", "new/a.nii.gz", "p1")])
+            nested = root / "train_fixed" / "train_7" / "train_7_a"
+            nested.mkdir(parents=True)
+            (nested / "train_7_a_1.nii.gz").write_bytes(b"")
+            source.write_text(json.dumps(dict(case="train_7_a_1", ct_source_path="gone/train_7_a_1.nii.gz",
+                                              split="train", patient_key="p7")) + "\n")
+            found = corpus.all_cases(corpus.parse_args(["--source_manifest", str(source), "--output", folder,
+                                                        "--ct_search_roots", str(root / "train_fixed")]))
+            self.assertEqual(found, [("train_7_a_1", str(nested / "train_7_a_1.nii.gz"), "p7")])
             source.write_text(source.read_text() + json.dumps(
                 dict(case="c", ct_source_path="c.nii.gz", split="train", patient_key="p2")) + "\n")
             with self.assertRaises(ValueError):
