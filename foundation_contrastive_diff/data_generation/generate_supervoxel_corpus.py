@@ -15,6 +15,12 @@ never episode targets; they teach the model to ignore findings present in both i
 Scenes are deterministic per (case, scene index) and resumable. T2-near families are only
 generated with ``--tiers T1 T2 T2near`` (use a separate --output for the ablation corpus).
 
+CT-RATE CTs whose files are gone (the CT-RATE_scans symlinks point to a deleted train_fixed copy) are
+re-downloaded from Hugging Face with ``--ctrate_fetch_root DIR`` (gated dataset: accept the terms and
+log in once). The next CT downloads while the current one generates; each downloaded CT is checked
+against its segmentations (air-like lungs, soft-tissue heart) and deleted after its scenes unless
+``--ctrate_keep``. ``--check_fetch N`` tries N of them first.
+
 Example (one campus GPU node, slice 0 of 8):
     python -m data_generation.generate_supervoxel_corpus \
         --source_manifest /cs/labs/josko/sahar_aharon/fcd_train/manifest_split.jsonl \
@@ -35,12 +41,16 @@ import sys
 import tempfile
 import time
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
 from data_generation import supervoxel_render as render
 from data_generation import supervoxel_tasks as tasks
+from data_generation.fetch_ctrate_preview_cases import NO_CHEST as CTRATE_PROBE
+from data_generation.fetch_ctrate_preview_cases import REPO as CTRATE_REPO
+from data_generation.fetch_ctrate_preview_cases import volume_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 CT_ENTITIES = ROOT.parent / "python_files" / "CT_entities"
@@ -114,20 +124,39 @@ def spacing_from_affine(affine):
     return (float(zooms[2]), float(zooms[0]), float(zooms[1]))
 
 
-def load_case(case, ct_path, templates):
+def load_case(case, ct_path, templates, verify=None):
+    """CT + segmentations in the generator frame. Every segmentation must share the CT grid. With a
+    dict as verify (re-downloaded CTs whose segmentations predate them), also check that the
+    segmentations belong to this CT and store the check in it."""
     ct, affine = load_volume(ct_path)
-    segs, missing = {}, []
+    segs, missing, affines = {}, [], {}
     for name, template in templates.items():
         path = template.format(case=case)
         if os.path.isfile(path):
-            segs[name] = load_volume(path)[0] > 0.5
+            mask, affines[name] = load_volume(path)
+            if mask.shape != ct.shape:
+                raise ValueError(f"{case}: {name} grid {mask.shape} differs from the CT {ct.shape}")
+            segs[name] = mask > 0.5
         else:
             missing.append(name)
     if any(name in missing for name in REQUIRED_SEGS):
         raise FileNotFoundError(f"{case}: missing lobe segmentations {missing}")
     segs["lungs"] = np.logical_or.reduce([segs[name] for name in REQUIRED_SEGS])
+    if verify is not None:
+        verify.update(segmentation_alignment(ct, segs, affine, affines))
+        if not verify["aligned"]:
+            raise ValueError(f"{case}: the segmentations do not match this CT ({verify})")
     ct, segs = crop_like_generator(ct, segs)
     return ct, segs, affine, missing
+
+
+def segmentation_alignment(ct, segs, affine, seg_affines):
+    """Air-like lungs and soft-tissue heart under the masks (a flipped / other volume fails)."""
+    lung_hu = float(ct[segs["lungs"]].mean())
+    heart_hu = float(ct[segs["heart"]].mean()) if segs.get("heart") is not None and segs["heart"].any() else None
+    return dict(lung_mean_hu=round(lung_hu), heart_mean_hu=None if heart_hu is None else round(heart_hu),
+                affine_match=all(np.allclose(value, affine, atol=1e-2) for value in seg_affines.values()),
+                aligned=lung_hu < -400 and (heart_hu is None or heart_hu > -300))
 
 
 def save_nifti(array, affine, path):
@@ -396,6 +425,8 @@ def all_cases(args):
     cases = bundle_cases(cases_root) if cases_root else train_cases(args.source_manifest)
     remap = [item.split("=", 1) for item in (getattr(args, "ct_path_map", None) or [])]
     roots = [Path(root) for root in (getattr(args, "ct_search_roots", None) or [])]
+    if getattr(args, "ctrate_fetch_root", None):
+        roots.append(ctrate_target("train_1_a_1", args.ctrate_fetch_root).parents[2])  # earlier downloads
     if not remap and not roots:
         return cases
     for old, _ in remap:
@@ -531,6 +562,70 @@ def status(output):
                 **errors, generator_version=config.get("version"))
 
 
+def ctrate_target(case, root):
+    """Where fetch_ctrate puts a case: <root>/dataset/train_fixed/train_12/train_12_a/train_12_a_1.nii.gz."""
+    return Path(root) / volume_paths(f"{case}.nii.gz")[0]
+
+
+def needs_fetch(case, ct_path, args):
+    return bool(getattr(args, "ctrate_fetch_root", None)) and source_kind(case) == "ct_rate" \
+        and not os.path.isfile(ct_path)
+
+
+def fetch_ctrate(case, root, revision=None):
+    """Download a CT-RATE train_fixed volume (stored in HU, the exact file the campus segmentations were
+    made from). With root=<old dataset dir> it lands where the broken CT-RATE_scans symlinks point."""
+    from huggingface_hub import hf_hub_download
+
+    target = ctrate_target(case, root)
+    if target.is_file():
+        return str(target)
+    return hf_hub_download(CTRATE_REPO, volume_paths(f"{case}.nii.gz")[0], repo_type="dataset",
+                           revision=revision, local_dir=str(root))
+
+
+def ctrate_revision():
+    """Resolve the dataset revision once and fail at startup without access to the gated dataset."""
+    try:
+        from huggingface_hub import HfApi, hf_hub_download
+    except ImportError as error:
+        raise SystemExit("--ctrate_fetch_root needs huggingface_hub: pip install huggingface_hub") from error
+    try:
+        revision = HfApi().dataset_info(CTRATE_REPO).sha
+        with tempfile.TemporaryDirectory() as folder:
+            hf_hub_download(CTRATE_REPO, CTRATE_PROBE, repo_type="dataset", revision=revision, local_dir=folder)
+    except Exception as error:
+        raise SystemExit(f"No access to the gated {CTRATE_REPO} ({type(error).__name__}: {error}). Accept the "
+                         f"terms on https://huggingface.co/datasets/{CTRATE_REPO} with your account, then run "
+                         "`hf auth login` (or export HF_TOKEN) on this machine") from error
+    return revision
+
+
+def check_fetch(args, count):
+    """Download `count` missing CT-RATE CTs, verify them against their segmentations, measure speed."""
+    templates = seg_templates(args)
+    cases = all_cases(args)
+    todo = [(case, path) for case, path, _ in cases if needs_fetch(case, path, args)
+            and all(os.path.isfile(templates[name].format(case=case)) for name in REQUIRED_SEGS)]
+    revision = ctrate_revision()
+    results = []
+    for case, _ in todo[:count]:
+        started, report = time.time(), {}
+        try:
+            path = fetch_ctrate(case, args.ctrate_fetch_root, revision)
+            seconds = time.time() - started
+            load_case(case, path, templates, verify=report)
+            results.append(dict(case=case, seconds=round(seconds, 1), mb=round(os.path.getsize(path) / 1e6), **report))
+        except Exception as error:
+            results.append(dict(case=case, error=f"{type(error).__name__}: {error}"[:300], **report))
+    ok = [result for result in results if "seconds" in result]
+    mean_mb = float(np.mean([result["mb"] for result in ok])) if ok else None
+    return dict(revision=revision, missing_ctrate_with_lobes=len(todo), checked=len(results),
+                aligned=sum(bool(result.get("aligned")) for result in results),
+                mb_per_s=round(sum(r["mb"] for r in ok) / max(sum(r["seconds"] for r in ok), 1e-6), 1) if ok else None,
+                all_missing_gb=round(len(todo) * mean_mb / 1000) if ok else None, results=results)
+
+
 def source_kind(case):
     """ct_rate (train_*), luna (1.3.6.* UIDs) or the case-name prefix (e.g. ABD_LYMPH)."""
     if case.startswith("train_"):
@@ -553,6 +648,8 @@ def check_inputs(args):
         entry["ct_present"] += has_ct
         entry["lobes_present"] += has_lobes
         entry["usable"] += has_ct and has_lobes
+        if has_lobes and needs_fetch(case, ct_path, args):
+            entry["downloadable"] = entry.get("downloadable", 0) + 1
         if not has_ct:
             missing.setdefault(kind, []).append(ct_path)
     folders = {}
@@ -562,6 +659,7 @@ def check_inputs(args):
             if folder not in folders:
                 folders[folder] = dict(exists=os.path.isdir(folder), readable=os.access(folder, os.R_OK | os.X_OK))
     return dict(by_source=report, usable_total=sum(entry["usable"] for entry in report.values()),
+                downloadable_total=sum(entry.get("downloadable", 0) for entry in report.values()),
                 missing_ct_examples={kind: paths[:3] for kind, paths in missing.items()},
                 missing_ct_folders=folders)
 
@@ -576,6 +674,14 @@ def parse_args(argv=None):
     parser.add_argument("--ct_search_roots", nargs="*", metavar="DIR",
                         help="For CT files that are missing (e.g. broken symlinks), look in DIR/<name> and in the "
                              "CT-RATE layout DIR/train_12/train_12_a/<name>")
+    parser.add_argument("--ctrate_fetch_root", metavar="DIR",
+                        help="Download missing CT-RATE CTs from Hugging Face (gated: `hf auth login`) into "
+                             "DIR/dataset/train_fixed/... while the previous CT generates")
+    parser.add_argument("--ctrate_keep", action="store_true",
+                        help="Keep downloaded CTs (default: delete each once its scenes are written)")
+    parser.add_argument("--check_fetch", type=int, default=0, metavar="N",
+                        help="Download N missing CT-RATE CTs, check them against their segmentations and report "
+                             "the download speed; no generation")
     parser.add_argument("--output", required=True)
     parser.add_argument("--scenes_per_ct", type=int, default=8)
     parser.add_argument("--tiers", nargs="+", default=["T1", "T2"], choices=["T1", "T2", "T2near"])
@@ -608,6 +714,8 @@ def parse_args(argv=None):
         parser.error("--source_manifest or --cases_root is required for generation")
     if not 0 <= args.slice_index < args.num_slices:
         parser.error("Invalid slice")
+    if args.check_fetch and not args.ctrate_fetch_root:
+        parser.error("--check_fetch needs --ctrate_fetch_root")
     if args.benchmark and not args.max_cases:
         args.max_cases = 3
     return args
@@ -660,10 +768,14 @@ def main(argv=None):
     if args.status:
         print(json.dumps(status(output), indent=1))
         return 0
+    if args.check_fetch:
+        print(json.dumps(check_fetch(args, args.check_fetch), indent=1))
+        return 0
     if args.check_inputs:
         print(json.dumps(check_inputs(args), indent=1))
         return 0
     check_environment(args)
+    args.ctrate_revision = ctrate_revision() if args.ctrate_fetch_root else None
     templates = seg_templates(args)
     every = all_cases(args)
     cases = every[args.slice_index::args.num_slices]
@@ -676,14 +788,37 @@ def main(argv=None):
     donors = DonorBank(seed=args.slice_index)
     started = time.time()
     setups, timings, gpu_peaks, banks = [], [], [], []
+    downloads = ThreadPoolExecutor(1) if args.ctrate_fetch_root else None
+    fetching = {}
+
+    def pending_scenes(case):
+        return [index for index in range(args.scenes_per_ct)
+                if not (output / case / f"scene{index:04d}" / "params.json").is_file()]
+
+    def prefetch(start):
+        """Download the next CT that still has scenes to generate while this one generates."""
+        for case, ct_path, _ in cases[start:]:
+            if pending_scenes(case):
+                if needs_fetch(case, ct_path, args) and case not in fetching:
+                    fetching[case] = downloads.submit(fetch_ctrate, case, args.ctrate_fetch_root,
+                                                      args.ctrate_revision)
+                return
+
     for number, (case, ct_path, patient) in enumerate(cases):
-        pending = [index for index in range(args.scenes_per_ct)
-                   if not (output / case / f"scene{index:04d}" / "params.json").is_file()]
+        pending = pending_scenes(case)
         if not pending:
             continue
+        downloaded, download_wait = None, 0.0
         try:
             setup_started = time.time()
-            ct, segs, affine, missing = load_case(case, ct_path, templates)
+            if needs_fetch(case, ct_path, args):
+                if case not in fetching:
+                    prefetch(number)
+                ct_path = downloaded = fetching.pop(case).result()
+                download_wait = time.time() - setup_started
+            if downloads:
+                prefetch(number + 1)
+            ct, segs, affine, missing = load_case(case, ct_path, templates, verify={} if downloaded else None)
             cache = output / "_supervoxels" / f"{case}_mm.npy"
             try:
                 supervoxels = np.load(cache) if cache.is_file() else None
@@ -704,7 +839,8 @@ def main(argv=None):
                 render.release_gpu(args.device)
             else:
                 bank = None
-            setups.append(time.time() - setup_started - (banks[-1]["seconds"] + banks[-1]["wait"] if bank else 0.0))
+            setups.append(time.time() - setup_started - download_wait
+                          - (banks[-1]["seconds"] + banks[-1]["wait"] if bank else 0.0))
             for index in pending:
                 record = with_oom_retry(
                     lambda: generate_scene(ctx, case, patient, index, args, affine, bank, donors,
@@ -717,6 +853,7 @@ def main(argv=None):
             donors.add(ctx)
             held = render.gpu_held_gb(args.device)
             print(f"[{number + 1}/{len(cases)}] {case}: {len(pending)} scenes, setup {setups[-1]:.0f}s, "
+                  + (f"download wait {download_wait:.0f}s, " if downloaded else "")
                   + (f"devices {banks[-1]['seconds']:.0f}s (+{banks[-1]['wait']:.0f}s waiting for a GPU slot), "
                      if bank else "")
                   + f"missing segs={missing}, elapsed {time.time() - started:.0f}s, "
@@ -729,6 +866,12 @@ def main(argv=None):
                 stream.write(json.dumps(dict(case=case, error=repr(error))) + "\n")
             ctx = bank = None
             render.release_gpu(args.device)
+        finally:
+            if downloaded and not args.ctrate_keep:
+                with contextlib.suppress(OSError):
+                    os.remove(downloaded)
+    if downloads:
+        downloads.shutdown(wait=True, cancel_futures=True)
     summary = speed_summary(setups, timings, time.time() - started, args.device, gpu_peaks, banks)
     (output / "logs").mkdir(exist_ok=True)
     (output / "logs" / f"speed_slice{args.slice_index}.json").write_text(json.dumps(summary, indent=1) + "\n",

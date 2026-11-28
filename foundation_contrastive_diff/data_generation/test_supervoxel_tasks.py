@@ -410,6 +410,73 @@ class GeneratorTests(unittest.TestCase):
             self.assertLess(report[0]["linearity_relative_error"], 0.02)
             self.assertGreater(report[0]["family_success"], 0)
 
+    def test_ctrate_download_on_demand_verify_and_cleanup(self):
+        ct, segs = phantom()
+
+        def save(volume, path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            data = np.transpose(np.flip(volume, 0), (1, 2, 0)).astype(np.float32)
+            nib.save(nib.Nifti1Image(np.ascontiguousarray(data), np.eye(4)), str(path))
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            other_volume = ct.copy()
+            other_volume[np.logical_or.reduce([segs[name] for name in corpus.REQUIRED_SEGS])] = 40.0
+            remote = {"train_5_a_1": root / "remote" / "good.nii.gz", "train_6_a_1": root / "remote" / "other.nii.gz"}
+            save(ct, remote["train_5_a_1"])
+            save(other_volume, remote["train_6_a_1"])
+            templates = {}
+            for name in corpus.SEG_TEMPLATES:
+                if name in segs:
+                    templates[name] = str(root / "segs" / f"{{case}}_{name}.nii.gz")
+                    for case in remote:
+                        save(segs[name].astype(np.float32), Path(templates[name].format(case=case)))
+            manifest = root / "manifest.jsonl"
+            manifest.write_text("".join(json.dumps(dict(case=case, ct_source_path=str(root / "links" / f"{case}.nii.gz"),
+                                                        split="train", patient_key=case[:7])) + "\n" for case in remote))
+            calls = []
+
+            def hf_hub_download(repo, filename, repo_type, revision, local_dir):
+                calls.append((filename, revision))
+                target = Path(local_dir) / filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                case = Path(filename).name.removesuffix(".nii.gz")
+                target.write_bytes(remote[case].read_bytes() if case in remote else b"")
+                return str(target)
+
+            hub = unittest.mock.Mock(hf_hub_download=hf_hub_download)
+            hub.HfApi.return_value.dataset_info.return_value.sha = "rev1"
+            fetch_root = root / "dataset_root"
+            original = tasks.CTContext
+            with unittest.mock.patch.dict(corpus.SEG_TEMPLATES, templates, clear=True), \
+                    unittest.mock.patch.dict("sys.modules", {"huggingface_hub": hub}), \
+                    unittest.mock.patch.object(tasks, "CTContext", side_effect=lambda c, s, **k: original(
+                        c, s, downsample=2, supervoxel_downsample=2, n_supervoxels=300, supervoxels=k.get("supervoxels"))):
+                corpus.main(["--source_manifest", str(manifest), "--output", str(root / "corpus"), "--scenes_per_ct", "1",
+                             "--devices_prob", "0", "--ctrate_fetch_root", str(fetch_root)])
+                self.assertTrue((root / "corpus" / "train_5_a_1" / "scene0000" / "params.json").is_file())
+                errors = (root / "corpus" / "errors_slice0.jsonl").read_text()
+                self.assertIn("train_6_a_1", errors)
+                self.assertIn("do not match", errors)
+                self.assertEqual(sorted(name for name, _ in calls if name.endswith(".nii.gz")), [
+                    "dataset/train_fixed/train_5/train_5_a/train_5_a_1.nii.gz",
+                    "dataset/train_fixed/train_6/train_6_a/train_6_a_1.nii.gz"])
+                self.assertEqual({revision for _, revision in calls}, {"rev1"})
+                self.assertEqual(list(fetch_root.rglob("*.nii.gz")), [])  # deleted after use
+                config = json.loads((root / "corpus" / "generator_config.json").read_text())
+                self.assertEqual(config["args"]["ctrate_revision"], "rev1")
+                args = corpus.parse_args(["--source_manifest", str(manifest), "--output", str(root / "corpus"),
+                                          "--ctrate_fetch_root", str(fetch_root), "--check_inputs"])
+                self.assertEqual(corpus.check_inputs(args)["downloadable_total"], 2)
+                check = corpus.check_fetch(args, 2)
+                self.assertEqual((check["checked"], check["aligned"], check["missing_ctrate_with_lobes"]), (2, 1, 2))
+                self.assertGreater(check["results"][1]["lung_mean_hu"], -400)
+                found = corpus.all_cases(args)  # kept downloads are found without another download
+                self.assertEqual(found[0][1], str(corpus.ctrate_target("train_5_a_1", fetch_root)))
+                hub.hf_hub_download = unittest.mock.Mock(side_effect=PermissionError("gated"))
+                with self.assertRaises(SystemExit):
+                    corpus.ctrate_revision()
+
     def test_export_bundle_and_local_preview_gallery(self):
         from data_generation import export_preview_cases as export
         from data_generation import preview_supervoxel_families as preview

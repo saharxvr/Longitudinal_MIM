@@ -14,6 +14,8 @@ for nvrtc in "${VIRTUAL_ENV:-}"/lib/python3*/site-packages/nvidia/cuda_nvrtc/lib
 done
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
+# --ctrate_fetch_root downloads (hf_xet): no chunk cache in ~/.cache, the home quota is small.
+export HF_XET_CHUNK_CACHE_SIZE_BYTES="${HF_XET_CHUNK_CACHE_SIZE_BYTES:-0}"
 CONFIG="${CONFIG:-configs/few_shot_6_9_12.yaml}"
 value() { python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))[sys.argv[2]])' "$CONFIG" "$1"; }
 CORPUS="$(value corpus_root)"
@@ -62,6 +64,8 @@ case "$stage" in
     echo "Stop all workers: kill \$(cat $CORPUS/logs/generate_slice*.pid)" ;;
   generate_check)
     # Before (re)launching: per source, how many train CTs have their CT file and lobe segmentations.
+    # Missing CT-RATE CTs: add --ctrate_fetch_root DIR (downloadable count), and --check_fetch 3 to
+    # download 3 of them, verify them against their segmentations and measure the download speed.
     python -u -m data_generation.generate_supervoxel_corpus --source_manifest "$DATA/manifest_split.jsonl" \
       --output "$CORPUS" --check_inputs "$@" ;;
   generate_status)

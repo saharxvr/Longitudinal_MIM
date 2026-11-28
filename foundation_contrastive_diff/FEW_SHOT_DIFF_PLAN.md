@@ -334,6 +334,13 @@ Not yet implemented:
      Workers free GPU memory after every scene, retry a scene after an out-of-memory error, and
      release the insertion slot while waiting to retry. Keep N fixed for one corpus; stop all workers
      before relaunching with another N.
+   - `bash training/run_few_shot.sh generate_check` before launching: per source, how many train CTs
+     have their CT file and lobe segmentations. The campus `CT-RATE_scans` entries are symlinks to a
+     `train_fixed` copy that was deleted, so add `--ctrate_fetch_root DIR` to generation: missing CT-RATE
+     CTs are re-downloaded from Hugging Face (the same HU files the segmentations were made from), the
+     next CT downloads while the current one generates, each download is checked against its
+     segmentations (air-like lungs, soft-tissue heart), and deleted after its scenes unless
+     `--ctrate_keep`. `generate_check --ctrate_fetch_root DIR --check_fetch 3` tries 3 first.
    - `bash training/run_few_shot.sh generate_status`: scenes done / expected, the measured
      rate over the last 30 minutes, ETA, error count, each worker's last log line, and GPU memory.
    - Then `manifest` and `stores`.
