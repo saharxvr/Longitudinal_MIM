@@ -572,6 +572,24 @@ def needs_fetch(case, ct_path, args):
         and not os.path.isfile(ct_path)
 
 
+def fetched_earlier(case, args):
+    """A CT-RATE CT that hf_hub_download already put under --ctrate_fetch_root (huggingface_hub writes
+    <root>/.cache/huggingface/download/<file>.metadata for each file it downloads into a local_dir)."""
+    root = getattr(args, "ctrate_fetch_root", None)
+    if not root or source_kind(case) != "ct_rate":
+        return False
+    filename = volume_paths(f"{case}.nii.gz")[0]
+    return ctrate_target(case, root).is_file() and \
+        (Path(root) / ".cache" / "huggingface" / "download" / f"{filename}.metadata").is_file()
+
+
+def fetch_list(cases, args):
+    """Cases whose CT is downloaded, verified and deleted after use. Decided once per worker: a download
+    lands where the old CT-RATE_scans symlink points, so that link resolves again afterwards."""
+    return {case for case, ct_path, _ in cases
+            if needs_fetch(case, ct_path, args) or fetched_earlier(case, args)}
+
+
 class CTRateAccessError(RuntimeError):
     """Hugging Face refused a download (logged out, token revoked, terms not accepted)."""
 
@@ -820,6 +838,7 @@ def main(argv=None):
     setups, timings, gpu_peaks, banks = [], [], [], []
     downloads = ThreadPoolExecutor(1) if args.ctrate_fetch_root else None
     fetching = {}
+    to_fetch = fetch_list(cases, args)
 
     def pending_scenes(case):
         return [index for index in range(args.scenes_per_ct)
@@ -827,9 +846,9 @@ def main(argv=None):
 
     def prefetch(start):
         """Download the next CT that still has scenes to generate while this one generates."""
-        for case, ct_path, _ in cases[start:]:
+        for case, _, _ in cases[start:]:
             if pending_scenes(case):
-                if needs_fetch(case, ct_path, args) and case not in fetching:
+                if case in to_fetch and case not in fetching:
                     fetching[case] = downloads.submit(fetch_ctrate, case, args.ctrate_fetch_root,
                                                       args.ctrate_revision)
                 return
@@ -837,11 +856,14 @@ def main(argv=None):
     for number, (case, ct_path, patient) in enumerate(cases):
         pending = pending_scenes(case)
         if not pending:
+            if case in to_fetch and not args.ctrate_keep:  # left over by an earlier run
+                with contextlib.suppress(OSError):
+                    os.remove(ctrate_target(case, args.ctrate_fetch_root))
             continue
         downloaded, download_wait = None, 0.0
         try:
             setup_started = time.time()
-            if needs_fetch(case, ct_path, args):
+            if case in to_fetch:
                 if case not in fetching:
                     prefetch(number)
                 ct_path = downloaded = fetching.pop(case).result()

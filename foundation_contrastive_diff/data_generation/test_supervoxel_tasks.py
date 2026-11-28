@@ -431,9 +431,14 @@ class GeneratorTests(unittest.TestCase):
                     templates[name] = str(root / "segs" / f"{{case}}_{name}.nii.gz")
                     for case in remote:
                         save(segs[name].astype(np.float32), Path(templates[name].format(case=case)))
-            manifest = root / "manifest.jsonl"
-            manifest.write_text("".join(json.dumps(dict(case=case, ct_source_path=str(root / "links" / f"{case}.nii.gz"),
-                                                        split="train", patient_key=case[:7])) + "\n" for case in remote))
+            fetch_root = root / "dataset_root"
+            manifest, links = root / "manifest.jsonl", root / "links.jsonl"
+            # like the campus CT-RATE_scans symlinks: the CT path is where a download lands
+            manifest.write_text("".join(json.dumps(dict(
+                case=case, ct_source_path=str(corpus.ctrate_target(case, fetch_root)), split="train",
+                patient_key=case[:7])) + "\n" for case in remote))
+            links.write_text("".join(json.dumps(dict(case=case, ct_source_path=str(root / "links" / f"{case}.nii.gz"),
+                                                     split="train", patient_key=case[:7])) + "\n" for case in remote))
             calls = []
 
             def hf_hub_download(repo, filename, repo_type, revision, local_dir):
@@ -442,11 +447,13 @@ class GeneratorTests(unittest.TestCase):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 case = Path(filename).name.removesuffix(".nii.gz")
                 target.write_bytes(remote[case].read_bytes() if case in remote else b"")
+                record = Path(local_dir) / ".cache" / "huggingface" / "download" / f"{filename}.metadata"
+                record.parent.mkdir(parents=True, exist_ok=True)
+                record.write_text("rev1")
                 return str(target)
 
             hub = unittest.mock.Mock(hf_hub_download=hf_hub_download)
             hub.HfApi.return_value.dataset_info.return_value.sha = "rev1"
-            fetch_root = root / "dataset_root"
             original = tasks.CTContext
             with unittest.mock.patch.dict(corpus.SEG_TEMPLATES, templates, clear=True), \
                     unittest.mock.patch.dict("sys.modules", {"huggingface_hub": hub}), \
@@ -473,6 +480,11 @@ class GeneratorTests(unittest.TestCase):
                 self.assertGreater(check["results"][1]["lung_mean_hu"], -400)
                 found = corpus.all_cases(args)  # kept downloads are found without another download
                 self.assertEqual(found[0][1], str(corpus.ctrate_target("train_5_a_1", fetch_root)))
+                volume_downloads = len(calls)
+                corpus.main(["--source_manifest", str(manifest), "--output", str(root / "corpus"), "--scenes_per_ct", "1",
+                             "--devices_prob", "0", "--ctrate_fetch_root", str(fetch_root)])
+                self.assertEqual(len(calls), volume_downloads + 1)  # only the startup access probe
+                self.assertEqual(list(fetch_root.rglob("*.nii.gz")), [])  # kept and leftover downloads removed
                 flaky = [ConnectionError("network down")]
 
                 def flaky_download(*args, **kwargs):
@@ -493,7 +505,7 @@ class GeneratorTests(unittest.TestCase):
                     return hf_hub_download(repo, filename, **kwargs)
 
                 hub.hf_hub_download = unittest.mock.Mock(side_effect=denied_volumes)
-                corpus.main(["--source_manifest", str(manifest), "--output", str(root / "denied"), "--scenes_per_ct", "1",
+                corpus.main(["--source_manifest", str(links), "--output", str(root / "denied"), "--scenes_per_ct", "1",
                              "--devices_prob", "0", "--ctrate_fetch_root", str(root / "denied_root")])
                 volume_calls = [call for call in hub.hf_hub_download.call_args_list if call.args[1].endswith(".nii.gz")]
                 self.assertEqual(len(volume_calls), 1)  # the worker stops instead of failing every CT-RATE case
