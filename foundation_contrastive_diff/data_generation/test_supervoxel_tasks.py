@@ -473,6 +473,31 @@ class GeneratorTests(unittest.TestCase):
                 self.assertGreater(check["results"][1]["lung_mean_hu"], -400)
                 found = corpus.all_cases(args)  # kept downloads are found without another download
                 self.assertEqual(found[0][1], str(corpus.ctrate_target("train_5_a_1", fetch_root)))
+                flaky = [ConnectionError("network down")]
+
+                def flaky_download(*args, **kwargs):
+                    if flaky:
+                        raise flaky.pop()
+                    return hf_hub_download(*args, **kwargs)
+
+                hub.hf_hub_download = flaky_download
+                with unittest.mock.patch.object(corpus.time, "sleep") as sleep:
+                    self.assertTrue(Path(corpus.fetch_ctrate("train_5_a_1", root / "retry", "rev1")).is_file())
+                sleep.assert_called_once_with(30)
+                denied = OSError("401 Client Error")
+                denied.response = unittest.mock.Mock(status_code=401)
+
+                def denied_volumes(repo, filename, **kwargs):
+                    if filename.endswith(".nii.gz"):
+                        raise denied
+                    return hf_hub_download(repo, filename, **kwargs)
+
+                hub.hf_hub_download = unittest.mock.Mock(side_effect=denied_volumes)
+                corpus.main(["--source_manifest", str(manifest), "--output", str(root / "denied"), "--scenes_per_ct", "1",
+                             "--devices_prob", "0", "--ctrate_fetch_root", str(root / "denied_root")])
+                volume_calls = [call for call in hub.hf_hub_download.call_args_list if call.args[1].endswith(".nii.gz")]
+                self.assertEqual(len(volume_calls), 1)  # the worker stops instead of failing every CT-RATE case
+                self.assertFalse((root / "denied" / "errors_slice0.jsonl").exists())
                 hub.hf_hub_download = unittest.mock.Mock(side_effect=PermissionError("gated"))
                 with self.assertRaises(SystemExit):
                     corpus.ctrate_revision()

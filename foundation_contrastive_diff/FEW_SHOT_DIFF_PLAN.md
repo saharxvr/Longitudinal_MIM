@@ -340,7 +340,9 @@ Not yet implemented:
      CTs are re-downloaded from Hugging Face (the same HU files the segmentations were made from), the
      next CT downloads while the current one generates, each download is checked against its
      segmentations (air-like lungs, soft-tissue heart), and deleted after its scenes unless
-     `--ctrate_keep`. `generate_check --ctrate_fetch_root DIR --check_fetch 3` tries 3 first.
+     `--ctrate_keep`. `generate_check --ctrate_fetch_root DIR --check_fetch 3` tries 3 first. Network
+     errors are retried with backoff (~35 min); if Hugging Face refuses access (logged out, token
+     revoked) the worker stops with `[fatal]` in its log instead of skipping every CT-RATE CT.
    - `bash training/run_few_shot.sh generate_status`: scenes done / expected, the measured
      rate over the last 30 minutes, ETA, error count, each worker's last log line, and GPU memory.
    - Then `manifest` and `stores`.

@@ -572,16 +572,46 @@ def needs_fetch(case, ct_path, args):
         and not os.path.isfile(ct_path)
 
 
-def fetch_ctrate(case, root, revision=None):
+class CTRateAccessError(RuntimeError):
+    """Hugging Face refused a download (logged out, token revoked, terms not accepted)."""
+
+
+def download_failure(error):
+    """'access' (stop the worker), 'missing' (skip this CT) or 'transient' (network: retry)."""
+    name = type(error).__name__
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    if name == "GatedRepoError" or status in (401, 403):
+        return "access"
+    if name in ("EntryNotFoundError", "RemoteEntryNotFoundError", "RevisionNotFoundError",
+                "RepositoryNotFoundError") or status == 404:
+        return "missing"
+    return "transient"
+
+
+def fetch_ctrate(case, root, revision=None, attempts=8):
     """Download a CT-RATE train_fixed volume (stored in HU, the exact file the campus segmentations were
-    made from). With root=<old dataset dir> it lands where the broken CT-RATE_scans symlinks point."""
+    made from). With root=<old dataset dir> it lands where the broken CT-RATE_scans symlinks point.
+    Network errors are retried with backoff (~35 min in total) so an outage does not skip CTs."""
     from huggingface_hub import hf_hub_download
 
     target = ctrate_target(case, root)
     if target.is_file():
         return str(target)
-    return hf_hub_download(CTRATE_REPO, volume_paths(f"{case}.nii.gz")[0], repo_type="dataset",
-                           revision=revision, local_dir=str(root))
+    for attempt in range(attempts):
+        try:
+            return hf_hub_download(CTRATE_REPO, volume_paths(f"{case}.nii.gz")[0], repo_type="dataset",
+                                   revision=revision, local_dir=str(root))
+        except Exception as error:
+            kind = download_failure(error)
+            if kind == "access":
+                raise CTRateAccessError(f"Hugging Face refused {case} ({type(error).__name__}): log in again "
+                                        "(`hf auth login`) and relaunch") from error
+            if kind == "missing" or attempt == attempts - 1:
+                raise
+            wait = min(30 * 2 ** attempt, 600)
+            print(f"[download] {case}: {type(error).__name__}, retry {attempt + 1}/{attempts - 1} in {wait}s",
+                  flush=True)
+            time.sleep(wait)
 
 
 def ctrate_revision():
@@ -860,6 +890,9 @@ def main(argv=None):
                   f"{3600 * len(timings) / (time.time() - started):.0f} scenes/h"
                   + (f", GPU held {held:.2f} GB" if held is not None else ""), flush=True)
             del ctx, bank
+        except CTRateAccessError as error:  # every later CT-RATE download would fail too
+            print(f"[fatal] {error}", flush=True)
+            break
         except Exception as error:  # keep going; record the failure
             print(f"[error] {case}: {type(error).__name__}: {error}", flush=True)
             with (output / f"errors_slice{args.slice_index}.jsonl").open("a", encoding="utf-8") as stream:
