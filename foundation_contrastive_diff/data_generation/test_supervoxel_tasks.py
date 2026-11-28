@@ -473,6 +473,11 @@ class GeneratorTests(unittest.TestCase):
             estimate = corpus.projection(speed, 2000, 8)
             self.assertGreater(estimate["single_worker_hours"], 0)
             self.assertGreaterEqual(estimate["suggested_workers"], 1)
+            check = corpus.check_inputs(corpus.parse_args(["--cases_root", str(root / "bundle"), "--output",
+                                                           str(root / "corpus"), "--check_inputs"]))
+            self.assertEqual((check["usable_total"], check["missing_ct_examples"]), (1, {}))
+            self.assertEqual([corpus.source_kind(name) for name in ("train_117_a_1", "1.3.6.1.4", "ABD_LYMPH_068")],
+                             ["ct_rate", "luna", "ABD_LYMPH"])
             campus = dict(setup_s_per_ct=6.18, device_insert_s_per_ct=9.35, scene_s_total=1.76,
                           device_insert_gpu_peak_gb_median=7.51, scene_gpu_peak_gb_median=1.48,
                           gpu_total_gb=23.5, ram_peak_gb=15.56, ram_total_gb=125.5, cpu_count=24)

@@ -30,6 +30,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 import time
@@ -505,6 +506,41 @@ def status(output):
                 **errors, generator_version=config.get("version"))
 
 
+def source_kind(case):
+    """ct_rate (train_*), luna (1.3.6.* UIDs) or the case-name prefix (e.g. ABD_LYMPH)."""
+    if case.startswith("train_"):
+        return "ct_rate"
+    if case.startswith("1.3.6."):
+        return "luna"
+    return re.sub(r"[_\-]?\d.*$", "", case) or "other"
+
+
+def check_inputs(args):
+    """Per source: train CTs whose CT file / all lobe segmentations exist (before a long run)."""
+    templates = seg_templates(args)
+    report, missing = {}, {}
+    for case, ct_path, _ in all_cases(args):
+        kind = source_kind(case)
+        entry = report.setdefault(kind, dict(cases=0, ct_present=0, lobes_present=0, usable=0))
+        has_ct = os.path.isfile(ct_path)
+        has_lobes = all(os.path.isfile(templates[name].format(case=case)) for name in REQUIRED_SEGS)
+        entry["cases"] += 1
+        entry["ct_present"] += has_ct
+        entry["lobes_present"] += has_lobes
+        entry["usable"] += has_ct and has_lobes
+        if not has_ct:
+            missing.setdefault(kind, []).append(ct_path)
+    folders = {}
+    for paths in missing.values():
+        for path in paths:
+            folder = os.path.dirname(path)
+            if folder not in folders:
+                folders[folder] = dict(exists=os.path.isdir(folder), readable=os.access(folder, os.R_OK | os.X_OK))
+    return dict(by_source=report, usable_total=sum(entry["usable"] for entry in report.values()),
+                missing_ct_examples={kind: paths[:3] for kind, paths in missing.items()},
+                missing_ct_folders=folders)
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--source_manifest", required=False)
@@ -532,6 +568,8 @@ def parse_args(argv=None):
     parser.add_argument("--seg_root", default=SEG_ROOT)
     parser.add_argument("--build_manifest", action="store_true")
     parser.add_argument("--status", action="store_true", help="Progress, measured rate and ETA of --output")
+    parser.add_argument("--check_inputs", action="store_true",
+                        help="Count train CTs whose CT file and lobe segmentations exist, per source; no generation")
     parser.add_argument("--benchmark", action="store_true",
                         help="Time a few CTs (default --max_cases 3) and project the full corpus; use a scratch --output")
     parser.add_argument("--target_scenes_per_ct", type=int, default=8, help="Corpus size for the --benchmark projection")
@@ -591,6 +629,9 @@ def main(argv=None):
         return 0
     if args.status:
         print(json.dumps(status(output), indent=1))
+        return 0
+    if args.check_inputs:
+        print(json.dumps(check_inputs(args), indent=1))
         return 0
     check_environment(args)
     templates = seg_templates(args)

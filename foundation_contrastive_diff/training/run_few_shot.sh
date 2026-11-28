@@ -2,7 +2,7 @@
 # Few-shot pipeline stages (see FEW_SHOT_DIFF_PLAN.md and configs/README.md "Few-shot ...").
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
-#   | manifest | stores | benchmark | train | eval_synthetic | eval_icu
+#   | generate_check | manifest | stores | benchmark | train | eval_synthetic | eval_icu
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -60,6 +60,10 @@ case "$stage" in
       echo "worker $i/$workers: pid $!, GPU $gpu, log $CORPUS/logs/generate_slice$i.log"
     done
     echo "Stop all workers: kill \$(cat $CORPUS/logs/generate_slice*.pid)" ;;
+  generate_check)
+    # Before (re)launching: per source, how many train CTs have their CT file and lobe segmentations.
+    python -u -m data_generation.generate_supervoxel_corpus --source_manifest "$DATA/manifest_split.jsonl" \
+      --output "$CORPUS" --check_inputs "$@" ;;
   generate_status)
     python -u -m data_generation.generate_supervoxel_corpus --output "$CORPUS" --status
     for log in "$CORPUS"/logs/generate_slice*.log; do
