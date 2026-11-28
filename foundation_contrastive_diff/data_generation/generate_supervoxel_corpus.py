@@ -393,7 +393,21 @@ def bundle_cases(root):
 
 def all_cases(args):
     cases_root = getattr(args, "cases_root", None)
-    return bundle_cases(cases_root) if cases_root else train_cases(args.source_manifest)
+    cases = bundle_cases(cases_root) if cases_root else train_cases(args.source_manifest)
+    remap = [item.split("=", 1) for item in (getattr(args, "ct_path_map", None) or [])]
+    if not remap:
+        return cases
+    for old, _ in remap:
+        if not old:
+            raise ValueError("--ct_path_map entries must look like OLD_PREFIX=NEW_PREFIX")
+
+    def moved(path):
+        for old, new in remap:
+            if path.startswith(old):
+                return new + path[len(old):]
+        return path
+
+    return [(case, moved(path), patient) for case, path, patient in cases]
 
 
 def seg_templates(args):
@@ -546,6 +560,8 @@ def parse_args(argv=None):
     parser.add_argument("--source_manifest", required=False)
     parser.add_argument("--cases_root", help="Local bundle (<case>/ct.nii.gz + <structure>.nii.gz) instead of "
                                              "--source_manifest, e.g. the CT-RATE preview cases")
+    parser.add_argument("--ct_path_map", nargs="*", metavar="OLD=NEW",
+                        help="Rewrite CT paths that start with OLD to start with NEW (moved scan folders)")
     parser.add_argument("--output", required=True)
     parser.add_argument("--scenes_per_ct", type=int, default=8)
     parser.add_argument("--tiers", nargs="+", default=["T1", "T2"], choices=["T1", "T2", "T2near"])

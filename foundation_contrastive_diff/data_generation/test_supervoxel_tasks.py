@@ -364,6 +364,9 @@ class GeneratorTests(unittest.TestCase):
                 dict(case="a", ct_source_path="a.nii.gz", split="train", patient_key="p1"),
                 dict(case="b", ct_source_path="b.nii.gz", split="val", patient_key="p2"))) + "\n")
             self.assertEqual(corpus.train_cases(source), [("a", "a.nii.gz", "p1")])
+            moved = corpus.all_cases(corpus.parse_args(["--source_manifest", str(source), "--output", folder,
+                                                        "--ct_path_map", "a.nii=new/a.nii"]))
+            self.assertEqual(moved, [("a", "new/a.nii.gz", "p1")])
             source.write_text(source.read_text() + json.dumps(
                 dict(case="c", ct_source_path="c.nii.gz", split="train", patient_key="p2")) + "\n")
             with self.assertRaises(ValueError):
