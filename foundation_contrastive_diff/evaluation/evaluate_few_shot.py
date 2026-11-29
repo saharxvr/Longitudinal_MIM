@@ -181,7 +181,7 @@ def run_synthetic_mode(args, heads, config, provenance):
     extractor = make_extractor(config, args)
     predictors, extra = predictors_for(heads, args, config, args.device)
     result = few_shot_eval.run_synthetic(manifest, source, extractor, predictors, config["eval_threshold"],
-                                         shuffle_check=True, seed=args.seed)
+                                         shuffle_check=True, seed=args.seed, ellipse_check=True)
     (output / "summary.json").write_text(json.dumps(dict(
         summary=result["summary"], nuisance_fp_area=result["nuisance_fp_area"], heads=provenance, **extra,
         manifest_sha256=manifest["meta"]["sha256"], split=args.split), indent=1) + "\n", encoding="utf-8")

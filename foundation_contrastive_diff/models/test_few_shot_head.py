@@ -74,9 +74,11 @@ class FewShotHeadTests(unittest.TestCase):
                 torch.testing.assert_close(first, second, rtol=1e-4, atol=1e-5)
 
     def test_supports_change_prediction_and_receive_gradients(self):
-        for matching in ("fsdiff", "dcama", "panet", "alpnet", "universeg"):
+        for matching in ("fsdiff", "dcama", "memory", "panet", "alpnet", "tasktoken", "universeg"):
             with self.subTest(matching=matching):
                 model = head(matching).train()
+                if matching == "tasktoken":  # zero-initialized FiLM ignores the supports until trained
+                    torch.nn.init.normal_(model.film.weight, std=0.02)
                 flipped = self.labels[:, :, [0, 2, 1]]
                 with torch.no_grad():
                     a = model(*self.query, *self.support[:2], self.labels)

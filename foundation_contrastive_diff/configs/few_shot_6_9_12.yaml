@@ -6,7 +6,7 @@ corpus_tiers: [T1, T2]            # T2near only in the ablation corpus/run
 run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12
 val_dataset_root: /cs/labs/josko/sahar_aharon/fcd_train
 val_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_val_store
-arms: [fsdiff, dcama, panet, alpnet, universeg, none]
+arms: [fsdiff, dcama, memory, panet, alpnet, tasktoken, universeg, none]   # memory = M2 only, tasktoken = M4 only
 par_arms: [panet]
 feature_layers: [6, 9, 12]
 model_id: microsoft/rad-dino
@@ -50,6 +50,9 @@ seed: 42
 device: cuda
 val_cache_pairs: 1200
 val_shuffle_check: true
+val_ellipse_check: true           # also score every arm with ellipse-redrawn supports (ICU style)
 benchmark_support: [64, 32, 16]
 benchmark_episodes: 12
 benchmark_memory_gb: 21.0
+benchmark_train_episodes: 24      # real-sampler timing for the projection in benchmark.json
+budget_hours: 24                  # benchmark.json reports epochs_within_budget

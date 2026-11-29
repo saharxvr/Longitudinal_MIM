@@ -200,6 +200,24 @@ class SupportBundle:
         self.targets = (gt.to(extractor.device), ignore.to(extractor.device))
 
 
+class EllipseLoader:
+    """A loader whose GT is redrawn as annotation-tool ellipses (ICU-style supports): one ellipse per
+    signed component > 50 px, fitted and drawn like the corpus ellipses.json (supervoxel_render)."""
+
+    def __init__(self, loader, cutoff=0.001):
+        self.loader, self.cutoff, self.fitted = loader, cutoff, {}
+
+    def __call__(self, key):
+        from data_generation.supervoxel_render import fit_ellipses, rasterize_ellipses
+
+        prior, current, gt, _ = self.loader(key)
+        if key not in self.fitted:
+            self.fitted[key] = fit_ellipses(gt[0].float().numpy(), threshold=self.cutoff)
+        positive, negative = (torch.from_numpy(mask)[None]
+                              for mask in rasterize_ellipses(self.fitted[key], tuple(gt.shape[-2:])))
+        return prior, current, positive.float() * 0.5 - negative.float() * 0.5, positive & negative
+
+
 # ---------------------------------------------------------------------------- synthetic scoring
 def signed_counts(prediction, target, ignore, threshold=0.5, cutoff=0.001):
     valid = ~ignore
@@ -218,8 +236,9 @@ def pooled_dice(counts):
 
 
 def run_synthetic(manifest, source, extractor, predictors, threshold=0.5, cutoffs=(0.001, 0.05),
-                  query_chunk=8, shuffle_check=False, seed=0):
-    """Pooled signed Dice per (predictor, task, n, draw); nuisance FP area; support-shuffle check."""
+                  query_chunk=8, shuffle_check=False, seed=0, ellipse_check=False):
+    """Pooled signed Dice per (predictor, task, n, draw); nuisance FP area; support-shuffle check;
+    with ellipse_check also "ellipse:<name>": the same supports labeled with ellipses instead of the GT."""
     totals = defaultdict(lambda: np.zeros(6, np.int64))
     nuisance_area = defaultdict(list)
     zero_done = set()
@@ -228,8 +247,11 @@ def run_synthetic(manifest, source, extractor, predictors, threshold=0.5, cutoff
     for entry in manifest["entries"]:
         by_n[entry["n"]].append(entry)
     loader = source.item
+    ellipses = EllipseLoader(loader, cutoffs[0]) if ellipse_check else None
     for entry in manifest["entries"]:
         variants = [("", SupportBundle(entry["support"], extractor, loader))]
+        if ellipses is not None:
+            variants.append(("ellipse:", SupportBundle(entry["support"], extractor, ellipses)))
         if shuffle_check:
             others = [other for other in by_n[entry["n"]] if other["task"] != entry["task"]]
             if others:

@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ("training/train_few_shot.py", "models/few_shot_head.py", "datasets/episodes.py",
            "losses/few_shot_losses.py", "evaluation/few_shot_eval.py", "evaluation/few_shot_manifests.py")
 DEFAULTS = dict(
-    arms=["fsdiff", "dcama", "panet", "alpnet", "universeg", "none"], par_arms=["panet"],
+    arms=["fsdiff", "dcama", "memory", "panet", "alpnet", "tasktoken", "universeg", "none"], par_arms=["panet"],
     feature_layers=[6, 9, 12], model_id="microsoft/rad-dino", backbone_dim=768, grid=37,
     channels=96, num_heads=4, attention_depth=2, memory_layers=2, task_tokens=4, local_pool=4,
     local_threshold=0.3, token_budget=0, crossblocks=2,
@@ -48,8 +48,9 @@ DEFAULTS = dict(
     grad_clip=1.0, w_ce=1.0, w_dice=0.0, w_change=0.1, w_par=1.0, target_threshold=0.001,
     eval_threshold=0.5, photometric_augmentation=True, rotation_k=3, flip_horizontal=True,
     precision="bf16", extract_chunk=32, num_workers=4, seed=42, device="cuda",
-    val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True,
-    benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0)
+    val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
+    benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
+    benchmark_train_episodes=24, budget_hours=24.0)
 
 
 def sha256(path):
@@ -247,7 +248,8 @@ def validate_branches(branches, manifest, source, extractor, cfg):
     predictors = {arm: few_shot_eval.HeadPredictor(branch["head"], arm != "none", cfg.device)
                   for arm, branch in branches.items()}
     result = few_shot_eval.run_synthetic(manifest, source, extractor, predictors, cfg.eval_threshold,
-                                         query_chunk=8, shuffle_check=cfg.val_shuffle_check, seed=cfg.seed)
+                                         query_chunk=8, shuffle_check=cfg.val_shuffle_check, seed=cfg.seed,
+                                         ellipse_check=cfg.val_ellipse_check)
     for branch in branches.values():
         branch["head"].train()
     return result
@@ -338,6 +340,8 @@ def train(cfg, context, resume=False):
                 record["val_selection_score"] = summary.get("selection_score")
                 shuffled = validation["summary"].get(f"shuffled:{arm}", {})
                 record["val_shuffled_selection_score"] = shuffled.get("selection_score")
+                record["val_ellipse_selection_score"] = validation["summary"].get(
+                    f"ellipse:{arm}", {}).get("selection_score")
                 score = record["val_selection_score"]
                 if score is not None and score > branch["best_score"]:
                     branch["best_score"], branch["best_epoch"] = score, epoch + 1
@@ -353,7 +357,9 @@ def train(cfg, context, resume=False):
         write_metrics(run_root, branches)
         print(f"[epoch {epoch + 1}] " + " ".join(
             f"{arm}: train_dice={branch['history'][-1]['train_pooled_signed_dice']} "
-            f"val={branch['history'][-1].get('val_selection_score')}" for arm, branch in branches.items()), flush=True)
+            f"val={branch['history'][-1].get('val_selection_score')} "
+            f"val_ellipse={branch['history'][-1].get('val_ellipse_selection_score')}"
+            for arm, branch in branches.items()), flush=True)
     summary = {arm: dict(best_epoch=branch["best_epoch"], best_score=branch["best_score"],
                          parameters=branch["parameters"]) for arm, branch in branches.items()}
     (run_root / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
@@ -395,10 +401,59 @@ def benchmark(cfg, context):
             torch.cuda.empty_cache()
     chosen = max([row["max_support"] for row in results if row["fits"]], default=None)
     report = dict(results=results, chosen_max_support=chosen, arms=list(cfg.arms),
+                  timing=time_run(cfg, context, chosen) if chosen is not None else None,
                   parameters={arm: count_parameters(FewShotChangeHead(**head_spec(cfg, arm)["kwargs"]))
                               for arm in cfg.arms}, identity=context["identity"])
     (Path(cfg.run_root) / "benchmark.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     return report
+
+
+def _synchronize(device):
+    if str(device).startswith("cuda"):
+        torch.cuda.synchronize()
+
+
+def time_run(cfg, context, size):
+    """Seconds per training episode with the real sampler (all arms, n log-uniform up to size) and per
+    validation pass, projected onto epochs x episodes_per_epoch and checked against budget_hours."""
+    local = copy.copy(cfg)
+    local.max_support = size
+    episodes = max(2, cfg.benchmark_train_episodes)
+    dataset = EpisodeDataset(context["corpus"], episode_config(local), episodes, cfg.seed + 7)
+    branches = build_branches(local, episodes)
+    started = None
+    for index, batch in enumerate(make_loader(dataset, local)):
+        query, support = episode_tokens(batch, context["extractor"], cfg.photometric_augmentation)
+        train_step(branches, batch, query, support, local, True, True)
+        if index == 0:  # excludes loader start-up and kernel warm-up
+            _synchronize(cfg.device)
+            started = time.perf_counter()
+    _synchronize(cfg.device)
+    episode_s = (time.perf_counter() - started) / (episodes - 1)
+    result = dict(max_support=size, train_s_per_episode=round(episode_s, 3))
+    extract_s = validation_s = 0.0
+    if context["manifest"]:
+        manifest, source, extractor = context["manifest"], context["source"], context["extractor"]
+        keys = list(dict.fromkeys(key for entry in manifest["entries"]
+                                  for key in (*entry["support"], *entry["queries"], *entry["nuisance"])))
+        started = time.perf_counter()
+        for start in range(0, len(keys), cfg.extract_chunk):
+            extractor.pairs(keys[start:start + cfg.extract_chunk], source.item)
+        extract_s = time.perf_counter() - started
+        started = time.perf_counter()
+        validate_branches(branches, manifest, source, extractor, local)
+        validation_s = time.perf_counter() - started  # re-extracts by itself when the pairs exceed the cache
+        result.update(val_pairs=len(keys), val_cache_pairs=cfg.val_cache_pairs, val_first_extract_s=round(extract_s),
+                      validation_s_per_epoch=round(validation_s))
+    per_epoch = cfg.episodes_per_epoch * episode_s + validation_s
+    result.update(epoch_hours=round(per_epoch / 3600, 2), epochs=cfg.epochs,
+                  projected_hours=round((cfg.epochs * per_epoch + extract_s) / 3600, 1),
+                  budget_hours=cfg.budget_hours,
+                  epochs_within_budget=int((cfg.budget_hours * 3600 - extract_s) // per_epoch))
+    del branches
+    if str(cfg.device).startswith("cuda"):
+        torch.cuda.empty_cache()
+    return result
 
 
 def precision_parity(extractor, corpus, cfg, samples=4):
@@ -425,8 +480,8 @@ def main(argv=None):
         report = benchmark(cfg, context)
         report["bf16_min_token_cosine"] = parity
         (Path(cfg.run_root) / "benchmark.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
-        print(json.dumps({key: report[key] for key in ("results", "chosen_max_support", "bf16_min_token_cosine")},
-                         indent=1))
+        print(json.dumps({key: report[key] for key in ("results", "chosen_max_support", "timing",
+                                                       "bf16_min_token_cosine")}, indent=1))
         return 0
     if not (Path(cfg.run_root) / "benchmark.json").is_file():
         raise ValueError("Run --benchmark first and set max_support to the chosen value")

@@ -82,7 +82,7 @@ class FewShotTrainingTests(unittest.TestCase):
             val_dataset_root=str(root / "val"), arms=["fsdiff", "panet", "none"], grid=GRID,
             backbone_dim=DIM, channels=16, num_heads=2, local_pool=2, episodes_per_epoch=3, epochs=2,
             max_support=3, queries=2, precision="fp32", device="cpu", num_workers=0, extract_chunk=8,
-            val_shuffle_check=True, benchmark_support=[3, 2], benchmark_episodes=1)
+            val_shuffle_check=True, benchmark_support=[3, 2], benchmark_episodes=1, benchmark_train_episodes=2)
 
     def tearDown(self):
         self.folder.cleanup()
@@ -114,6 +114,9 @@ class FewShotTrainingTests(unittest.TestCase):
         validation = json.loads((run / "validation_epoch002.json").read_text())
         self.assertIn("selection_score", validation["summary"]["fsdiff"])
         self.assertIn("shuffled:fsdiff", validation["summary"])
+        self.assertIn("selection_score", validation["summary"]["ellipse:fsdiff"])
+        self.assertNotIn("ellipse:none", validation["summary"])  # no supports, nothing to redraw
+        self.assertIsNotNone(context["branches"]["fsdiff"]["history"][-1]["val_ellipse_selection_score"])
         self.assertIn("n0_gt0.001", validation["summary"]["none"])
         self.assertTrue((run / "metrics.csv").is_file())
         with self.assertRaises(ValueError):
@@ -143,6 +146,23 @@ class FewShotTrainingTests(unittest.TestCase):
         report = trainer.benchmark(self.cfg, context)
         self.assertEqual(report["chosen_max_support"], 3)
         self.assertEqual([row["max_support"] for row in report["results"]], [3, 2])
+        timing = report["timing"]
+        self.assertEqual(timing["max_support"], 3)
+        self.assertGreater(timing["train_s_per_episode"], 0)
+        self.assertGreater(timing["val_pairs"], 0)
+        self.assertGreaterEqual(timing["epochs_within_budget"], self.cfg.epochs)  # tiny run, 24 h budget
+
+    def test_ellipse_supports_redraw_the_gt_like_the_annotation_tool(self):
+        source = few_shot_eval.SyntheticPairSource(str(self.root / "val"), "val")
+        key = source.dataset.records[0]["pair_id"]
+        _, _, gt, _ = source.item(key)
+        _, _, ellipse, ignore = few_shot_eval.EllipseLoader(source.item)(key)
+        self.assertEqual(ellipse.shape, gt.shape)
+        self.assertEqual(set(ellipse.unique().tolist()), {0.0, 0.5})
+        changed, drawn = gt > 0.001, ellipse > 0
+        self.assertGreater(float((changed & drawn).sum() / changed.sum()), 0.9)  # covers the square
+        self.assertGreater(int(drawn.sum()), int(changed.sum()))  # inflated like a reader's ellipse
+        self.assertFalse(bool(ignore.any()))
 
     def test_evaluation_cli_synthetic_and_icu_runner(self):
         from evaluation import evaluate_few_shot
@@ -161,7 +181,7 @@ class FewShotTrainingTests(unittest.TestCase):
                                     str(self.root / "eval_out"), "--dataset_root", str(self.root / "val"),
                                     "--device", "cpu", "--precision", "fp32"])
         summary = json.loads((self.root / "eval_out" / "summary.json").read_text())["summary"]
-        for name in ("fsdiff", "fsdiff_n0", "panet", "none", "training_free_knn", "shuffled:fsdiff"):
+        for name in ("fsdiff", "fsdiff_n0", "panet", "none", "training_free_knn", "shuffled:fsdiff", "ellipse:fsdiff"):
             self.assertIn(name, summary)
 
         class FakeICU:

@@ -81,11 +81,15 @@ signed map = p(positive) - p(negative); CLS difference feeds the decoder as in a
 - Variants on the identical encoder and decoder:
   - `fsdiff` (M1-M4), 2.98M parameters
   - `dcama` (M1), 2.51M
+  - `memory` (M2 only), 2.72M
   - `panet` (global prototypes + PAR), 2.36M
   - `alpnet` (global + local prototypes), 2.36M
+  - `tasktoken` (M4 only: task tokens -> FiLM, no spatial matching), 2.58M
   - `universeg` (CrossBlocks), 2.77M
   - `none` (no supports), 2.35M
   - Arm A has 2.31M.
+  - Every mechanism therefore has a single-mechanism arm (M1 dcama, M2 memory, M3 panet/alpnet,
+    M4 tasktoken). Leave-one-out arms (fsdiff minus one mechanism) are left for later, if fsdiff wins.
 - Loss: three-class CE (arm A recipe) at GT cutoff 0.001. Ignored pixels: opposite-sign
   overlaps between the task change and distractors. Two auxiliary terms:
   - 0.1 x soft CE of an "all changes" token head (VECD L_change);
@@ -236,7 +240,11 @@ Simplifications relative to the plan table:
 - Also reported:
   - GT cutoff 0.05;
   - nuisance FP area (mean / p95 / max);
-  - a support-shuffle check (supports from another task) that detects heads ignoring the supports.
+  - a support-shuffle check (supports from another task) that detects heads ignoring the supports;
+  - an ellipse-support pass (`ellipse:<arm>`, `val_ellipse_check`): the same supports with their GT
+    redrawn as annotation-tool ellipses (one per signed component > 50 px, as in the corpus
+    `ellipses.json`), i.e. ICU-style supports. It is reported every epoch but not used for selection;
+    it decides whether a `coarse_support` training run is needed.
 
 ### ICU ([evaluate_few_shot.py](evaluation/evaluate_few_shot.py))
 
@@ -284,8 +292,10 @@ Not yet implemented:
   - validation pairs.
 - Frozen features are extracted online, once per episode for supports and queries together.
   The benchmark reports bf16-vs-fp32 token cosine parity.
-- `--benchmark` tries n_max 64/32/16 for all six arms and picks the largest under 21 GB peak.
-  Training refuses `max_support` above it.
+- `--benchmark` tries n_max 64/32/16 for all arms and picks the largest under 21 GB peak.
+  Training refuses `max_support` above it. It then times `benchmark_train_episodes` real episodes
+  (log-uniform n up to the chosen n_max, all arms) and one validation pass, and reports the projected
+  hours for `epochs` x `episodes_per_epoch` and `epochs_within_budget` for `budget_hours`.
 - Validation tokens are cached (default 1,200 pairs, about 15 GB RAM in fp16).
 
 ## 9. Campus run order
@@ -350,7 +360,8 @@ Not yet implemented:
      Rendering runs on the GPU in depth chunks inside the lung crop, and each change is sampled
      from its own box. So a worker holds the CT, the lung mask and one prior volume on the GPU (plus
      device-insertion copies), not a full-volume grid. `generate_bench` reports the measured peak.
-4. `benchmark`; set `max_support` to `chosen_max_support`.
+4. `benchmark`; set `max_support` to `chosen_max_support`, and `epochs` to at most
+   `timing.epochs_within_budget` (24 h budget).
 5. `train` (locked, resumable), then `eval_synthetic`.
 6. Freeze the recipe, then `eval_icu` (set `ARM_A=<arm A best checkpoint>`). Publish aggregates only.
 

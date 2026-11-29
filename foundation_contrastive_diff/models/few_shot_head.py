@@ -24,7 +24,7 @@ import torch.nn.functional as F
 
 from .dpt_head import BidirectionalCrossAttention, _DPTDecoder
 
-MATCHING_TYPES = ("fsdiff", "dcama", "panet", "alpnet", "universeg", "none")
+MATCHING_TYPES = ("fsdiff", "dcama", "memory", "panet", "alpnet", "tasktoken", "universeg", "none")
 LABEL_CHANNELS = 3  # unchanged, positive, negative (same order as three-class logits)
 
 
@@ -201,9 +201,10 @@ class FewShotChangeHead(nn.Module):
         self.pair_mix = nn.Sequential(nn.Linear(3 * channels, channels), nn.LayerNorm(channels))
         self.change_logits = nn.Linear(channels, LABEL_CHANNELS)
 
-        uses = dict(fsdiff=("label", "memory", "prototype", "task"), dcama=("label",),
-                    panet=("prototype",), alpnet=("prototype",), universeg=("crossblock",),
-                    none=())[matching]
+        # single-mechanism arms: dcama = M1, memory = M2, panet/alpnet = M3, tasktoken = M4
+        uses = dict(fsdiff=("label", "memory", "prototype", "task"), dcama=("label",), memory=("memory",),
+                    panet=("prototype",), alpnet=("prototype",), tasktoken=("task",),
+                    universeg=("crossblock",), none=())[matching]
         self.uses = set(uses)
         if self.uses & {"label", "memory"}:
             self.position = nn.Parameter(torch.randn(grid * grid, channels) * 0.02)
