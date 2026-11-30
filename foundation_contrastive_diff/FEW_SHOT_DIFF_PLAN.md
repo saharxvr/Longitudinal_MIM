@@ -276,6 +276,43 @@ Simplifications relative to the plan table:
   - FSDiff with n = 0.
 - A threshold sweep is not automated; rerun with `--threshold` to get one.
 
+### Pre-declared success criteria (recorded 2026-11-30, run 2 at epoch 3, before any ICU result)
+
+Primary comparison (everything else is secondary or exploratory):
+
+- Head: the arm with the best synthetic `val_selection_score` at the end of the run (its
+  `best_<arm>.pt`), chosen without looking at ICU.
+- Metric: mean clinician one-to-many F1 (presentation metric), |score| > 0.75, CC > 250.
+- Support size n = 16, consensus >= 3 supports, 10 draws; paired pair-bootstrap difference versus
+  arm A (Rad-Dino-CXR-Diff, one-to-many F1 0.510 on the same 100 pairs).
+
+References on ICU-100 (same cleanup): arm A one-to-many 0.510, one-to-one 0.475 (legacy 0.474);
+Itamar one-to-one 0.465; each clinician vs the other four, one-to-one 0.48-0.59 (mean ~0.55).
+Arm A was trained on the validation pathology families; the few-shot heads never see them.
+
+| Outcome | Criterion (primary head, n = 16) |
+|---|---|
+| Works (minimum) | above its own n = 0 output and the training-free kNN/prototype baselines, and F1 rises from n = 1 to 64 |
+| Good | matches arm A: bootstrap CI of the difference includes 0, point estimate >= ~0.49 |
+| Great | above arm A (CI of the difference excludes 0), in the clinician range (~0.55) |
+
+Secondary findings, reported whatever the outcome:
+
+- Reader adaptation: in the 5x5 support-reader x reference matrix, supports from reader X raise
+  agreement with X more than with the other readers (diagonal > off-diagonal).
+- Predicted area on the empty-consensus pairs (arm A: ~9-10% of the image); lower is better.
+- Mechanism comparison: whether fsdiff (M1-M4) beats every single-mechanism arm (dcama M1,
+  memory M2, panet/alpnet M3, tasktoken M4).
+
+Synthetic gates checked before ICU: Dice rises with n; the support-shuffle score is clearly below
+the real score; ellipse supports score about as well as exact masks. Arm A's synthetic 0.82 is an
+upper bound (trained on these families); >= 0.5 is considered good for unseen families.
+
+Reading failures: synthetic fine but ICU flat in n -> sim-to-real gap of the supports or the queries
+(compare the synthetic-support arm); ICU below n = 0 -> supports mislead (compare consensus_2 and
+per-reader supports); above n = 0 but below arm A -> generic training data limits (next: initialize
+from arm A).
+
 ## 7. Comparators and ablations
 
 | Ablation | How to run |
