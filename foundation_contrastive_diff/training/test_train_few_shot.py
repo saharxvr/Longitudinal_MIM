@@ -141,6 +141,25 @@ class FewShotTrainingTests(unittest.TestCase):
             for key, value in context["branches"][arm]["head"].state_dict().items():
                 torch.testing.assert_close(resumed["branches"][arm]["head"].state_dict()[key], value)
 
+    def test_diagnose_reports_threshold_sweep_for_train_and_val(self):
+        from evaluation import diagnose_few_shot
+
+        self.cfg.epochs = 1
+        context = self._context(run="diag_run")
+        trainer.train(self.cfg, context)
+        report = diagnose_few_shot.diagnose(self.cfg, self.root / "diag_run", FakeBackbone(), episodes=2,
+                                            val_n=4, val_queries=2, output=self.root / "diag")
+        self.assertEqual(report["checkpoint_epoch"], 1)
+        self.assertEqual(report["val_n"], 2)  # largest selection n <= 4 in the small fixture manifest
+        for arm in self.cfg.arms:
+            for domain in ("train", "val"):
+                row = report["stats"][f"{arm}|{domain}"]
+                self.assertEqual(set(row["dice_by_threshold"]), {f"{t:g}" for t in diagnose_few_shot.THRESHOLDS})
+                self.assertGreater(row["images"], 0)
+        self.assertEqual(set(report["image_intensity"]), {"train", "val"})
+        self.assertTrue((self.root / "diag" / "diagnose.png").is_file())
+        diagnose_few_shot.print_table(report)
+
     def test_benchmark_reports_chosen_support(self):
         context = self._context(run="bench")
         report = trainer.benchmark(self.cfg, context)
