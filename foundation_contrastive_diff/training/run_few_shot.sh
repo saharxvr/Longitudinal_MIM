@@ -2,7 +2,7 @@
 # Few-shot pipeline stages (see FEW_SHOT_DIFF_PLAN.md and configs/README.md "Few-shot ...").
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
-#   | generate_check | manifest | stores | benchmark | train | eval_synthetic | eval_icu
+#   | generate_check | manifest | stores | benchmark | train | diagnose | eval_synthetic | eval_icu
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -83,6 +83,10 @@ case "$stage" in
     python -u -m datasets.image_store pairs --root "$DATA" --split val --destination "$VAL_STORE" ;;
   benchmark)
     python -u -m training.train_few_shot --config "$CONFIG" --benchmark "$@" | tee "$RUN/benchmark.log" ;;
+  diagnose)
+    # Read-only check of <run>/last.pt (threshold sweep, activity, domain stats); safe during training.
+    python -u -m evaluation.diagnose_few_shot --config "$CONFIG" \
+      --output "$RUN/diagnose_$(date +%Y%m%d_%H%M%S)" "$@" ;;
   train)
     exec 8>"$RUN/.few_shot.lock"
     flock -n 8 || { echo "Few-shot training already running for $RUN"; exit 1; }
