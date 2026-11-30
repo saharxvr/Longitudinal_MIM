@@ -158,7 +158,40 @@ class FewShotTrainingTests(unittest.TestCase):
                 self.assertGreater(row["images"], 0)
         self.assertEqual(set(report["image_intensity"]), {"train", "val"})
         self.assertTrue((self.root / "diag" / "diagnose.png").is_file())
+        self.assertTrue((self.root / "diag" / "diagnose_val_tasks.png").is_file())
+        self.assertEqual(len(report["val_errors"]), len(self.cfg.arms) * 2)  # 2 fixture tasks
+        self.assertIn("verdict", report["val_errors"]["fsdiff|consolidation|appearance"])
         diagnose_few_shot.print_table(report)
+        diagnose_few_shot.print_errors(report, self.cfg.arms)
+
+    def test_task_errors_name_the_dominant_error(self):
+        from evaluation.diagnose_few_shot import TaskErrors
+
+        target = torch.zeros(1, 1, 64, 64)
+        target[..., 10:40, 10:40] = 0.3   # 900 px region ...
+        target[..., 10:40, 10:13] = 0.01  # ... with a faint rim strip (GT between 0.001 and 0.05)
+
+        def errors(prediction):
+            item = TaskErrors()
+            item.add(prediction, target, torch.zeros_like(target, dtype=torch.bool), 0.001)
+            return item.summary()
+
+        small = torch.zeros_like(target)
+        small[..., 20:30, 20:30] = 0.9
+        row = errors(small)
+        self.assertEqual(row["verdict"], "too small")
+        self.assertEqual((row["precision"], row["gt_regions_found"]), (1.0, 1.0))
+        self.assertAlmostEqual(row["recall"], 100 / 900, places=3)
+        self.assertEqual(row["rim_recall"], 0.0)
+        self.assertAlmostEqual(row["faint_fraction"], 90 / 900, places=3)
+        self.assertEqual(errors(-small)["verdict"], "wrong sign")
+        elsewhere = torch.zeros_like(target)
+        elsewhere[..., 45:60, 45:60] = 0.9
+        row = errors(elsewhere)
+        self.assertEqual((row["verdict"], row["off_change"], row["gt_regions_found"]), ("wrong place", 1.0, 0.0))
+        large = torch.full_like(target, 0.9)
+        self.assertEqual(errors(large)["verdict"], "too large")
+        self.assertEqual(errors(torch.zeros_like(target))["verdict"], "predicts nothing")
 
     def test_benchmark_reports_chosen_support(self):
         context = self._context(run="bench")

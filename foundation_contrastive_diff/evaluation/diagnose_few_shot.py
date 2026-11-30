@@ -7,6 +7,9 @@ Per arm and domain (training episodes by task level / validation selection entri
   - the fraction of pixels with |p(positive) - p(negative)| > 0.5 and the per-image max |signed|;
   - GT foreground fraction and image intensity statistics of both domains (domain gap);
 and saves diagnose.png with training queries and validation pairs in the model frame (orientation check).
+For the validation tasks it also breaks the Dice error down (val_errors / diagnose_val_tasks.png):
+predicted vs GT area, pixel precision/recall, recall on the strong core (GT > 0.05) vs the faint rim,
+wrong-sign pixels, predictions off any change, and the fraction of GT regions found at all.
 
     python -m evaluation.diagnose_few_shot --config configs/few_shot_6_9_12.yaml --output <dir>
 """
@@ -20,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from scipy import ndimage as ndi
 
 from datasets.episodes import EpisodeDataset, SceneCorpus
 from evaluation import few_shot_eval, few_shot_manifests
@@ -54,6 +58,76 @@ class Stats:
                     gt_foreground_mean=round(float(np.mean(self.foreground)), 5))
 
 
+class TaskErrors:
+    """Why pooled Dice is low on one validation task: size, placement, sign, faint rim, whole regions."""
+
+    def __init__(self):
+        self.sums = defaultdict(float)
+
+    def add(self, prediction, target, ignore, cutoff, threshold=0.5, strong=0.05, min_component=50):
+        eight = np.ones((3, 3), int)
+        sums = self.sums
+        for index in range(prediction.shape[0]):
+            signed, reference = prediction[index, 0].numpy(), target[index, 0].float().numpy()
+            valid = ~ignore[index, 0].numpy()
+            gt = {1: (reference > cutoff) & valid, -1: (reference < -cutoff) & valid}
+            core = {1: (reference > strong) & valid, -1: (reference < -strong) & valid}
+            predicted = {1: (signed > threshold) & valid, -1: (signed < -threshold) & valid}
+            sums["pixels"] += float(valid.sum())
+            for sign in (1, -1):
+                rim = gt[sign] & ~core[sign]
+                for key, value in (("gt", gt[sign]), ("predicted", predicted[sign]),
+                                   ("hit", gt[sign] & predicted[sign]), ("core", core[sign]),
+                                   ("core_hit", core[sign] & predicted[sign]), ("rim", rim),
+                                   ("rim_hit", rim & predicted[sign]), ("wrong_sign", gt[sign] & predicted[-sign]),
+                                   ("off_change", predicted[sign] & ~gt[1] & ~gt[-1])):
+                    sums[key] += float(value.sum())
+                for name, mask, other in (("gt_regions", gt[sign], predicted[sign]),
+                                          ("predicted_regions", predicted[sign], gt[sign])):
+                    labels, count = ndi.label(mask, eight)
+                    if not count:
+                        continue
+                    index_range = np.arange(1, count + 1)
+                    large = ndi.sum(mask, labels, index_range) > min_component
+                    touched = ndi.maximum(other, labels, index_range) > 0
+                    sums[name] += float(large.sum())
+                    sums[f"{name}_found"] += float((large & touched).sum())
+
+    def summary(self):
+        s = self.sums
+
+        def ratio(numerator, denominator):
+            return round(s[numerator] / s[denominator], 3) if s[denominator] else None
+
+        result = dict(gt_area=round(s["gt"] / s["pixels"], 4), predicted_area=round(s["predicted"] / s["pixels"], 4),
+                      dice=round(2 * s["hit"] / (s["gt"] + s["predicted"]), 3) if s["gt"] + s["predicted"] else None,
+                      precision=ratio("hit", "predicted"), recall=ratio("hit", "gt"),
+                      core_recall=ratio("core_hit", "core"), rim_recall=ratio("rim_hit", "rim"),
+                      faint_fraction=ratio("rim", "gt"), wrong_sign=ratio("wrong_sign", "predicted"),
+                      off_change=ratio("off_change", "predicted"),
+                      gt_regions_found=ratio("gt_regions_found", "gt_regions"),
+                      predicted_regions_on_change=ratio("predicted_regions_found", "predicted_regions"))
+        result["verdict"] = verdict(result)
+        return result
+
+
+def verdict(row):
+    """Coarse label of the dominant error (heuristic; read the numbers)."""
+    if row["recall"] is None:
+        return "no GT"
+    if not row["predicted_area"]:
+        return "predicts nothing"
+    if row["wrong_sign"] and row["wrong_sign"] > 0.2:
+        return "wrong sign"
+    if (row["gt_regions_found"] or 0) < 0.5 and (row["precision"] or 0) < 0.3:
+        return "wrong place"
+    if row["predicted_area"] < 0.6 * row["gt_area"] and (row["precision"] or 0) >= 0.5:
+        return "too small"
+    if row["predicted_area"] > 1.6 * row["gt_area"] and (row["precision"] or 0) < 0.5:
+        return "too large"
+    return "partial overlap"
+
+
 def load_heads(cfg, checkpoint, arms):
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     heads = {}
@@ -78,16 +152,19 @@ def _image_stats(images):
     return flat.mean(1).tolist(), flat.std(1).tolist()
 
 
-def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, val_n=4, val_queries=8,
+def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, val_n=4, val_queries=16,
              output=None, seed=0):
     run_root = Path(run_root)
     arms = list(arms or cfg.arms)
     heads, epoch = load_heads(cfg, checkpoint or run_root / "last.pt", arms)
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk, cache_items=0)
     stats = defaultdict(Stats)
+    errors = defaultdict(TaskErrors)
     intensity = defaultdict(lambda: ([], []))
     examples = dict(train=[], val=[])
+    task_examples = []
     shown = arms[0] if "fsdiff" not in arms else "fsdiff"
+    figure_arms = [arm for arm in ("fsdiff", "dcama") if arm in arms] or arms[:2]
 
     corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store)
     dataset = EpisodeDataset(corpus, trainer.episode_config(cfg), episodes, seed=cfg.seed + 7919 + seed)
@@ -128,6 +205,7 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
         predictions = run_heads(heads, query, bundle.tokens, bundle.labels)
         for arm, prediction in predictions.items():
             stats[(arm, "val")].add(prediction, target, ignore, cfg.target_threshold)
+            errors[(arm, task)].add(prediction, target, ignore, cfg.target_threshold)
         task_foreground[task] = round(float((target.abs() > cfg.target_threshold).float().mean()), 5)
         means, stds = _image_stats(torch.stack([item[0] for item in items]))
         intensity["val"][0].extend(means)
@@ -135,18 +213,22 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
         if len(examples["val"]) < 3:
             examples["val"].append((f"val {task} n={chosen_n}", items[0][0][0], items[0][1][0], items[0][2][0],
                                     predictions[shown][0, 0]))
+        task_examples.append((task, items[0][0][0], items[0][1][0], items[0][2][0],
+                              [(arm, predictions[arm][0, 0]) for arm in figure_arms]))
 
     report = dict(checkpoint_epoch=epoch, arms=arms, train_episodes=episodes, val_n=chosen_n,
                   val_tasks=len(first), val_task_gt_foreground=task_foreground,
                   image_intensity={domain: dict(mean=round(float(np.mean(values[0])), 3),
                                                 std=round(float(np.mean(values[1])), 3))
                                    for domain, values in intensity.items()},
-                  stats={f"{arm}|{domain}": item.summary() for (arm, domain), item in sorted(stats.items())})
+                  stats={f"{arm}|{domain}": item.summary() for (arm, domain), item in sorted(stats.items())},
+                  val_errors={f"{arm}|{task}": item.summary() for (arm, task), item in sorted(errors.items())})
     if output:
         output = Path(output)
         output.mkdir(parents=True, exist_ok=True)
         (output / "diagnose.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         plot_examples(examples["train"] + examples["val"], shown, output / "diagnose.png")
+        plot_tasks(task_examples, chosen_n, output / "diagnose_val_tasks.png")
     return report
 
 
@@ -171,6 +253,50 @@ def plot_examples(examples, arm, path):
     plt.close(figure)
 
 
+def plot_tasks(task_examples, n, path):
+    """One row per validation task: prior, current, GT, then each arm's map with the GT outline."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    columns = 3 + max((len(arms) for *_, arms in task_examples), default=0)
+    figure, axes = plt.subplots(len(task_examples), columns, figsize=(3 * columns, 3 * len(task_examples)),
+                                squeeze=False)
+    for row, (task, prior, current, gt, arms) in enumerate(task_examples):
+        scale = max(float(gt.abs().max()), 1e-3)
+        panels = [(prior, "gray", 0, 1, f"{task} (n={n})\nprior"), (current, "gray", 0, 1, "current"),
+                  (gt, "seismic", -scale, scale, f"GT (max {scale:.3f})")]
+        panels += [(prediction, "seismic", -1, 1, f"{arm} p(+)-p(-); GT >0.001 outlined") for arm, prediction in arms]
+        for column, (image, cmap, low, high, label) in enumerate(panels):
+            axis = axes[row, column]
+            axis.imshow(image.numpy(), cmap=cmap, vmin=low, vmax=high)
+            if column >= 3:
+                axis.contour((gt.abs() > 0.001).numpy(), levels=[0.5], colors="lime", linewidths=0.6)
+            axis.set_title(label, fontsize=7)
+            axis.axis("off")
+    figure.tight_layout()
+    figure.savefig(path, dpi=80)
+    plt.close(figure)
+
+
+ERROR_COLUMNS = (("gt_area", "gt_area"), ("predicted_area", "pred_area"), ("dice", "dice"),
+                 ("precision", "prec"), ("recall", "recall"), ("core_recall", "core_rec"),
+                 ("rim_recall", "rim_rec"), ("faint_fraction", "faint"), ("wrong_sign", "wrong_sgn"),
+                 ("off_change", "off_chg"), ("gt_regions_found", "gt_found"),
+                 ("predicted_regions_on_change", "pred_on"))
+
+
+def print_errors(report, arms=("dcama", "fsdiff", "none")):
+    print(f"\nval errors per task (n={report['val_n']}, prediction |p(+)-p(-)| > 0.5, GT > 0.001; core = GT > 0.05)")
+    print(f"{'arm|task':42s}" + "".join(f"{label:>10s}" for _, label in ERROR_COLUMNS) + "  verdict")
+    for key, row in report["val_errors"].items():
+        if key.split("|")[0] not in arms:
+            continue
+        cells = "".join("         -" if row[name] is None else f"{row[name]:10.3f}" for name, _ in ERROR_COLUMNS)
+        print(f"{key:42s}{cells}  {row['verdict']}")
+
+
 def print_table(report):
     print(f"checkpoint epoch {report['checkpoint_epoch']}, val n={report['val_n']}, "
           f"image intensity {report['image_intensity']}")
@@ -191,14 +317,17 @@ def main(argv=None):
     parser.add_argument("--arms", nargs="*")
     parser.add_argument("--episodes", type=int, default=24)
     parser.add_argument("--val_n", type=int, default=4)
-    parser.add_argument("--val_queries", type=int, default=8)
+    parser.add_argument("--val_queries", type=int, default=16)
+    parser.add_argument("--error_arms", nargs="*", default=["dcama", "fsdiff", "none"],
+                        help="Arms printed in the per-task error table (all arms are in diagnose.json)")
     parser.add_argument("--device")
     args = parser.parse_args(argv)
     cfg = trainer.load_config(args.config, device=args.device)
     report = diagnose(cfg, cfg.run_root, trainer.make_backbone(cfg), args.checkpoint, args.arms, args.episodes,
                       args.val_n, args.val_queries, args.output)
     print_table(report)
-    print(f"[diagnose] {Path(args.output) / 'diagnose.json'} and diagnose.png")
+    print_errors(report, args.error_arms)
+    print(f"[diagnose] {Path(args.output) / 'diagnose.json'}, diagnose.png and diagnose_val_tasks.png")
     return 0
 
 
