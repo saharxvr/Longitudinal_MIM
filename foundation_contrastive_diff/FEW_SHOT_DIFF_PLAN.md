@@ -1,10 +1,12 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
-Status (2026-11-30): **corpus generated and benchmarked on campus; first training run (8 arms)
+Status (2026-11-30): **corpus generated and benchmarked on campus; training run 2 (8 arms, CE + Dice)
 starting.** Corpus: 29,552 scenes from 1,847 train CTs (1,321 patients), 52,987 changes (44,763
 realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each. Benchmark (RTX 4090): n_max 64 fits
-(8.4 GB peak), 2.05 s per training episode for all 8 arms, ~530 s per validation pass, bf16 token
-cosine >= 0.9998; so 16 epochs x 2,000 episodes (~20.6 h). No ICU numbers yet. The run order is in section 9.
+(8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was stopped after 2 epochs: hedged maps
+(see section 3, Loss), although supports already helped (val Dice at threshold 0.05: none 0.19,
+dcama 0.52, fsdiff 0.48). Measured ~35-40 min per epoch, so run 2 has 28 epochs. No ICU numbers yet.
+The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
 ## 1. Question and design
@@ -93,8 +95,12 @@ signed map = p(positive) - p(negative); CLS difference feeds the decoder as in a
   - Arm A has 2.31M.
   - Every mechanism therefore has a single-mechanism arm (M1 dcama, M2 memory, M3 panet/alpnet,
     M4 tasktoken). Leave-one-out arms (fsdiff minus one mechanism) are left for later, if fsdiff wins.
-- Loss: three-class CE (arm A recipe) at GT cutoff 0.001. Ignored pixels: opposite-sign
-  overlaps between the task change and distractors. Two auxiliary terms:
+- Loss: three-class CE (arm A recipe) at GT cutoff 0.001, plus a batch soft Dice on the positive and
+  negative classes (`w_dice: 1`, as the arm A `ce_dice` runs). Campus run 1 used CE only: the training
+  targets cover ~1.7% of the image (0.8% for fine tasks) and half the queries contain distractors that
+  must stay background, so the heads hedged (p(+) - p(-) mostly below 0.5). After 2 epochs, Dice at
+  the 0.5 selection threshold was ~0-0.3 while Dice at 0.05-0.1 was up to ~0.5 (`diagnose_few_shot`).
+  Ignored pixels: opposite-sign overlaps between the task change and distractors. Two auxiliary terms:
   - 0.1 x soft CE of an "all changes" token head (VECD L_change);
   - PAR for `panet`.
 - Not implemented from the earlier sketch: time-role embeddings (the `[cur-pri, cur, pri]`

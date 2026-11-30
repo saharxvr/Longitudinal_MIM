@@ -286,6 +286,36 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertTrue(any(key.startswith("training_free_prototype|") for key in result["nuisance_fp_area"]))
 
 
+class FewShotLossTests(unittest.TestCase):
+    def test_dice_term_rewards_confident_maps_and_respects_ignore(self):
+        from losses.few_shot_losses import masked_three_class_loss
+
+        target = torch.zeros(2, 1, 32, 32)
+        target[:, :, 4:8, 4:8] = 0.3  # ~1.6% positive foreground, one sign only (as in fine tasks)
+
+        def logits(inside_positive):
+            values = torch.zeros(2, 3, 32, 32)
+            values[:, 0] = 8.0
+            values[:, 1, 4:8, 4:8] = inside_positive
+            return values
+
+        hedged, confident = logits(7.6), logits(14.0)  # p(+) ~0.40 vs ~0.998 on the change
+        _, hedged_parts = masked_three_class_loss(hedged, target, w_dice=1.0)
+        _, confident_parts = masked_three_class_loss(confident, target, w_dice=1.0)
+        self.assertGreater(hedged_parts["dice"], confident_parts["dice"] + 0.1)
+        self.assertLess(confident_parts["dice"], 0.55)  # absent negative class adds a constant ~0.5
+        ignore = torch.zeros_like(target, dtype=torch.bool)
+        noisy = logits(14.0)
+        noisy[:, 1, 20:28, 20:28] = 14.0  # confident false positive ...
+        ignore[:, :, 20:28, 20:28] = True  # ... inside ignored pixels
+        _, ignored_parts = masked_three_class_loss(noisy, target, ignore, w_dice=1.0)
+        _, clean_parts = masked_three_class_loss(confident, target, ignore, w_dice=1.0)
+        self.assertAlmostEqual(ignored_parts["dice"], clean_parts["dice"], places=6)
+        self.assertAlmostEqual(ignored_parts["ce"], clean_parts["ce"], places=6)
+        empty_loss, _ = masked_three_class_loss(logits(-5.0), torch.zeros_like(target), w_dice=1.0)
+        self.assertTrue(torch.isfinite(empty_loss))
+
+
 class ICUScoringTests(unittest.TestCase):
     def test_training_free_predictors_transfer_support_labels(self):
         from models.few_shot_head import grid_labels
