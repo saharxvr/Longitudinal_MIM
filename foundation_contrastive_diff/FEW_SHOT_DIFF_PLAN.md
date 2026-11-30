@@ -1,7 +1,10 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
-Status (2026-11-27): **implemented and unit-tested locally on CPU; nothing has run on campus
-yet** (no corpus, no benchmark, no training, no ICU numbers). The run order is in section 9.
+Status (2026-11-30): **corpus generated and benchmarked on campus; first training run (8 arms)
+starting.** Corpus: 29,552 scenes from 1,847 train CTs (1,321 patients), 52,987 changes (44,763
+realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each. Benchmark (RTX 4090): n_max 64 fits
+(8.4 GB peak), 2.05 s per training episode for all 8 arms, ~530 s per validation pass, bf16 token
+cosine >= 0.9998; so 16 epochs x 2,000 episodes (~20.6 h). No ICU numbers yet. The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
 ## 1. Question and design

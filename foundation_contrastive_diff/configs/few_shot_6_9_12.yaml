@@ -19,7 +19,7 @@ local_pool: 4
 local_threshold: 0.3
 token_budget: 0
 crossblocks: 2
-max_support: 32                   # set to benchmark.json chosen_max_support (64/32/16)
+max_support: 64                   # benchmark.json chosen_max_support (64 fits: 8.4 GB peak on the RTX 4090)
 queries: 4
 level_weights: [0.45, 0.25, 0.15, 0.15]   # fine, family, compartment, any
 empty_query_prob: 0.15
@@ -28,11 +28,11 @@ zero_support_prob: 0.05
 label_mode: tight                 # tight | coarse_support | coarse_both (decided on synthetic val)
 coarse_prob: 0.3
 episodes_per_epoch: 2000
-epochs: 30
+epochs: 16                        # 24 h budget: benchmark 2.05 s/episode + ~530 s validation -> ~20.6 h
 accum: 1
 lr: 0.0003
 weight_decay: 0.01
-warmup_epochs: 2.0
+warmup_epochs: 1.0                # ~6% of the updates, as 2 of 30 epochs before
 grad_clip: 1.0
 w_ce: 1.0
 w_dice: 0.0
@@ -48,7 +48,7 @@ extract_chunk: 32
 num_workers: 4
 seed: 42
 device: cuda
-val_cache_pairs: 1200
+val_cache_pairs: 1300             # >= the 1,225 selection pairs (else LRU re-extracts every epoch); ~16 GB RAM
 val_shuffle_check: true
 val_ellipse_check: true           # also score every arm with ellipse-redrawn supports (ICU style)
 benchmark_support: [64, 32, 16]
