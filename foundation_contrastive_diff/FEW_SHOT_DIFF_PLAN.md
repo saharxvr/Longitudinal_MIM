@@ -294,7 +294,12 @@ Arm A was trained on the validation pathology families; the few-shot heads never
 |---|---|
 | Works (minimum) | above its own n = 0 output and the training-free kNN/prototype baselines, and F1 rises from n = 1 to 64 |
 | Good | matches arm A: bootstrap CI of the difference includes 0, point estimate >= ~0.49 |
-| Great | above arm A (CI of the difference excludes 0), in the clinician range (~0.55) |
+| Great | above arm A (CI of the difference excludes 0); and, on the legacy one-to-one F1 (the metric of the clinician table, arm A 0.474), in the clinician range (0.48-0.59, mean ~0.55) |
+
+The clinician values are one-to-one F1 (each reader vs the other four); one-to-many is more lenient
+(arm A 0.510 vs 0.475), so any comparison with clinicians uses the one-to-one legacy term. Corrected
+2026-11-30, still before any ICU result. Synthetic validation Dice is pixel Dice on synthetic pairs and
+is not comparable to either F1 (arm A: synthetic 0.82 -> ICU one-to-many 0.51).
 
 Secondary findings, reported whatever the outcome:
 
