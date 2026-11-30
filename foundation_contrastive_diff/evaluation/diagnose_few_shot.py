@@ -166,7 +166,7 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
     shown = arms[0] if "fsdiff" not in arms else "fsdiff"
     figure_arms = [arm for arm in ("fsdiff", "dcama") if arm in arms] or arms[:2]
 
-    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store)
+    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
     dataset = EpisodeDataset(corpus, trainer.episode_config(cfg), episodes, seed=cfg.seed + 7919 + seed)
     for index in range(episodes):
         batch = dataset[index]

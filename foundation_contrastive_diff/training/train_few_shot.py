@@ -41,7 +41,7 @@ DEFAULTS = dict(
     feature_layers=[6, 9, 12], model_id="microsoft/rad-dino", backbone_dim=768, grid=37,
     channels=96, num_heads=4, attention_depth=2, memory_layers=2, task_tokens=4, local_pool=4,
     local_threshold=0.3, token_budget=0, crossblocks=2,
-    corpus_tiers=["T1", "T2"], corpus_store=None, max_support=32, queries=4,
+    corpus_tiers=["T1", "T2"], corpus_store=None, semantic_families=[], max_support=32, queries=4,
     level_weights=[0.45, 0.25, 0.15, 0.15], empty_query_prob=0.15, distractor_query_prob=0.5,
     zero_support_prob=0.05, label_mode="tight", coarse_prob=0.3,
     episodes_per_epoch=2000, epochs=30, accum=1, lr=3e-4, weight_decay=0.01, warmup_epochs=2.0,
@@ -307,7 +307,7 @@ def prepare(cfg, backbone=None):
     seed_everything(cfg.seed)
     run_root = Path(cfg.run_root)
     run_root.mkdir(parents=True, exist_ok=True)
-    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store)
+    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
     dataset = EpisodeDataset(corpus, episode_config(cfg), cfg.episodes_per_epoch, cfg.seed)
     backbone = backbone if backbone is not None else make_backbone(cfg)
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk,

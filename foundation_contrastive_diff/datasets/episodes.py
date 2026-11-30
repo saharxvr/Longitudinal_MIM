@@ -39,6 +39,9 @@ LEVELS = ("fine", "family", "compartment", "any")
 LABEL_MODES = ("tight", "coarse_support", "coarse_both")
 COARSE_VARIANTS = dict(ellipse=0.6, bbox=0.15, dilate=0.1, erode=0.05, drop=0.1)
 SIZE = 512
+# Timepoint modes whose finding is larger in the current image (semantic sign +1); resolve/regress -1.
+SEMANTIC_POSITIVE_MODES = ("appear", "progress", "current")
+SEMANTIC_NEGATIVE_MODES = ("resolve", "regress", "prior")
 
 
 @dataclass(frozen=True)
@@ -100,9 +103,15 @@ class EpisodeConfig:
 
 
 class SceneCorpus:
-    """Scene manifest + optional float16 store; restricted to allowed corpus tiers."""
+    """Scene manifest + optional float16 store; restricted to allowed corpus tiers.
 
-    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None):
+    semantic_families: families labeled by meaning instead of density (as the clinicians' Appearance /
+    Disappearance and the synthetic pathology GT do): a change whose finding appears or progresses
+    is positive over its whole extent, one that resolves or regresses is negative. Used for air-type
+    findings (bulla, free air, ...), whose density sign is the opposite of their appearance sign.
+    """
+
+    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=()):
         self.root = Path(root)
         lines = (self.root / "manifest_scenes.jsonl").read_text(encoding="utf-8").splitlines()
         allowed = set(allowed_tiers)
@@ -110,6 +119,15 @@ class SceneCorpus:
                         if set(record["corpus_tiers"]) <= allowed and record.get("split") == "train"]
         if not self.records:
             raise ValueError("No scenes for the allowed tiers")
+        self.semantic_families = frozenset(semantic_families)
+        self._semantic: Dict[int, List[tuple]] = {}
+        for row, record in enumerate(self.records):
+            for position, change in enumerate(record["changes"]):
+                if change.get("realized") and change["family"] in self.semantic_families:
+                    sign = _semantic_sign(change)
+                    change["density_gt_sign"] = change["gt_sign"]
+                    change["gt_sign"] = "positive" if sign > 0 else "negative"
+                    self._semantic.setdefault(row, []).append((position, sign))
         store = store if store is not None else (self.root / "_store")
         self.store = ArrayStore(store) if Path(store).is_dir() else None
         self.patients = [record["patient_key"] for record in self.records]
@@ -138,16 +156,36 @@ class SceneCorpus:
     def maps(self, row):
         record = self.records[row]
         if self.store is not None:
-            return self.store.scene_maps(record["scene_id"])
-        folder = self.root / record["scene_dir"]
-        return torch.from_numpy(np.load(folder / record["files"]["changes"])["maps"].astype(np.float32))
+            maps = self.store.scene_maps(record["scene_id"])
+        else:
+            folder = self.root / record["scene_dir"]
+            maps = torch.from_numpy(np.load(folder / record["files"]["changes"])["maps"].astype(np.float32))
+        if row in self._semantic:
+            maps = maps.clone()
+            for position, sign in self._semantic[row]:
+                maps[position] = sign * maps[position].abs()
+        return maps
 
     def ellipses(self, row):
         if row not in self._ellipses:
             record = self.records[row]
             path = self.root / record["scene_dir"] / record["files"]["ellipses"]
-            self._ellipses[row] = json.loads(path.read_text(encoding="utf-8"))
+            groups = json.loads(path.read_text(encoding="utf-8"))
+            for position, sign in self._semantic.get(row, ()):
+                label = "Appearance" if sign > 0 else "Disappearance"
+                groups[position] = [dict(item, label=label) for item in groups[position]]
+            self._ellipses[row] = groups
         return self._ellipses[row]
+
+
+def _semantic_sign(change):
+    mode = change.get("timepoint")
+    if mode in SEMANTIC_POSITIVE_MODES:
+        return 1
+    if mode in SEMANTIC_NEGATIVE_MODES:
+        return -1
+    raise ValueError(f"{change['family']}: semantic sign needs an appear/resolve/progress/regress timepoint, "
+                     f"got {mode!r}")
 
 
 def task_target(maps, changes, task, threshold=0.001):

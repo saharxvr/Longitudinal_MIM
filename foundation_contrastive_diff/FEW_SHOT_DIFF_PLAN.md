@@ -1,12 +1,15 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
-Status (2026-11-30): **corpus generated and benchmarked on campus; training run 2 (8 arms, CE + Dice)
-starting.** Corpus: 29,552 scenes from 1,847 train CTs (1,321 patients), 52,987 changes (44,763
-realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each. Benchmark (RTX 4090): n_max 64 fits
-(8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was stopped after 2 epochs: hedged maps
-(see section 3, Loss), although supports already helped (val Dice at threshold 0.05: none 0.19,
-dcama 0.52, fsdiff 0.48). Measured ~35-40 min per epoch, so run 2 has 28 epochs. No ICU numbers yet.
-The run order is in section 9.
+Status (2026-11-30): **corpus generated and benchmarked on campus; run 2 (8 arms, CE + Dice, 28 epochs)
+finishing; run 3 (semantic sign for air findings) prepared.** Corpus: 29,552 scenes from 1,847 train CTs
+(1,321 patients), 52,987 changes (44,763 realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each.
+Benchmark (RTX 4090): n_max 64 fits (8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was
+stopped after 2 epochs: hedged maps (see section 3, Loss), although supports already helped (val Dice
+at threshold 0.05: none 0.19, dcama 0.52, fsdiff 0.48). Run 2 at epoch 17 (n=4, 16 queries/task):
+dcama 0.61 and fsdiff 0.58 Dice on the six non-pneumothorax tasks (none 0.26), mostly too small on
+effusion / fluid overload (faint rim missed, cores found); ~0 on both pneumothorax tasks for every arm,
+with the sign reversed (section 4.4). Run 3 labels air-type findings by meaning; it is the primary run.
+No ICU numbers yet. The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
 ## 1. Question and design
@@ -220,6 +223,22 @@ Simplifications relative to the plan table:
   - `coarse_both`.
 - The choice is made by a synthetic-validation comparison declared in advance, never on ICU.
 
+### 4.4 Sign convention (run 3)
+
+- The GT of every change is its density change, P(current - prior): new density is positive.
+- The clinicians label meaning instead (Appearance / Disappearance), and so does the synthetic
+  pathology GT for pneumothorax: `Pneumothorax.add_to_CT_pair` returns current minus prior air masks,
+  and `create_seg_diff_map_from_rotated` makes a new pneumothorax positive although the image darkens.
+  For density-increasing findings (consolidation, effusion, edema, masses) both conventions agree.
+- Run 2 used the density sign everywhere. Its heads read the sign from the image and ignored the
+  supports' sign, so every arm (and `none`) predicted both pneumothorax tasks with the sign reversed
+  (80% of predicted pixels on opposite-sign GT, Dice ~0).
+- Run 3 (`semantic_families`) labels the air-type families by meaning at load time: a change whose
+  finding appears or progresses is positive over its whole extent, one that resolves or regresses is
+  negative (bulla, cavity, bronchial_dilation, lobar_hyperlucency, free_air, gastric_bubble,
+  subcutaneous_emphysema). Generic T1 changes keep the density sign: from the images alone a darker area
+  appearing cannot be told from a denser area resolving. No regeneration is needed.
+
 ## 5. Episodes
 
 - A task is one of four levels:
@@ -281,7 +300,9 @@ Simplifications relative to the plan table:
 Primary comparison (everything else is secondary or exploratory):
 
 - Head: the arm with the best synthetic `val_selection_score` at the end of the run (its
-  `best_<arm>.pt`), chosen without looking at ICU.
+  `best_<arm>.pt`), chosen without looking at ICU. The primary run is run 3 (semantic sign for air
+  findings, section 4.4), decided 2026-11-30 from synthetic validation before any ICU evaluation;
+  run 2 (density sign) is the sign-convention ablation.
 - Metric: mean clinician one-to-many F1 (presentation metric), |score| > 0.75, CC > 250.
 - Support size n = 16, consensus >= 3 supports, 10 draws; paired pair-bootstrap difference versus
   arm A (Rad-Dino-CXR-Diff, one-to-many F1 0.510 on the same 100 pairs).

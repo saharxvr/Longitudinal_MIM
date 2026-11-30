@@ -131,6 +131,44 @@ class EpisodeTests(unittest.TestCase):
             self.assertEqual(target.shape, (512, 512))
             self.assertFalse(bool(ignore.any()))
 
+    def test_semantic_families_label_air_findings_by_appearance(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build_corpus(root)
+            path = root / "manifest_scenes.jsonl"
+            records = [json.loads(line) for line in path.read_text().splitlines()]
+            modes = ("appear", "resolve", "progress", "regress")
+            for index, record in enumerate(records):
+                for change in record["changes"]:
+                    change["timepoint"] = modes[index % 4]
+            path.write_text("".join(json.dumps(record) + "\n" for record in records))
+            density = episodes.SceneCorpus(root)
+            semantic = episodes.SceneCorpus(root, semantic_families=["free_air"])
+            flipped = checked = 0
+            for row, record in enumerate(semantic.records):
+                for position, change in enumerate(record["changes"]):
+                    original, relabeled = density.maps(row)[position], semantic.maps(row)[position]
+                    if change["family"] != "free_air":
+                        torch.testing.assert_close(relabeled, original)
+                        self.assertEqual(change["gt_sign"], density.records[row]["changes"][position]["gt_sign"])
+                        continue
+                    expected = 1 if change["timepoint"] in ("appear", "progress") else -1
+                    torch.testing.assert_close(relabeled, expected * original.abs())
+                    self.assertEqual(change["gt_sign"], "positive" if expected > 0 else "negative")
+                    self.assertEqual({item["label"] for item in semantic.ellipses(row)[position]},
+                                     {"Appearance" if expected > 0 else "Disappearance"})
+                    self.assertIn(row, semantic.index["fine"][episodes.Task.from_change("fine", change).key])
+                    flipped += change["gt_sign"] != change["density_gt_sign"]
+                    checked += 1
+            self.assertGreater(checked, 4)
+            self.assertGreater(flipped, 0)
+            for record in records:
+                for change in record["changes"]:
+                    del change["timepoint"]
+            path.write_text("".join(json.dumps(record) + "\n" for record in records))
+            with self.assertRaises(ValueError):
+                episodes.SceneCorpus(root, semantic_families=["free_air"])
+
     def test_store_matches_files(self):
         store = build_scene_store(self.root, self.root / "_store_test")
         stored = episodes.SceneCorpus(self.root, store=store)
