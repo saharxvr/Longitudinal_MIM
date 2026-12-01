@@ -1,15 +1,15 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
-Status (2026-11-30): **corpus generated and benchmarked on campus; run 2 (8 arms, CE + Dice, 28 epochs)
-finishing; run 3 (semantic sign for air findings) prepared.** Corpus: 29,552 scenes from 1,847 train CTs
+Status (2026-12-01): **run 2 finished; runs 3-5 (semantic sign; V1 boolean, V2 continuous, V3 mixed
+label values; 4 arms each) training in sequence.** Corpus: 29,552 scenes from 1,847 train CTs
 (1,321 patients), 52,987 changes (44,763 realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each.
 Benchmark (RTX 4090): n_max 64 fits (8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was
-stopped after 2 epochs: hedged maps (see section 3, Loss), although supports already helped (val Dice
-at threshold 0.05: none 0.19, dcama 0.52, fsdiff 0.48). Run 2 at epoch 17 (n=4, 16 queries/task):
-dcama 0.61 and fsdiff 0.58 Dice on the six non-pneumothorax tasks (none 0.26), mostly too small on
-effusion / fluid overload (faint rim missed, cores found); ~0 on both pneumothorax tasks for every arm,
-with the sign reversed (section 4.4). Run 3 labels air-type findings by meaning; it is the primary run.
-No ICU numbers yet. The run order is in section 9.
+stopped after 2 epochs: hedged maps (see section 3, Loss). Run 2 (CE + Dice, density sign, 28 epochs,
+~37 min/epoch) best synthetic selection score (task-macro Dice, n 1/4/16): memory 0.493 (epoch 16),
+fsdiff 0.485 (22), dcama 0.484 (12), universeg 0.409, alpnet 0.380, tasktoken 0.368, panet 0.263,
+none 0.200. The top three are within selection noise; every arm scores ~0 on both pneumothorax tasks
+(sign reversed, section 4.4). Train Dice plateaued at epochs 23-25 (fsdiff 0.42, none 0.26) as the
+learning rate decayed. No ICU numbers yet. The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
 ## 1. Question and design
