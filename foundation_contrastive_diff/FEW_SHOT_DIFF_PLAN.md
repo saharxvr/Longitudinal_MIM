@@ -9,7 +9,10 @@ stopped after 2 epochs: hedged maps (see section 3, Loss). Run 2 (CE + Dice, den
 fsdiff 0.485 (22), dcama 0.484 (12), universeg 0.409, alpnet 0.380, tasktoken 0.368, panet 0.263,
 none 0.200. The top three are within selection noise; every arm scores ~0 on both pneumothorax tasks
 (sign reversed, section 4.4). Train Dice plateaued at epochs 23-25 (fsdiff 0.42, none 0.26) as the
-learning rate decayed. No ICU numbers yet. The run order is in section 9.
+learning rate decayed. Run 2 ICU review (exploratory, n = 16, consensus supports): fsdiff 0.336 one-to-many
+vs arm A 0.506, supports +0.05 over fsdiff's n = 0 (section 4.6). Next: run 6, episodes toward the ICU
+mission (coarse_both labels, more union missions), and a val-calibrated threshold as a secondary metric.
+The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
 ## 1. Question and design
@@ -221,7 +224,8 @@ Simplifications relative to the plan table:
   - `tight`;
   - `coarse_support` (p=0.3 episodes have coarse supports, tight query targets);
   - `coarse_both`.
-- The choice is made by a synthetic-validation comparison declared in advance, never on ICU.
+- The choice is made by a synthetic-validation comparison declared in advance, never on ICU. Runs 2-5 use
+  `tight`; run 6 uses `coarse_both` (section 4.6), a choice made after the run-2 ICU review.
 
 ### 4.4 Sign convention (run 3)
 
@@ -270,6 +274,31 @@ Simplifications relative to the plan table:
   extraction per episode. Branches are named `arm_values` (`dcama_mixed`, ...); every checkpoint records
   its label values, and evaluation encodes each head's supports in its own style.
 
+### 4.6 Run 6: episodes toward the ICU mission (declared 2026-12-01)
+
+Run 2's ICU review (`review_outputs/few_shot_run_few_shot_6_9_12_20261201_1052`, exploratory): with
+consensus supports, n = 16, fsdiff 0.336 one-to-many vs arm A 0.506 (same frozen features, similar head
+size), and supports added only ~0.05 over fsdiff's own n = 0 output (0.291), while on synthetic validation
+they add a lot (none 0.20 vs fsdiff 0.485). The panels show maps on the clinicians' regions that are
+faint or smaller than the drawn region, and responses to moved electrodes/leads. Training on the
+pathology pairs or starting from arm A (trained on them) was rejected: the validation and test
+pathologies must stay unseen. Instead, run 6 makes the training missions look like the ICU mission:
+
+- ICU supports are clinician ellipses, the reference is ellipses, and the mission is "every relevant
+  change"; runs 2-5 trained only on exact masks (`tight`) and mostly single-family missions
+  (fine/family 0.70 of episodes).
+- `label_mode: coarse_both`, `coarse_prob: 0.5`: in half the episodes supports and query targets are
+  coarse (ellipse 60%, bbox, dilate, erode, drop-one), so the support shape sets the output shape. With
+  exact supports (synthetic validation) the target stays exact.
+- `level_weights: [0.2, 0.2, 0.3, 0.3]`: more compartment / any missions (unions of changes), i.e.
+  larger, mixed targets.
+- Same 10 branches as the combined run, so combined vs run 6 isolates the episode changes.
+  The `episode_stats` stage prints the per-level target area and coarse share of both configs next to the
+  synthetic validation queries (CPU, before launching).
+- Status in the protocol: run 6 was designed after looking at run 2's ICU panels. It is not one of the
+  pre-declared candidates (runs 3-5, section 6); its ICU results are reported separately, and a claim
+  that relies on it treats ICU-100 as a development set.
+
 ## 5. Episodes
 
 - A task is one of four levels:
@@ -277,7 +306,7 @@ Simplifications relative to the plan table:
   - family: family, either sign;
   - compartment: compartment + GT sign;
   - any: every realized change, the ICU-like mission. Only this level allows n = 0.
-- Sampling weights for the four levels: 0.45 / 0.25 / 0.15 / 0.15.
+- Sampling weights for the four levels: 0.45 / 0.25 / 0.15 / 0.15 (run 6: 0.2 / 0.2 / 0.3 / 0.3).
 - Queries:
   - 15% contain no task change (empty target);
   - 50% are drawn from scenes that also contain distractors.
@@ -355,6 +384,14 @@ The clinician values are one-to-one F1 (each reader vs the other four); one-to-m
 is not comparable to either F1 (arm A: synthetic 0.82 -> ICU one-to-many 0.51).
 
 Secondary findings, reported whatever the outcome:
+
+- Val-calibrated threshold (declared 2026-12-01, after run 2's ICU review, before any ICU result of
+  runs 3-6): each head (and arm A) at the threshold with the best one-to-many component F1 on the
+  synthetic validation tasks (selection manifest, n = 16, ellipse supports and ellipse-redrawn references,
+  CC > 250, task mean; grid 0.3-0.9, ties to 0.75;
+  [calibrate_threshold.py](evaluation/calibrate_threshold.py)). ICU F1 at n = 16 with consensus supports
+  and the paired difference vs arm A at its own calibrated threshold. No ICU information sets the
+  threshold. Reported by `eval_icu` (`--calibrate`) and `review`.
 
 - Reader adaptation: in the 5x5 support-reader x reference matrix, supports from reader X raise
   agreement with X more than with the other readers (diagonal > off-diagonal).
@@ -473,6 +510,11 @@ Not yet implemented:
    baselines alongside) plus synthetic validation panels, pushed to `review_outputs/`. Run 2's review
    (2026-12-01) is the sign-convention ablation, run after the combined run 3-5 recipe was fixed; it
    selects nothing, and the primary head stays the best synthetic head of runs 3-5 (section 6).
+8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
+   training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
+   `benchmark.json` and `val_selection_manifest.json` into its run root, optionally keep only the combined
+   run's best label-value variant per arm in `branches`, then
+   `CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh train` and `review`.
 
 ## 10. Tests and limitations
 
@@ -504,6 +546,9 @@ Local CPU tests:
   - manifests;
   - synthetic CLI;
   - ICU runner with ensemble/retrieval/bootstrap;
+  - review stage (panels show the scored maps), val-calibrated thresholds (per-predictor scoring equals
+    run_icu at that threshold);
+  - coarse_both / union-mission training and episode statistics;
   - presentation-metric parity.
 
 Not verified locally:

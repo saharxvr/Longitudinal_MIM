@@ -2,7 +2,8 @@
 # Few-shot pipeline stages (see FEW_SHOT_DIFF_PLAN.md and configs/README.md "Few-shot ...").
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
-#   | generate_check | manifest | stores | benchmark | train | diagnose | eval_synthetic | eval_icu | review
+#   | generate_check | manifest | stores | benchmark | train | diagnose | episode_stats | eval_synthetic | eval_icu
+#   | review
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -87,6 +88,11 @@ case "$stage" in
     # Read-only check of <run>/last.pt (threshold sweep, activity, domain stats); safe during training.
     python -u -m evaluation.diagnose_few_shot --config "$CONFIG" \
       --output "$RUN/diagnose_$(date +%Y%m%d_%H%M%S)" "$@" ;;
+  episode_stats)
+    # CPU check of episode settings before a run: per-level query target area and coarse share of CONFIG and
+    # of any further configs given, next to the synthetic validation queries. E.g.
+    # CONFIG=configs/few_shot_6_9_12_combined.yaml ... episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml
+    python -u -m training.episode_stats --config "$CONFIG" "$@" ;;
   train)
     exec 8>"$RUN/.few_shot.lock"
     flock -n 8 || { echo "Few-shot training already running for $RUN"; exit 1; }
@@ -101,12 +107,13 @@ case "$stage" in
     out="$RUN/eval_icu_$(date +%Y%m%d_%H%M%S)"
     python -u -m evaluation.evaluate_few_shot icu --run_root "$RUN" --clinical_root "$CLINICAL" \
       --support_modes consensus consensus_2 reader:Avi reader:Benny reader:Sigal reader:Smadar reader:Nitzan \
-      --retrieval --synthetic_supports "$DATA" --store "$VAL_STORE" \
+      --retrieval --synthetic_supports "$DATA" --store "$VAL_STORE" --calibrate \
       ${ARM_A:+--arm_a_checkpoint "$ARM_A" --finetune_steps 20} --output "$out" "$@" ;;
   review)
-    # Viewable results of the run's best_<arm>.pt (default arms memory fsdiff dcama none; --arms to change):
-    # ICU-100 panels + clinician F1 at n 1/4/16/64 (consensus supports, 10 draws; exploratory, plan section 6)
-    # and synthetic val panels, into review_outputs/ (.md/.json/.png only, < 100 MB), committed and pushed
+    # Viewable results of the run's best_<name>.pt (default every head; --arms a b ... to choose):
+    # ICU-100 panels + clinician F1 at n 1/4/16/64 (consensus supports, 10 draws; exploratory, plan section 6),
+    # secondary F1 at n=16 with thresholds chosen on synthetic val (--no-calibrate skips) and synthetic val
+    # panels, into review_outputs/ (.md/.json/.png only, < 100 MB), committed and pushed
     # (PUBLISH=0 keeps it local). Shares the GPU with a running training; touches no training-hashed source.
     CLINICAL="${CLINICAL:-$(cd .. && pwd)/python_files/annotation tool}"
     ARM_A="${ARM_A:-/cs/labs/josko/sahar_aharon/fcd_runs/run_layer_fusion_6_9_12_ce_30/checkpoints/arm_A/best.pt}"

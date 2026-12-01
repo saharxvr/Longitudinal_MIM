@@ -5,8 +5,10 @@ validation panels.
         --clinical_root CLIN --dataset_root DATA --store VAL_STORE --arm_a_checkpoint A_BEST.pt
 
 Writes only .md / .json / .png (publishable):
-    index.md         aggregate ICU F1 per predictor and n, paired difference vs arm A, per-pair table, links
-    summary.json     the same numbers (draw mean/SD, draw ensemble, 95% pair-bootstrap CI, per-pair F1)
+    index.md         aggregate ICU F1 per predictor and n, paired difference vs arm A, per-pair table, links;
+                     secondary: ICU F1 at n = panel_n with each head's threshold chosen on synthetic validation
+                     (evaluation/calibrate_threshold.py; --no-calibrate skips it)
+    summary.json     the same numbers (draw mean/SD, draw ensemble, 95% pair-bootstrap CI, per-pair F1, calibration)
     icu_curves.png   mean clinician one-to-many F1 vs support size n
     icu/pairN.png    prior, current, clinician votes, then each predictor's signed map at n = panel_n
                      (mean over the draws of consensus supports), scored components outlined
@@ -26,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from evaluation import evaluate_few_shot, few_shot_eval, few_shot_manifests
+from evaluation import calibrate_threshold, evaluate_few_shot, few_shot_eval, few_shot_manifests
 
 ARM_A = "arm_a_supervised"
 
@@ -156,8 +158,10 @@ def source_k(source):
 
 
 def review_icu(source, extractor, predictors, output, panel_names, n_values=(1, 4, 16, 64), panel_n=16,
-               draws=10, groups=10, threshold=0.75, cc_cutoff=250, bootstrap=2000, seed=20261127, query_chunk=4):
-    """Aggregate clinician F1 (run_icu, consensus supports) plus one panel per pair at n = panel_n."""
+               draws=10, groups=10, threshold=0.75, cc_cutoff=250, bootstrap=2000, seed=20261127, query_chunk=4,
+               calibrated=None):
+    """Aggregate clinician F1 (run_icu, consensus supports) plus one panel per pair at n = panel_n. calibrated:
+    {predictor: threshold chosen on synthetic validation} -> also a secondary scoring at n = panel_n."""
     pairs = sorted(source.cases)
     pool = [key for key in pairs if source.nonempty(key, "consensus")]
     manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(n_values), draws=draws, groups=groups,
@@ -182,10 +186,15 @@ def review_icu(source, extractor, predictors, output, panel_names, n_values=(1, 
         plot_icu_pair(source, key, {name: maps[name][key] for name in shown}, labels, scores, threshold, cc_cutoff,
                       output / "icu" / f"{key}.png")
     evaluate_few_shot.plot_curves(summary, output / "icu_curves.png")
+    secondary = None
+    if calibrated:
+        secondary = calibrate_threshold.calibrated_icu(
+            manifest, source, extractor, {name: predictors[name] for name in calibrated}, calibrated, (panel_n,),
+            cc_cutoff, bootstrap, seed, ARM_A, query_chunk)
     return dict(pairs=len(pairs), support_pool=len(pool), manifest_sha256=manifest["meta"]["sha256"],
                 n_values=list(n_values), panel_n=panel_n, draws=draws, groups=groups, threshold=threshold,
                 cc_cutoff=cc_cutoff, summary=summary, paired_differences=differences, panels=list(shown),
-                per_pair=scores, consensus_components=components)
+                per_pair=scores, consensus_components=components, calibrated=secondary)
 
 
 def plot_val_task(task, n, supports, items, predictions, dice, path):
@@ -264,6 +273,33 @@ def _cell(value, digits=3):
     return "-" if value is None else f"{value:.{digits}f}"
 
 
+def _secondary_lines(calibration, icu):
+    """Secondary metric: thresholds chosen on synthetic validation, ICU at n = panel_n."""
+    secondary = icu.get("calibrated")
+    if not calibration or not secondary:
+        return []
+    n = icu["panel_n"]
+    lines = ["", f"## Secondary: threshold chosen on synthetic validation (ICU at n = {n})", "",
+             f"Per predictor, the threshold with the best one-to-many component F1 on the synthetic validation "
+             f"tasks (n = {calibration['n']}, ellipse supports and ellipse references, components > "
+             f"{calibration['cc_cutoff']} px, task mean; ties go to {calibration['primary']}). No ICU information "
+             "is used; arm A is calibrated on its own validation families. Primary metric: the table above.", "",
+             "| predictor | chosen threshold | val F1 at chosen | val F1 at primary | ICU one-to-many at chosen "
+             "(95% CI) | ICU at primary | vs arm A at chosen (95% CI) |", "|---|---|---|---|---|---|---|"]
+    for name, row in calibration["predictors"].items():
+        size = n if f"{name}|n{n}" in secondary["summary"] else 0
+        chosen = secondary["summary"].get(f"{name}|n{size}", {}).get("draws", {}).get("one_to_many", {})
+        primary = icu["summary"].get(f"{name}|n{size}", {}).get("draws", {}).get("one_to_many", {})
+        ci = chosen.get("ci95")
+        difference = secondary["paired_differences"].get(f"{name}-{ARM_A}|n{n}")
+        lines.append(f"| {name} | {row['threshold']} | {_cell(row['f1'])} | {_cell(row['f1_primary'])} | "
+                     f"{_cell(chosen.get('mean'))} ({'-' if not ci else f'{ci[0]:.3f}-{ci[1]:.3f}'}) | "
+                     f"{_cell(primary.get('mean'))} | "
+                     + ("-" if not difference else f"{difference['difference']:+.3f} ({difference['ci95'][0]:+.3f} "
+                                                   f"to {difference['ci95'][1]:+.3f})") + " |")
+    return lines
+
+
 def write_index(report, output, title):
     lines = [f"# Few-shot review: {title}", "",
              "Exploratory (FEW_SHOT_DIFF_PLAN.md section 6): ICU-100 is a reused cohort; nothing is selected here.",
@@ -300,6 +336,7 @@ def write_index(report, output, title):
                 lines.append(f"| {name.removesuffix('-' + ARM_A)} | {n} | {row['difference']:+.3f} | "
                              f"{row['ci95'][0]:+.3f} to {row['ci95'][1]:+.3f} |")
         lines += ["", "![ICU F1 vs support size](icu_curves.png)"]
+        lines += _secondary_lines(report.get("calibration"), icu)
     val = report.get("val")
     if val:
         names = list(next(iter(val["tasks"].values()))["dice_mean"]) if val["tasks"] else []
@@ -325,8 +362,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--run_root", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--arms", nargs="*", default=["memory", "fsdiff", "dcama", "none"],
-                        help="best_<arm>.pt to load (combined runs: branch names); all are shown")
+    parser.add_argument("--arms", nargs="*",
+                        help="best_<name>.pt to load and show (default: every head of the run; combined runs use "
+                             "branch names, e.g. fsdiff_mixed)")
     parser.add_argument("--clinical_root", help="ICU-100 annotation-tool root (omit to skip ICU)")
     parser.add_argument("--dataset_root", help="Synthetic pathology pairs (omit to skip validation panels)")
     parser.add_argument("--store")
@@ -342,6 +380,9 @@ def main(argv=None):
     parser.add_argument("--val_n", type=int, default=16)
     parser.add_argument("--val_queries", type=int, default=4)
     parser.add_argument("--training_free", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--calibrate", action=argparse.BooleanOptionalAction, default=True,
+                        help="Secondary ICU metric: each head and arm A at its threshold chosen on synthetic val "
+                             "(needs --dataset_root and --clinical_root)")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--precision", default="bf16", choices=("fp32", "bf16"))
     parser.add_argument("--chunk", type=int, default=32)
@@ -361,16 +402,23 @@ def main(argv=None):
     predictors, extra = evaluate_few_shot.predictors_for(heads, args, config, args.device)
     shown = ([ARM_A] if ARM_A in predictors else []) + [name for name in (args.arms or sorted(heads)) if name in heads]
     report = dict(run_root=str(args.run_root), heads=provenance, **extra)
+    source = None
+    if args.dataset_root:
+        source = few_shot_eval.SyntheticPairSource(args.dataset_root, "val", args.store, config["rotation_k"],
+                                                   config["flip_horizontal"])
+    calibrated = None
+    if args.calibrate and source is not None and args.clinical_root:
+        report["calibration"] = calibrate_threshold.calibrate_run(
+            args.run_root, source, extractor, predictors, args.panel_n, args.cc_cutoff, args.threshold)
+        calibrated = {name: row["threshold"] for name, row in report["calibration"]["predictors"].items()}
     if args.clinical_root:
         icu = few_shot_eval.ICUPairSource(args.clinical_root, config["rotation_k"], config["flip_horizontal"],
                                           args.consensus_k)
         report["icu"] = review_icu(icu, extractor, predictors, output, shown, args.n_values, args.panel_n,
                                    args.draws, args.groups, args.threshold, args.cc_cutoff, args.bootstrap,
-                                   args.seed, args.query_chunk)
-    if args.dataset_root:
+                                   args.seed, args.query_chunk, calibrated)
+    if source is not None:
         manifest = few_shot_manifests.read_manifest(Path(args.run_root) / "val_selection_manifest.json")
-        source = few_shot_eval.SyntheticPairSource(args.dataset_root, "val", args.store, config["rotation_k"],
-                                                   config["flip_horizontal"])
         report["val"] = review_val(manifest, source, extractor, predictors, output, shown, args.val_n,
                                    args.val_queries, config.get("eval_threshold", 0.5),
                                    config.get("target_threshold", 0.001))

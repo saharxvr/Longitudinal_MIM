@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from evaluation import few_shot_eval, few_shot_manifests
+from evaluation import calibrate_threshold, few_shot_eval, few_shot_manifests
 from evaluation.training_free_baselines import build_baselines
 from models import build_change_head
 from models.few_shot_head import build_few_shot_head
@@ -208,6 +208,15 @@ def run_icu_mode(args, heads, config, provenance):
     predictors, extra = predictors_for(heads, args, config, args.device)
     report = dict(heads=provenance, **extra, pairs=len(pairs), consensus_k=args.consensus_k,
                   threshold=args.threshold, cc_cutoff=args.cc_cutoff, modes={})
+    calibrated = None
+    if args.calibrate:  # secondary metric: thresholds chosen on synthetic validation (no ICU information)
+        if not args.synthetic_supports:
+            raise ValueError("--calibrate needs --synthetic_supports (the synthetic validation pairs)")
+        validation = few_shot_eval.SyntheticPairSource(args.synthetic_supports, args.synthetic_split, args.store,
+                                                       config["rotation_k"], config["flip_horizontal"])
+        report["calibration"] = calibrate_threshold.calibrate_run(
+            args.run_root, validation, extractor, predictors, max(args.calibrated_n), args.cc_cutoff, args.threshold)
+        calibrated = {name: row["threshold"] for name, row in report["calibration"]["predictors"].items()}
     for mode in args.support_modes:
         pool = [key for key in pairs if icu.nonempty(key, mode)] if args.pool == "nonempty" else pairs
         manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(args.n_values), draws=args.draws,
@@ -229,6 +238,10 @@ def run_icu_mode(args, heads, config, provenance):
         report["modes"][mode] = dict(pool=len(pool), manifest_sha256=manifest["meta"]["sha256"],
                                      summary=summary, per_reference=per_reference(run),
                                      paired_differences=differences)
+        if calibrated and mode == "consensus":
+            report["modes"][mode]["calibrated"] = calibrate_threshold.calibrated_icu(
+                manifest, icu, extractor, {name: predictors[name] for name in calibrated}, calibrated,
+                tuple(args.calibrated_n), args.cc_cutoff, args.bootstrap, args.seed)
         write_table(summary, output / f"table_{name}.csv")
         plot_curves(summary, output / f"curves_{name}.png")
         np.savez_compressed(output / f"terms_{name}.npz", **{
@@ -280,6 +293,10 @@ def main(argv=None):
     parser.add_argument("--finetune_steps", type=int, default=0)
     parser.add_argument("--finetune_lr", type=float, default=1e-4)
     parser.add_argument("--training_free", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--calibrate", action="store_true",
+                        help="ICU: also score the consensus mode with each head's (and arm A's) threshold chosen on "
+                             "synthetic validation (secondary metric; needs --synthetic_supports)")
+    parser.add_argument("--calibrated_n", nargs="+", type=int, default=[16])
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--precision", default="bf16", choices=("fp32", "bf16"))
     parser.add_argument("--chunk", type=int, default=32)

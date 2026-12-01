@@ -339,7 +339,7 @@ class FewShotTrainingTests(unittest.TestCase):
         evaluate_few_shot.plot_curves(summary, self.root / "curves.png")
         self.assertTrue((self.root / "curves.png").is_file())
 
-        from evaluation import review_few_shot
+        from evaluation import calibrate_threshold, review_few_shot
         from evaluation.evaluate_clinical import restore_prediction
 
         output = self.root / "review"
@@ -362,6 +362,16 @@ class FewShotTrainingTests(unittest.TestCase):
         index = (output / "index.md").read_text()
         self.assertIn("(icu/pair0.png)", index)
         self.assertTrue(all(path.suffix in (".md", ".json", ".png") for path in output.rglob("*") if path.is_file()))
+        # Secondary metric: thresholds chosen on synthetic validation for the heads (not training-free).
+        calibration = report["calibration"]
+        self.assertEqual(set(calibration["predictors"]), {"fsdiff", "fsdiff_n0", "none"})
+        for row in calibration["predictors"].values():
+            self.assertIn(row["threshold"], calibrate_threshold.THRESHOLDS)
+            self.assertEqual(row["f1"], max(row["f1_by_threshold"].values()))
+        self.assertEqual(set(report["icu"]["calibrated"]["summary"]), {"fsdiff|n2", "fsdiff_n0|n0", "none|n0"})
+        self.assertIn("## Secondary: threshold chosen on synthetic validation", index)
+        self.assertEqual(calibrate_threshold.choose({0.5: 0.3, 0.75: 0.3, 0.9: 0.1}), 0.75)
+        self.assertEqual(calibrate_threshold.choose({0.5: 0.4, 0.75: 0.3}), 0.5)
 
         # The panels show the scored maps: run_icu's draw ensemble equals the re-computed panel ensemble.
         manifest = few_shot_manifests.icu_manifest(sorted(source.cases), sorted(source.cases), n_values=(2,),
@@ -374,6 +384,43 @@ class FewShotTrainingTests(unittest.TestCase):
             terms, _ = few_shot_eval.icu_terms(native, [source.consensus(key)])
             scored = run["results"]["fsdiff"][(2, "ensemble")][key]
             self.assertEqual(terms[0].tolist(), scored[-1].tolist())
+
+        # Per-predictor thresholds: each predictor scores exactly as run_icu at its own threshold.
+        merged = calibrate_threshold.calibrated_icu(manifest, source, extractor, predictors, dict(
+            fsdiff=0.5, none=0.9, training_free_knn=0.5), (2,), bootstrap=20)
+        for name, threshold, n in (("fsdiff", 0.5, 2), ("none", 0.9, 0)):
+            direct = few_shot_eval.summarize_icu(few_shot_eval.run_icu(
+                manifest, source, extractor, {name: predictors[name]}, threshold=threshold, ensemble=False),
+                bootstrap=20)
+            self.assertEqual(merged["summary"][f"{name}|n{n}"]["draws"]["one_to_many"]["mean"],
+                             direct[f"{name}|n{n}"]["draws"]["one_to_many"]["mean"])
+
+    def test_coarse_union_episodes_train_and_episode_stats(self):
+        import copy as copy_module
+
+        from datasets.episodes import LEVELS
+        from training import episode_stats
+
+        cfg = copy_module.copy(self.cfg)
+        cfg.label_mode, cfg.coarse_prob, cfg.level_weights = "coarse_both", 1.0, [0.2, 0.2, 0.3, 0.3]
+        cfg.arms, cfg.epochs = ["fsdiff", "none"], 1
+        trainer.validate(cfg)
+        context = self._context(cfg, run="coarse_run")
+        batch = context["dataset"][0]
+        self.assertTrue(batch["coarse"])
+        self.assertTrue(set(torch.unique(batch["query_gt"].abs()).tolist()) <= {0.0, 0.5})  # coarse queries too
+        summary = trainer.train(cfg, context)
+        self.assertEqual(set(summary), {"fsdiff", "none"})
+        stats = episode_stats.episode_stats(cfg, episodes=12)
+        self.assertLessEqual(set(stats), {*LEVELS, "all"})
+        self.assertEqual((stats["all"]["episodes"], stats["all"]["coarse_share"]), (12, 1.0))
+        self.assertTrue(0 < stats["all"]["target_area_mean"] < 1)
+        tight = copy_module.copy(cfg)
+        tight.label_mode = "tight"
+        self.assertEqual(episode_stats.episode_stats(tight, episodes=6)["all"]["coarse_share"], 0.0)
+        validation = episode_stats.val_stats(cfg, cfg.run_root, 8)
+        self.assertEqual(validation["queries"], 8)
+        self.assertGreater(validation["target_area_mean"], 0)
 
     def test_manifest_queries_once_per_draw_and_disjoint_supports(self):
         from datasets.image_store import build_pair_store
@@ -440,6 +487,14 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual({values for _, _, values in trainer.branch_list(combined)}, {"boolean", "continuous", "mixed"})
         self.assertEqual(combined.semantic_families, base.semantic_families)
         self.assertNotEqual(combined.run_root, base.run_root)
+        run6 = trainer.load_config(root / "few_shot_6_9_12_run6_coarse_union.yaml")
+        self.assertEqual((run6.label_mode, run6.coarse_prob, run6.level_weights),
+                         ("coarse_both", 0.5, [0.2, 0.2, 0.3, 0.3]))
+        self.assertEqual(trainer.branch_list(run6), trainer.branch_list(combined))  # only the episodes differ
+        for key in ("semantic_families", "epochs", "w_dice", "max_support", "continuous_prob", "w_magnitude"):
+            self.assertEqual(getattr(run6, key), getattr(combined, key))
+        self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
+        self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",
                                   str(root / "few_shot_6_9_12_v3_mixed.yaml"), "corpus_root"],
                                  capture_output=True, text=True, cwd=trainer.ROOT, check=True).stdout.strip()
