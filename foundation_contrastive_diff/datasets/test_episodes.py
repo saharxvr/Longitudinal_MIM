@@ -131,6 +131,24 @@ class EpisodeTests(unittest.TestCase):
             self.assertEqual(target.shape, (512, 512))
             self.assertFalse(bool(ignore.any()))
 
+    def test_label_value_styles_per_episode(self):
+        def episodes_for(values, prob=0.5):
+            config = episodes.EpisodeConfig(max_support=3, queries=2, label_values=values, continuous_prob=prob)
+            sampler = episodes.EpisodeSampler(self.corpus, config)
+            return [sampler.sample(np.random.default_rng([5, index])) for index in range(40)]
+
+        boolean, continuous, mixed = episodes_for("boolean"), episodes_for("continuous"), episodes_for("mixed")
+        self.assertEqual({episode["style"] for episode in boolean}, {"boolean"})
+        self.assertEqual({episode["style"] for episode in continuous}, {"continuous"})
+        self.assertEqual({episode["style"] for episode in mixed}, {"boolean", "continuous"})
+        for first, second in zip(boolean, continuous):  # the style never changes which episode is drawn
+            self.assertEqual((first["supports"], first["queries"]), (second["supports"], second["queries"]))
+        batch = episodes.materialize(self.corpus, mixed[0], episodes.EpisodeConfig(label_values="mixed"),
+                                     np.random.default_rng(0))
+        self.assertEqual(batch["style"], mixed[0]["style"])
+        with self.assertRaises(ValueError):
+            episodes.EpisodeConfig(label_values="graded").validate()
+
     def test_semantic_families_label_air_findings_by_appearance(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

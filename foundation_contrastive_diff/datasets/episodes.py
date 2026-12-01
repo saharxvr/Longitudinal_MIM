@@ -34,6 +34,7 @@ from scipy import ndimage as ndi
 from data_generation.supervoxel_render import EIGHT_CONNECTED, rasterize_ellipses
 from datasets.image_store import ArrayStore
 from datasets.pair_dataset import _load_nii_2d, _norm01, _to_chw, orient_tensor
+from models.few_shot_head import LABEL_VALUES
 
 LEVELS = ("fine", "family", "compartment", "any")
 LABEL_MODES = ("tight", "coarse_support", "coarse_both")
@@ -97,13 +98,18 @@ class EpisodeConfig:
     target_threshold: float = 0.001
     rotation_k: int = 3
     flip_horizontal: bool = True
+    label_values: str = "boolean"   # boolean | continuous | mixed (per episode, continuous_prob)
+    continuous_prob: float = 0.5
 
     def validate(self):
         if self.label_mode not in LABEL_MODES:
             raise ValueError(f"label_mode must be one of {LABEL_MODES}")
+        if self.label_values not in LABEL_VALUES:
+            raise ValueError(f"label_values must be one of {LABEL_VALUES}")
         if (self.max_support < 1 or self.queries < 1 or len(self.level_weights) != len(LEVELS)
                 or not all(0 <= value <= 1 for value in (self.empty_query_prob, self.distractor_query_prob,
-                                                         self.zero_support_prob, self.coarse_prob))):
+                                                         self.zero_support_prob, self.coarse_prob,
+                                                         self.continuous_prob))):
             raise ValueError("Invalid episode configuration")
 
 
@@ -308,8 +314,15 @@ class EpisodeSampler:
             return self.sample(rng, None, _depth + 1)
         supports = [pool[index] for index in rng.permutation(len(pool))[:support_size]]
         coarse = config.label_mode != "tight" and rng.random() < config.coarse_prob
-        return dict(task=task, supports=supports, queries=queries, coarse=coarse,
-                    coarse_variant=_choice(rng, COARSE_VARIANTS) if coarse else None)
+        episode = dict(task=task, supports=supports, queries=queries, coarse=coarse,
+                       coarse_variant=_choice(rng, COARSE_VARIANTS) if coarse else None)
+        # Drawn last and only for mixed, so boolean / continuous runs sample exactly the same episodes.
+        if config.label_values == "mixed":
+            continuous = rng.random() < config.continuous_prob
+        else:
+            continuous = config.label_values == "continuous"
+        episode["style"] = "continuous" if continuous and not coarse else "boolean"  # ellipses are boolean
+        return episode
 
     def _distractor_set(self):
         if not hasattr(self, "_distractors"):
@@ -354,7 +367,7 @@ def materialize(corpus: SceneCorpus, episode, config: EpisodeConfig, rng):
 
     return dict(
         task=task.key, level=task.level, n=len(supports), coarse=bool(episode["coarse"]),
-        coarse_variant=episode["coarse_variant"] or "",
+        coarse_variant=episode["coarse_variant"] or "", style=episode.get("style", "boolean"),
         support_prior=stack(supports, 0), support_curr=stack(supports, 1),
         support_gt=stack(supports, 2), support_ignore=stack(supports, 3, torch.bool),
         query_prior=stack(queries, 0), query_curr=stack(queries, 1),

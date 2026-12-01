@@ -1,0 +1,10 @@
+# V3: each episode draws its label style: boolean (supports = sign masks, strength target = +-1 masks) or
+# continuous (supports and strength target = signed change strength), so the strength output follows the
+# style the supports show. Validated with boolean supports, the ICU annotation style.
+# Everything else as run 3 (V1, few_shot_6_9_12.yaml). Launch: CONFIG=configs/few_shot_6_9_12_v3_mixed.yaml
+base: few_shot_6_9_12.yaml
+label_values: mixed
+continuous_prob: 0.5
+w_magnitude: 1.0
+magnitude_scale: 0.25
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_v3_mixed

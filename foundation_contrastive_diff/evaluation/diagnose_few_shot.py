@@ -28,7 +28,7 @@ from scipy import ndimage as ndi
 from datasets.episodes import EpisodeDataset, SceneCorpus
 from evaluation import few_shot_eval, few_shot_manifests
 from models import signed_change_map
-from models.few_shot_head import FewShotChangeHead, grid_labels
+from models.few_shot_head import FewShotChangeHead
 from training import train_few_shot as trainer
 
 THRESHOLDS = (0.05, 0.1, 0.2, 0.3, 0.4, 0.5)
@@ -139,12 +139,45 @@ def load_heads(cfg, checkpoint, arms):
 
 
 @torch.no_grad()
-def run_heads(heads, query, support, labels):
+def run_heads(heads, query, support, labels, magnitudes=None):
+    """Signed class maps per arm; with a magnitudes dict also each arm's strength output (if it has one)."""
     predictions = {}
     for arm, head in heads.items():
         arguments = (*query,) + ((support[0], support[1], labels) if support is not None and arm != "none" else ())
-        predictions[arm] = signed_change_map(head(*arguments)).float().cpu()
+        logits, aux = head(*arguments, return_aux=True)
+        predictions[arm] = signed_change_map(logits).float().cpu()
+        if magnitudes is not None and "magnitude" in aux:
+            magnitudes[arm] = aux["magnitude"].float().cpu()
     return predictions
+
+
+class MagnitudeErrors:
+    """Strength output vs the continuous validation GT (gt / magnitude_scale, clipped)."""
+
+    def __init__(self):
+        self.sums = defaultdict(float)
+        self.pairs = []
+
+    def add(self, magnitude, target, ignore, threshold, scale):
+        reference = (target / scale).clamp(-1, 1) * (target.abs() > threshold)
+        valid = ~ignore
+        changed = valid & (target.abs() > threshold)
+        self.sums["error"] += float(((magnitude - reference).abs() * valid).sum())
+        self.sums["pixels"] += float(valid.sum())
+        self.sums["changed_error"] += float(((magnitude - reference).abs() * changed).sum())
+        self.sums["changed"] += float(changed.sum())
+        if changed.any():
+            self.pairs.append((magnitude[changed].numpy(), reference[changed].numpy()))
+
+    def summary(self):
+        s = self.sums
+        predicted = np.concatenate([item[0] for item in self.pairs]) if self.pairs else np.zeros(0)
+        reference = np.concatenate([item[1] for item in self.pairs]) if self.pairs else np.zeros(0)
+        correlation = (float(np.corrcoef(predicted, reference)[0, 1])
+                       if predicted.size > 2 and predicted.std() > 0 and reference.std() > 0 else None)
+        return dict(l1=round(s["error"] / max(s["pixels"], 1), 4),
+                    l1_on_change=round(s["changed_error"] / max(s["changed"], 1), 4),
+                    correlation_on_change=None if correlation is None else round(correlation, 3))
 
 
 def _image_stats(images):
@@ -160,6 +193,7 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk, cache_items=0)
     stats = defaultdict(Stats)
     errors = defaultdict(TaskErrors)
+    magnitude_errors = defaultdict(MagnitudeErrors)
     intensity = defaultdict(lambda: ([], []))
     examples = dict(train=[], val=[])
     task_examples = []
@@ -171,7 +205,7 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
     for index in range(episodes):
         batch = dataset[index]
         query, support = trainer.episode_tokens(batch, extractor, augment=False)
-        labels = (grid_labels(batch["support_gt"], batch["support_ignore"], cfg.target_threshold, cfg.grid)
+        labels = (trainer.encode_supports(cfg, batch["support_gt"], batch["support_ignore"], batch["style"])
                   .to(cfg.device) if support is not None else None)
         predictions = run_heads(heads, query, support, labels)
         for arm, prediction in predictions.items():
@@ -202,7 +236,14 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
         items = [source.item(key) for key in keys]
         target = torch.stack([item[2] for item in items])
         ignore = torch.stack([item[3] for item in items])
-        predictions = run_heads(heads, query, bundle.tokens, bundle.labels)
+        labels = trainer.encode_supports(cfg, *bundle.targets, trainer.eval_support_style(cfg) or "boolean")
+        predictions = run_heads(heads, query, bundle.tokens, labels)
+        if trainer.value_mode(cfg):  # strength output with continuous supports vs the continuous val GT
+            strengths = {}
+            run_heads(heads, query, bundle.tokens, trainer.encode_supports(cfg, *bundle.targets, "continuous"),
+                      strengths)
+            for arm, magnitude in strengths.items():
+                magnitude_errors[arm].add(magnitude, target, ignore, cfg.target_threshold, cfg.magnitude_scale)
         for arm, prediction in predictions.items():
             stats[(arm, "val")].add(prediction, target, ignore, cfg.target_threshold)
             errors[(arm, task)].add(prediction, target, ignore, cfg.target_threshold)
@@ -222,7 +263,8 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
                                                 std=round(float(np.mean(values[1])), 3))
                                    for domain, values in intensity.items()},
                   stats={f"{arm}|{domain}": item.summary() for (arm, domain), item in sorted(stats.items())},
-                  val_errors={f"{arm}|{task}": item.summary() for (arm, task), item in sorted(errors.items())})
+                  val_errors={f"{arm}|{task}": item.summary() for (arm, task), item in sorted(errors.items())},
+                  val_magnitude={arm: item.summary() for arm, item in sorted(magnitude_errors.items())})
     if output:
         output = Path(output)
         output.mkdir(parents=True, exist_ok=True)
@@ -295,6 +337,11 @@ def print_errors(report, arms=("dcama", "fsdiff", "none")):
             continue
         cells = "".join("         -" if row[name] is None else f"{row[name]:10.3f}" for name, _ in ERROR_COLUMNS)
         print(f"{key:42s}{cells}  {row['verdict']}")
+    if report.get("val_magnitude"):
+        print("\nstrength output vs continuous val GT (continuous supports):")
+        for arm, row in report["val_magnitude"].items():
+            print(f"  {arm:10s} L1 {row['l1']:.4f}  L1 on change {row['l1_on_change']:.4f}  "
+                  f"correlation on change {row['correlation_on_change']}")
 
 
 def print_table(report):

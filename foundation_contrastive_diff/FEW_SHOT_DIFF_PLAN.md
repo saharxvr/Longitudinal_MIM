@@ -246,6 +246,25 @@ Simplifications relative to the plan table:
 - Run 3 trains 4 arms (dcama, fsdiff, memory, none) with run 2's recipe, so run 2 vs run 3 isolates
   the sign convention.
 
+### 4.5 Label values: V1 boolean, V2 continuous, V3 mixed (runs 3-5)
+
+| Variant | Config | Supports carry | Heads predict | Loss |
+|---|---|---|---|---|
+| V1 boolean (run 3) | `few_shot_6_9_12.yaml` | per-cell unchanged / positive / negative fractions (3 channels) | 3-class map | CE + Dice |
+| V2 continuous | `few_shot_6_9_12_v2_continuous.yaml` | + mean signed strength per cell (gt / 0.25, clipped) and a style flag (6 channels) | 3-class map + strength map in [-1, 1] | CE + Dice + L1 on strength |
+| V3 mixed | `few_shot_6_9_12_v3_mixed.yaml` | per episode (p = 0.5) boolean (strength = mask) or continuous | strength follows the supports' style | as V2 |
+
+- All targets the scored output sees stay boolean (3 classes at GT > 0.001): ICU references are ellipses
+  and the ICU score thresholds the map at 0.75; on ICU, arm A with CE + Dice (boolean targets) reached
+  F1 0.314 vs 0.152 with L1/L2 regression. The strength map is an extra output (graded heatmap).
+- Evaluation: V2 encodes every support as continuous (ICU ellipses become strength 1); V3 is evaluated
+  with boolean supports, the ICU style. `diagnose_few_shot` also scores the strength output with
+  continuous supports against the continuous validation GT (L1, correlation on changed pixels).
+- The prototype arms (panet, alpnet) weight prototypes by class fractions only and ignore the value
+  channels; they are not trained from run 3 on.
+- Configs inherit run 3 through `base:` (`training/config_yaml.py`), so V1-V3 differ only in
+  `label_values` and `run_root`.
+
 ## 5. Episodes
 
 - A task is one of four levels:
@@ -307,9 +326,10 @@ Simplifications relative to the plan table:
 Primary comparison (everything else is secondary or exploratory):
 
 - Head: the arm with the best synthetic `val_selection_score` at the end of the run (its
-  `best_<arm>.pt`), chosen without looking at ICU. The primary run is run 3 (semantic sign for air
-  findings, section 4.4), decided 2026-11-30 from synthetic validation before any ICU evaluation;
-  run 2 (density sign) is the sign-convention ablation.
+  `best_<arm>.pt`), chosen without looking at ICU. The candidates are runs 3-5 (V1 boolean, V2
+  continuous, V3 mixed; all with the semantic sign of section 4.4, decided 2026-11-30 from synthetic
+  validation before any ICU evaluation): the (run, arm) with the best synthetic score on the same
+  selection manifest is the primary. Run 2 (density sign) is the sign-convention ablation.
 - Metric: mean clinician one-to-many F1 (presentation metric), |score| > 0.75, CC > 250.
 - Support size n = 16, consensus >= 3 supports, 10 draws; paired pair-bootstrap difference versus
   arm A (Rad-Dino-CXR-Diff, one-to-many F1 0.510 on the same 100 pairs).

@@ -141,6 +141,41 @@ class FewShotTrainingTests(unittest.TestCase):
             for key, value in context["branches"][arm]["head"].state_dict().items():
                 torch.testing.assert_close(resumed["branches"][arm]["head"].state_dict()[key], value)
 
+    def test_mixed_label_values_train_validate_evaluate_and_diagnose(self):
+        import copy as copy_module
+
+        from evaluation import diagnose_few_shot, evaluate_few_shot
+
+        cfg = copy_module.copy(self.cfg)
+        cfg.label_values, cfg.continuous_prob, cfg.epochs = "mixed", 0.5, 1
+        cfg.arms = ["fsdiff", "dcama", "none"]
+        context = self._context(cfg, run="mixed_run")
+        self.assertEqual(context["branches"]["dcama"]["head"].label_channels, 6)
+        trainer.train(cfg, context)
+        history = context["branches"]["fsdiff"]["history"][-1]
+        self.assertGreater(history["train_magnitude"], 0)
+        self.assertIsNotNone(history["val_selection_score"])
+        self.assertIsNotNone(history["val_ellipse_selection_score"])
+        extractor = few_shot_eval.TokenExtractor(FakeBackbone(), "cpu", "fp32", 8, 64)
+        original = few_shot_manifests.synthetic_manifest
+
+        def small(*args, **kwargs):
+            return original(*args, **dict(kwargs, n_values=(1, 2), draws=2, groups=2, nuisance_per_task=2))
+
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_manifests, "synthetic_manifest", side_effect=small):
+            evaluate_few_shot.main(["synthetic", "--run_root", str(self.root / "mixed_run"), "--output",
+                                    str(self.root / "mixed_eval"), "--dataset_root", str(self.root / "val"),
+                                    "--device", "cpu", "--precision", "fp32"])
+        summary = json.loads((self.root / "mixed_eval" / "summary.json").read_text())["summary"]
+        self.assertIn("n2_gt0.001", summary["dcama"])
+        report = diagnose_few_shot.diagnose(cfg, self.root / "mixed_run", FakeBackbone(), episodes=2, val_n=2,
+                                            val_queries=2)
+        self.assertEqual(set(report["val_magnitude"]), {"fsdiff", "dcama", "none"})
+        self.assertGreater(report["val_magnitude"]["dcama"]["l1"], 0)
+        with self.assertRaises(ValueError):  # a 6-channel head needs a support style
+            few_shot_eval.HeadPredictor(context["branches"]["dcama"]["head"], True, "cpu")
+
     def test_diagnose_reports_threshold_sweep_for_train_and_val(self):
         from evaluation import diagnose_few_shot
 
@@ -320,6 +355,27 @@ class FewShotTrainingTests(unittest.TestCase):
 
 
 class FewShotLossTests(unittest.TestCase):
+    def test_v2_v3_configs_inherit_run3(self):
+        import subprocess
+        import sys
+
+        root = Path(trainer.ROOT) / "configs"
+        base = trainer.load_config(root / "few_shot_6_9_12.yaml")
+        for name, values in (("few_shot_6_9_12_v2_continuous.yaml", "continuous"),
+                             ("few_shot_6_9_12_v3_mixed.yaml", "mixed")):
+            cfg = trainer.load_config(root / name)
+            self.assertEqual(cfg.label_values, values)
+            self.assertNotEqual(cfg.run_root, base.run_root)
+            for key in ("arms", "semantic_families", "epochs", "w_dice", "max_support", "corpus_root"):
+                self.assertEqual(getattr(cfg, key), getattr(base, key))
+            self.assertEqual(trainer.head_spec(cfg, "dcama")["kwargs"]["label_channels"], 6)
+        self.assertEqual(base.label_values, "boolean")
+        self.assertEqual(trainer.head_spec(base, "dcama")["kwargs"]["label_channels"], 3)
+        printed = subprocess.run([sys.executable, "-m", "training.config_yaml",
+                                  str(root / "few_shot_6_9_12_v3_mixed.yaml"), "corpus_root"],
+                                 capture_output=True, text=True, cwd=trainer.ROOT, check=True).stdout.strip()
+        self.assertEqual(printed, base.corpus_root)  # launcher value() reads inherited keys
+
     def test_dice_term_rewards_confident_maps_and_respects_ignore(self):
         from losses.few_shot_losses import masked_three_class_loss
 

@@ -61,7 +61,7 @@ class _DPTDecoder(nn.Module):
         if output_mode not in ("signed", "three_class"):
             raise ValueError("Output mode must be signed or three_class")
 
-    def forward(self, projected, cls_prior=None, cls_curr=None):
+    def forward(self, projected, cls_prior=None, cls_curr=None, return_features=False):
         if (len(projected) != self.num_layers or any(
                 features.ndim != 4 or features.shape[1:] != (
                     self.cls_proj.out_features, self.grid, self.grid)
@@ -94,12 +94,12 @@ class _DPTDecoder(nn.Module):
         logits = F.interpolate(logits, size=(self.out_size, self.out_size),
                                mode="bilinear", align_corners=False)
         if self.output_mode == "three_class":
-            return logits, embedding
+            return (logits, embedding, fused) if return_features else (logits, embedding)
         signed_map = torch.tanh(logits)
         low, high = self.out_range
         if (low, high) != (-1.0, 1.0):
             signed_map = low + (signed_map + 1.0) * 0.5 * (high - low)
-        return signed_map, embedding
+        return (signed_map, embedding, fused) if return_features else (signed_map, embedding)
 
 
 class DPTDifferenceHead(_DPTDecoder):

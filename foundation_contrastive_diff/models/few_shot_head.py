@@ -12,6 +12,11 @@ Matching variants (identical pair encoder, fusion width and DPT decoder):
     alpnet    global + adaptive local prototypes (Ouyang et al., ECCV 2020)
     universeg CrossBlock query/support interaction averaged over supports (Butoi et al., ICCV 2023)
     none      no support context (supervised generic baseline)
+
+Label values (V2 continuous / V3 mixed, label_channels=6, magnitude_output=True): support labels add the
+mean positive / negative change strength per cell and a style flag (support_labels), and the head adds a
+signed strength output in [-1, 1]. Label attention, memory, task tokens and CrossBlocks read the value
+channels; the prototype arms (panet, alpnet) weight prototypes by class fractions only and ignore them.
 """
 
 from __future__ import annotations
@@ -26,6 +31,8 @@ from .dpt_head import BidirectionalCrossAttention, _DPTDecoder
 
 MATCHING_TYPES = ("fsdiff", "dcama", "memory", "panet", "alpnet", "tasktoken", "universeg", "none")
 LABEL_CHANNELS = 3  # unchanged, positive, negative (same order as three-class logits)
+VALUE_LABEL_CHANNELS = 6  # + positive / negative strength per cell + style flag (1 = continuous labels)
+LABEL_VALUES = ("boolean", "continuous", "mixed")
 
 
 def grid_labels(gt, ignore=None, threshold=0.001, grid=37):
@@ -44,6 +51,32 @@ def grid_labels(gt, ignore=None, threshold=0.001, grid=37):
     signs = signs.clamp(0, 1)
     unchanged = (1 - signs.sum(1, keepdim=True)).clamp_min(0)
     return torch.cat((unchanged, signs), 1).flatten(2).transpose(1, 2).contiguous()
+
+
+def value_targets(gt, style, threshold=0.001, scale=0.25):
+    """Pixel values a support carries / a query must reproduce: boolean = sign mask (+-1),
+    continuous = the signed change strength gt / scale clipped to [-1, 1]."""
+    if style == "boolean":
+        return (gt > threshold).float() - (gt < -threshold).float()
+    if style == "continuous":
+        return (gt / scale).clamp(-1, 1) * (gt.abs() > threshold)
+    raise ValueError(f"Unknown label style {style!r}")
+
+
+def support_labels(gt, ignore=None, threshold=0.001, grid=37, style=None, scale=0.25):
+    """grid_labels (style None, 3 channels) or + mean positive / negative value per cell and a style
+    flag (6 channels). Boolean supports have value 1 inside the mask, so their value channels equal
+    the fractions; continuous supports carry the change strength."""
+    classes = grid_labels(gt, ignore, threshold, grid)
+    if style is None:
+        return classes
+    valid = torch.ones_like(gt, dtype=torch.bool) if ignore is None else ~ignore.bool()
+    values = value_targets(gt, style, threshold, scale) * valid
+    pooled = F.adaptive_avg_pool2d(torch.cat((values.clamp_min(0), (-values).clamp_min(0), valid.float()), 1), grid)
+    strength = (pooled[:, :2] / pooled[:, 2:3].clamp_min(1e-6)).clamp(0, 1) * (pooled[:, 2:3] > 0)
+    strength = strength.flatten(2).transpose(1, 2)
+    flag = strength.new_full((*strength.shape[:2], 1), 1.0 if style == "continuous" else 0.0)
+    return torch.cat((classes, strength, flag), -1).contiguous()
 
 
 class MultiHeadAttention(nn.Module):
@@ -93,25 +126,26 @@ class MemoryLayer(nn.Module):
 class LabelAttention(nn.Module):
     """DCAMA: query-to-support attention whose values are the support label fractions."""
 
-    def __init__(self, channels, num_heads):
+    def __init__(self, channels, num_heads, label_channels=LABEL_CHANNELS):
         super().__init__()
-        if channels % num_heads or channels // num_heads < LABEL_CHANNELS:
-            raise ValueError("Label attention head dimension must hold the three label channels")
+        if channels % num_heads or channels // num_heads < label_channels:
+            raise ValueError("Label attention head dimension must hold the label channels")
         self.num_heads = num_heads
         self.head_dim = channels // num_heads
+        self.label_channels = label_channels
         self.norm = nn.LayerNorm(channels)
         self.query = nn.Linear(channels, channels)
         self.key = nn.Linear(channels, channels)
-        self.output = nn.Linear(num_heads * LABEL_CHANNELS, channels)
+        self.output = nn.Linear(num_heads * label_channels, channels)
 
     def forward(self, query_tokens, support_tokens, labels):
         batch, length, _ = query_tokens.shape
         q = self.query(self.norm(query_tokens)).view(batch, length, self.num_heads, -1).transpose(1, 2)
         k = self.key(self.norm(support_tokens)).view(1, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        v = F.pad(labels, (0, self.head_dim - LABEL_CHANNELS))[None, None].expand(
+        v = F.pad(labels, (0, self.head_dim - self.label_channels))[None, None].expand(
             batch, self.num_heads, -1, -1)
         aggregated = F.scaled_dot_product_attention(q, k.expand(batch, -1, -1, -1), v)
-        aggregated = aggregated[..., :LABEL_CHANNELS].transpose(1, 2).reshape(batch, length, -1)
+        aggregated = aggregated[..., :self.label_channels].transpose(1, 2).reshape(batch, length, -1)
         return self.output(aggregated)
 
 
@@ -177,13 +211,13 @@ class FewShotChangeHead(nn.Module):
     def __init__(self, matching="fsdiff", backbone_dim=768, feature_layers=(6, 9, 12), grid=37,
                  channels=96, num_heads=4, attention_depth=2, memory_layers=2, task_tokens=4,
                  local_pool=4, local_threshold=0.3, token_budget=0, out_size=512, embed_dim=256,
-                 crossblocks=2):
+                 crossblocks=2, label_channels=LABEL_CHANNELS, magnitude_output=False):
         super().__init__()
         if matching not in MATCHING_TYPES:
             raise ValueError(f"Unknown matching type {matching!r}; choose from {MATCHING_TYPES}")
         if (not feature_layers or channels % num_heads or attention_depth < 1 or memory_layers < 0
                 or task_tokens < 1 or local_pool < 1 or not 0 < local_threshold <= 1
-                or token_budget < 0 or crossblocks < 1):
+                or token_budget < 0 or crossblocks < 1 or label_channels not in (LABEL_CHANNELS, VALUE_LABEL_CHANNELS)):
             raise ValueError("Invalid few-shot head configuration")
         self.matching = matching
         self.backbone_dim = backbone_dim
@@ -194,6 +228,7 @@ class FewShotChangeHead(nn.Module):
         self.local_pool = local_pool
         self.local_threshold = local_threshold
         self.token_budget = token_budget
+        self.label_channels = label_channels
 
         self.projection = nn.Conv2d(self.patch_dim, channels, 1)
         self.temporal_blocks = nn.ModuleList([
@@ -209,11 +244,11 @@ class FewShotChangeHead(nn.Module):
         if self.uses & {"label", "memory"}:
             self.position = nn.Parameter(torch.randn(grid * grid, channels) * 0.02)
         if self.uses & {"memory", "crossblock", "task"}:
-            self.label_embedding = nn.Linear(LABEL_CHANNELS, channels)
+            self.label_embedding = nn.Linear(label_channels, channels)
         self.local_prototypes = matching in ("fsdiff", "alpnet")
         fused = channels
         if "label" in self.uses:
-            self.label_attention = LabelAttention(channels, num_heads)
+            self.label_attention = LabelAttention(channels, num_heads, label_channels)
             fused += channels
         if "memory" in self.uses:
             self.memory = nn.ModuleList([MemoryLayer(channels, num_heads) for _ in range(memory_layers)])
@@ -237,6 +272,9 @@ class FewShotChangeHead(nn.Module):
                                    embed_dim=embed_dim, out_size=out_size, num_layers=1,
                                    output_mode="three_class")
         self.decoder.z_proj.requires_grad_(False)
+        # Optional continuous output: signed change strength in [-1, 1] (V2/V3 label values).
+        self.magnitude = (nn.Sequential(nn.Conv2d(channels, channels // 2, 3, padding=1), nn.GELU(),
+                                        nn.Conv2d(channels // 2, 1, 1)) if magnitude_output else None)
 
     # ------------------------------------------------------------------ encoding
     def encode_pairs(self, p_prior, p_curr):
@@ -258,7 +296,7 @@ class FewShotChangeHead(nn.Module):
     def _select_tokens(self, tokens, labels):
         """Flatten supports to a memory; optionally keep all changed tokens + random background."""
         tokens = tokens.reshape(-1, tokens.shape[-1])
-        labels = labels.reshape(-1, LABEL_CHANNELS)
+        labels = labels.reshape(-1, labels.shape[-1])
         if not self.token_budget or tokens.shape[0] <= self.token_budget:
             return tokens, labels
         changed = labels[:, 0] < 1 - 1e-6
@@ -274,6 +312,7 @@ class FewShotChangeHead(nn.Module):
     # ------------------------------------------------------------------ matching
     def _prototype_maps(self, query, supports, labels):
         """Cosine maps to global (and local) unchanged/positive/negative prototypes: [B, N, 6]."""
+        labels = labels[..., :LABEL_CHANNELS]  # class fractions; value channels are not prototype weights
         weights = labels.reshape(-1, LABEL_CHANNELS)
         flat = supports.reshape(-1, supports.shape[-1])
         mass = weights.sum(0)
@@ -308,13 +347,14 @@ class FewShotChangeHead(nn.Module):
                 s_labels=None, return_aux=False):
         """Return three-class logits [B,3,out,out] (and auxiliary tensors if requested).
 
-        Supports: tokens [n, N, patch_dim] and grid labels [n, N, 3] (see grid_labels);
-        pass None (or n = 0) for the no-support condition.
+        Supports: tokens [n, N, patch_dim] and grid labels [n, N, label_channels] (grid_labels /
+        support_labels); pass None (or n = 0) for the no-support condition. With magnitude_output,
+        aux["magnitude"] is the signed change strength [B,1,out,out] in [-1, 1].
         """
         has_support = s_prior is not None and s_prior.shape[0] > 0
         if has_support and (s_labels is None or s_curr is None or s_labels.shape != (
-                s_prior.shape[0], self.grid * self.grid, LABEL_CHANNELS)):
-            raise ValueError("Supports need prior/current tokens and [n, N, 3] grid labels")
+                s_prior.shape[0], self.grid * self.grid, self.label_channels)):
+            raise ValueError(f"Supports need prior/current tokens and [n, N, {self.label_channels}] grid labels")
         batch = q_prior.shape[0]
         if has_support:
             encoded = self.encode_pairs(torch.cat((q_prior, s_prior)), torch.cat((q_curr, s_curr)))
@@ -355,11 +395,14 @@ class FewShotChangeHead(nn.Module):
                 supports + self.label_embedding(s_labels) if has_support else None)
             gamma, beta = self.film(context.reshape(1, -1)).chunk(2, -1)
             fused = fused * (1 + gamma[..., None, None]) + beta[..., None, None]
-        logits, _ = self.decoder([fused], q_cls_prior, q_cls_curr)
+        logits, _, decoded = self.decoder([fused], q_cls_prior, q_cls_curr, return_features=True)
         if not return_aux:
             return logits
-        return logits, dict(query_tokens=query, support_tokens=supports,
-                            change_logits=self.change_logits(query))
+        aux = dict(query_tokens=query, support_tokens=supports, change_logits=self.change_logits(query))
+        if self.magnitude is not None:
+            aux["magnitude"] = torch.tanh(F.interpolate(self.magnitude(decoded), size=logits.shape[-2:],
+                                                        mode="bilinear", align_corners=False))
+        return logits, aux
 
     # ------------------------------------------------------------------ auxiliary losses
     def alignment_loss(self, query_tokens, query_logits, support_tokens, support_labels):
@@ -372,7 +415,8 @@ class FewShotChangeHead(nn.Module):
         similarity = getattr(self, "prototype_scale", 10.0) * (
             F.normalize(support_tokens.reshape(-1, support_tokens.shape[-1]), dim=-1)
             @ F.normalize(prototypes, dim=-1).transpose(1, 2))
-        targets = support_labels.reshape(-1, LABEL_CHANNELS)[None].expand(similarity.shape[0], -1, -1)
+        targets = support_labels[..., :LABEL_CHANNELS].reshape(-1, LABEL_CHANNELS)[None].expand(
+            similarity.shape[0], -1, -1)
         return -(targets * similarity.log_softmax(-1)).sum(-1).mean()
 
 

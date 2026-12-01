@@ -19,6 +19,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -65,9 +66,15 @@ def load_arm_a(path, config, device):
 
 
 def predictors_for(heads, args, config, device):
+    from training.train_few_shot import eval_support_style
+
+    settings = SimpleNamespace(**{key: config.get(key, default) for key, default in (
+        ("label_values", "boolean"), ("target_threshold", 0.001), ("magnitude_scale", 0.25))})
+    style = dict(support_style=eval_support_style(settings), threshold=settings.target_threshold,
+                 scale=settings.magnitude_scale)
     predictors = {}
     for arm, head in heads.items():
-        predictors[arm] = few_shot_eval.HeadPredictor(head, uses_support=arm != "none", device=device)
+        predictors[arm] = few_shot_eval.HeadPredictor(head, uses_support=arm != "none", device=device, **style)
         if arm == "fsdiff":
             predictors["fsdiff_n0"] = few_shot_eval.HeadPredictor(head, uses_support=False, device=device)
     if args.training_free:

@@ -17,7 +17,7 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 # --ctrate_fetch_root downloads (hf_xet): no chunk cache in ~/.cache, the home quota is small.
 export HF_XET_CHUNK_CACHE_SIZE_BYTES="${HF_XET_CHUNK_CACHE_SIZE_BYTES:-0}"
 CONFIG="${CONFIG:-configs/few_shot_6_9_12.yaml}"
-value() { python -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))[sys.argv[2]])' "$CONFIG" "$1"; }
+value() { python -m training.config_yaml "$CONFIG" "$1"; }
 CORPUS="$(value corpus_root)"
 RUN="$(value run_root)"
 DATA="$(value val_dataset_root)"

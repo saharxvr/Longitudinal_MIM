@@ -5,7 +5,7 @@ import unittest
 import torch
 
 from models.few_shot_head import (MATCHING_TYPES, FewShotChangeHead, grid_labels,
-                                  log_uniform_support_size)
+                                  log_uniform_support_size, support_labels)
 
 
 def tokens(count, grid=6, layers=3, dim=16, seed=0):
@@ -109,6 +109,37 @@ class FewShotHeadTests(unittest.TestCase):
         values = {log_uniform_support_size(16, generator) for _ in range(500)}
         self.assertEqual(min(values), 1)
         self.assertEqual(max(values), 16)
+
+    def test_value_labels_and_strength_output_for_every_variant(self):
+        gt = torch.zeros(5, 1, 24, 24)
+        gt[:, :, 4:12, 4:12] = 0.1
+        gt[1:3, :, 14:20, 10:20] = -0.3
+        boolean = support_labels(gt, grid=6, style="boolean", scale=0.25)
+        continuous = support_labels(gt, grid=6, style="continuous", scale=0.25)
+        torch.testing.assert_close(boolean[..., :3], self.labels)
+        torch.testing.assert_close(boolean[..., 3:5], boolean[..., 1:3])  # boolean strength = mask fraction
+        self.assertEqual(float(boolean[..., 5].max()), 0.0)
+        self.assertEqual(float(continuous[..., 5].min()), 1.0)
+        self.assertAlmostEqual(float(continuous[0, 7, 3]), 0.4, places=5)  # 0.1 / 0.25 inside the change
+        self.assertAlmostEqual(float(continuous[1].max(0).values[4]), 1.0, places=5)  # -0.3 / 0.25 clipped
+        for matching in MATCHING_TYPES:
+            with self.subTest(matching=matching):
+                model = head(matching, label_channels=6, magnitude_output=True).train()
+                logits, aux = model(*self.query, *self.support[:2], continuous, return_aux=True)
+                self.assertEqual(aux["magnitude"].shape, (2, 1, 24, 24))
+                self.assertLessEqual(float(aux["magnitude"].abs().max()), 1.0)
+                with self.assertRaises(ValueError):
+                    model(*self.query, *self.support[:2], self.labels)  # 3-channel labels rejected
+                loss = logits.logsumexp(1).mean() + aux["magnitude"].square().mean()
+                if matching == "panet":
+                    loss = loss + model.alignment_loss(aux["query_tokens"], logits, aux["support_tokens"], continuous)
+                loss.backward()
+                self.assertGreater(float(model.magnitude[0].weight.grad.abs().sum()), 0)
+                if matching not in ("none", "panet", "alpnet"):  # prototypes use class fractions only
+                    with torch.no_grad():
+                        other = model(*self.query, *self.support[:2], boolean, return_aux=True)[1]["magnitude"]
+                    if matching != "tasktoken":  # zero-initialized FiLM ignores supports until trained
+                        self.assertGreater(float((other - aux["magnitude"].detach()).abs().max()), 1e-7)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ import torch
 from datasets.pair_dataset import _to_chw, orient_tensor
 from losses.few_shot_losses import masked_three_class_loss
 from models import signed_change_map
-from models.few_shot_head import grid_labels
+from models.few_shot_head import LABEL_CHANNELS, grid_labels, support_labels
 
 SIZE = 512
 METRICS = ("one_to_many", "one_to_one_presentation", "one_to_one_legacy")
@@ -142,12 +142,23 @@ class TokenExtractor:
 
 # ---------------------------------------------------------------------------- predictors
 class HeadPredictor:
-    def __init__(self, head, uses_support=True, device="cpu"):
+    """support_style: None for 3-channel heads; "boolean" / "continuous" for heads trained with label values
+    (their supports are re-encoded from the full-resolution support GT in that style)."""
+
+    def __init__(self, head, uses_support=True, device="cpu", support_style=None, threshold=0.001, scale=0.25):
         self.head, self.uses_support, self.device = head.to(device).eval(), uses_support, device
+        self.support_style, self.threshold, self.scale = support_style, threshold, scale
+        if getattr(head, "label_channels", LABEL_CHANNELS) != LABEL_CHANNELS and uses_support and not support_style:
+            raise ValueError("A head trained with label values needs support_style")
 
     @torch.no_grad()
     def __call__(self, query, support=None, labels=None, targets=None):
         if self.uses_support and support is not None:
+            if self.support_style:
+                if targets is None:
+                    raise ValueError("Label-value heads need the support GT (targets) to encode their supports")
+                labels = support_labels(targets[0], targets[1], self.threshold, self.head.grid, self.support_style,
+                                        self.scale)
             output = self.head(*query, support[0], support[1], labels)
         else:
             output = self.head(*query)
@@ -184,7 +195,7 @@ def predict(predictor, query, support, labels, targets):
         return predictor(query).cpu()
     if isinstance(predictor, FineTunePredictor):
         return predictor(query, support, labels, targets).cpu()
-    return predictor(query, support[:2], labels).cpu()
+    return predictor(query, support[:2], labels, targets).cpu()
 
 
 class SupportBundle:

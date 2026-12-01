@@ -25,13 +25,16 @@ from types import SimpleNamespace
 
 import numpy as np
 import torch
-import yaml
 
 from datasets.augmentations import augment_cxr
 from datasets.episodes import EpisodeConfig, EpisodeDataset, SceneCorpus, materialize
 from evaluation import few_shot_eval, few_shot_manifests
 from losses.few_shot_losses import masked_three_class_loss, soft_grid_loss
-from models.few_shot_head import MATCHING_TYPES, FewShotChangeHead, count_parameters, grid_labels
+from models.few_shot_head import (LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, VALUE_LABEL_CHANNELS,
+                                  FewShotChangeHead, count_parameters, grid_labels, support_labels,
+                                  value_targets)
+
+from training.config_yaml import read_config
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ("training/train_few_shot.py", "models/few_shot_head.py", "datasets/episodes.py",
@@ -46,6 +49,7 @@ DEFAULTS = dict(
     zero_support_prob=0.05, label_mode="tight", coarse_prob=0.3,
     episodes_per_epoch=2000, epochs=30, accum=1, lr=3e-4, weight_decay=0.01, warmup_epochs=2.0,
     grad_clip=1.0, w_ce=1.0, w_dice=0.0, w_change=0.1, w_par=1.0, target_threshold=0.001,
+    label_values="boolean", continuous_prob=0.5, w_magnitude=1.0, magnitude_scale=0.25,
     eval_threshold=0.5, photometric_augmentation=True, rotation_k=3, flip_horizontal=True,
     precision="bf16", extract_chunk=32, num_workers=4, seed=42, device="cuda",
     val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
@@ -64,7 +68,7 @@ def json_hash(value):
 def load_config(path=None, **overrides):
     values = dict(DEFAULTS)
     if path:
-        values.update(yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {})
+        values.update(read_config(path))
     values.update({key: value for key, value in overrides.items() if value is not None})
     cfg = SimpleNamespace(**values)
     validate(cfg)
@@ -81,6 +85,27 @@ def validate(cfg):
         raise ValueError("Invalid precision/accumulation/epochs")
     if cfg.label_mode not in ("tight", "coarse_support", "coarse_both"):
         raise ValueError("Invalid label_mode")
+    if cfg.label_values not in LABEL_VALUES or cfg.magnitude_scale <= 0:
+        raise ValueError(f"label_values must be one of {LABEL_VALUES} and magnitude_scale positive")
+
+
+def value_mode(cfg):
+    """V1 boolean: 3-channel class labels, no strength output. V2 continuous / V3 mixed: 6-channel labels
+    (class fractions + strength + style flag) and a strength output."""
+    return cfg.label_values != "boolean"
+
+
+def eval_support_style(cfg):
+    """Support style at evaluation: V2 knows only continuous supports; V3 is evaluated with boolean
+    supports, the style of the ICU annotations (masks / ellipses)."""
+    if not value_mode(cfg):
+        return None
+    return "continuous" if cfg.label_values == "continuous" else "boolean"
+
+
+def encode_supports(cfg, gt, ignore, style):
+    return support_labels(gt, ignore, cfg.target_threshold, cfg.grid, style if value_mode(cfg) else None,
+                          cfg.magnitude_scale)
 
 
 def head_spec(cfg, arm):
@@ -88,7 +113,9 @@ def head_spec(cfg, arm):
         matching=arm, backbone_dim=cfg.backbone_dim, feature_layers=list(cfg.feature_layers), grid=cfg.grid,
         channels=cfg.channels, num_heads=cfg.num_heads, attention_depth=cfg.attention_depth,
         memory_layers=cfg.memory_layers, task_tokens=cfg.task_tokens, local_pool=cfg.local_pool,
-        local_threshold=cfg.local_threshold, token_budget=cfg.token_budget, crossblocks=cfg.crossblocks))
+        local_threshold=cfg.local_threshold, token_budget=cfg.token_budget, crossblocks=cfg.crossblocks,
+        label_channels=VALUE_LABEL_CHANNELS if value_mode(cfg) else LABEL_CHANNELS,
+        magnitude_output=value_mode(cfg)))
 
 
 def cosine_warmup(optimizer, warmup, total):
@@ -134,7 +161,8 @@ def episode_config(cfg, **overrides):
                   empty_query_prob=cfg.empty_query_prob, distractor_query_prob=cfg.distractor_query_prob,
                   zero_support_prob=cfg.zero_support_prob, label_mode=cfg.label_mode,
                   coarse_prob=cfg.coarse_prob, target_threshold=cfg.target_threshold,
-                  rotation_k=cfg.rotation_k, flip_horizontal=cfg.flip_horizontal)
+                  rotation_k=cfg.rotation_k, flip_horizontal=cfg.flip_horizontal,
+                  label_values=cfg.label_values, continuous_prob=cfg.continuous_prob)
     values.update(overrides)
     return EpisodeConfig(**values)
 
@@ -156,9 +184,12 @@ def episode_tokens(batch, extractor, augment):
 
 def train_step(branches, batch, query, support, cfg, training=True, update=True):
     device = cfg.device
-    labels = (grid_labels(batch["support_gt"], batch["support_ignore"], cfg.target_threshold, cfg.grid).to(device)
+    style = batch.get("style", "boolean")
+    labels = (encode_supports(cfg, batch["support_gt"], batch["support_ignore"], style).to(device)
               if support is not None else None)
     query_gt, query_ignore = batch["query_gt"].to(device), batch["query_ignore"].to(device)
+    magnitude_target = (value_targets(query_gt, style, cfg.target_threshold, cfg.magnitude_scale)
+                        if value_mode(cfg) else None)
     all_labels = None
     if cfg.w_change:
         all_labels = grid_labels(batch["query_all_gt"], batch["query_all_ignore"], cfg.target_threshold,
@@ -176,6 +207,11 @@ def train_step(branches, batch, query, support, cfg, training=True, update=True)
                 change = soft_grid_loss(aux["change_logits"], all_labels)
                 loss = loss + cfg.w_change * change
                 components["change"] = float(change.detach())
+            if magnitude_target is not None:
+                valid = ~query_ignore
+                magnitude = ((aux["magnitude"].float() - magnitude_target).abs() * valid).sum() / valid.sum().clamp_min(1)
+                loss = loss + cfg.w_magnitude * magnitude
+                components["magnitude"] = float(magnitude.detach())
             if arm in cfg.par_arms and support is not None and cfg.w_par:
                 alignment = head.alignment_loss(aux["query_tokens"], logits, aux["support_tokens"], labels)
                 loss = loss + cfg.w_par * alignment
@@ -245,7 +281,9 @@ def validation_setup(cfg, run_root):
 
 
 def validate_branches(branches, manifest, source, extractor, cfg):
-    predictors = {arm: few_shot_eval.HeadPredictor(branch["head"], arm != "none", cfg.device)
+    predictors = {arm: few_shot_eval.HeadPredictor(branch["head"], arm != "none", cfg.device,
+                                                   support_style=eval_support_style(cfg),
+                                                   threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
                   for arm, branch in branches.items()}
     result = few_shot_eval.run_synthetic(manifest, source, extractor, predictors, cfg.eval_threshold,
                                          query_chunk=8, shuffle_check=cfg.val_shuffle_check, seed=cfg.seed,

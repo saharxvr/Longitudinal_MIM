@@ -1,0 +1,8 @@
+# V2: supports carry the continuous signed change strength (gt / magnitude_scale per 37x37 cell) and the
+# heads add a strength output trained with L1, next to the boolean 3-class map (still the scored output).
+# Everything else as run 3 (V1, few_shot_6_9_12.yaml). Launch: CONFIG=configs/few_shot_6_9_12_v2_continuous.yaml
+base: few_shot_6_9_12.yaml
+label_values: continuous
+w_magnitude: 1.0
+magnitude_scale: 0.25             # GT strength 0.25 (projected change / lung-footprint max) -> 1.0
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_v2_continuous
