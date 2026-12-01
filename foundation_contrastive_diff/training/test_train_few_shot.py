@@ -395,6 +395,55 @@ class FewShotTrainingTests(unittest.TestCase):
             self.assertEqual(merged["summary"][f"{name}|n{n}"]["draws"]["one_to_many"]["mean"],
                              direct[f"{name}|n{n}"]["draws"]["one_to_many"]["mean"])
 
+        # Support-format study: consensus_k, votes (20% per clinician) and one clinician's labels.
+        from evaluation import icu_support_study
+        from models.few_shot_head import grid_labels
+
+        study_output = self.root / "support_study"
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_study.main(["--run_root", str(self.root / "eval_run"), "--output", str(study_output),
+                                    "--arms", "fsdiff", "none", "--clinical_root", "unused", "--n_values", "1", "2",
+                                    "--draws", "2", "--groups", "3", "--bootstrap", "20", "--device", "cpu",
+                                    "--precision", "fp32"])
+        study = json.loads((study_output / "summary.json").read_text())
+        self.assertEqual(study["modes"], ["consensus", "consensus_1", "votes", "reader:r1", "reader:r2"])
+        wrapped = icu_support_study.SupportModes(FakeICU())
+        direct = few_shot_eval.summarize_icu(few_shot_eval.run_icu(
+            few_shot_manifests.icu_manifest(sorted(wrapped.cases), sorted(wrapped.cases), n_values=(1, 2), draws=2,
+                                            groups=3, seed=20261127),
+            wrapped, extractor, {"fsdiff": predictors["fsdiff"]}, ensemble=False), bootstrap=0)
+        self.assertAlmostEqual(study["table"]["consensus"]["fsdiff"]["n2"]["mean"],
+                               direct["fsdiff|n2"]["draws"]["one_to_many"]["mean"], places=12)
+        self.assertIn("n0", study["table"]["consensus"]["none"])
+        adaptation = study["adaptation"]["fsdiff"]
+        self.assertEqual(set(adaptation["matrix"]["reader:r1"]), {"r1", "r2"})
+        # Both fake clinicians drew the same masks, so every clinician's supports equal the consensus supports.
+        self.assertEqual(adaptation["own_vs_consensus"]["difference"], 0.0)
+        self.assertEqual(len(adaptation["own_vs_consensus"]["ci95"]), 2)
+        self.assertIn("supports from one clinician", (study_output / "index.md").read_text())
+        self.assertTrue((study_output / "study.png").is_file())
+
+        class SplitReaders(FakeICU):
+            def load(self, key):
+                loaded = super().load(key)
+                positive = loaded["annotations"]["r1"][0]
+                loaded["annotations"]["r2"] = (np.zeros_like(positive), np.zeros_like(positive))
+                return loaded
+
+        split = icu_support_study.SupportModes(SplitReaders())
+        _, _, votes, ignore = split.item("pair1", "votes")
+        self.assertAlmostEqual(float(votes.max()), 0.5, places=5)  # one of two clinicians
+        self.assertFalse(bool(ignore.any()))
+        self.assertFalse(split.nonempty("pair1", "consensus"))  # consensus_k = 2
+        self.assertTrue(split.nonempty("pair1", "consensus_1"))
+        mask = torch.zeros(2, 1, 64, 64)
+        mask[0, :, :32] = 1
+        mask[1, :, 10:20] = -1
+        torch.testing.assert_close(icu_support_study.soft_grid_labels(mask, grid=8), grid_labels(mask, grid=8))
+        torch.testing.assert_close(icu_support_study.soft_grid_labels(mask * 0.2, grid=8)[0, 0],
+                                   torch.tensor([0.8, 0.2, 0.0]))
+
     def test_coarse_union_episodes_train_and_episode_stats(self):
         import copy as copy_module
 

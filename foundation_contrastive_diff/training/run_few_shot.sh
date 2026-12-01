@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | benchmark | train | diagnose | episode_stats | eval_synthetic | eval_icu
-#   | review
+#   | review | support_study
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -25,6 +25,21 @@ DATA="$(value val_dataset_root)"
 VAL_STORE="$(value val_store)"
 CLINICAL="${CLINICAL:-}"
 ARM_A="${ARM_A:-}"
+review_inputs() {  # review / support_study: ICU data of this repo and the layer-fusion arm A checkpoint by default
+  CLINICAL="${CLINICAL:-$(cd .. && pwd)/python_files/annotation tool}"
+  ARM_A="${ARM_A:-/cs/labs/josko/sahar_aharon/fcd_runs/run_layer_fusion_6_9_12_ce_30/checkpoints/arm_A/best.pt}"
+  [[ -f "$ARM_A" ]] || { echo "No arm A checkpoint at $ARM_A (set ARM_A=<arm A best.pt>)"; exit 1; }
+}
+publish() {  # $1 folder, $2 commit title: .md/.json/.png only and < 100 MB, then commit + push (PUBLISH=0: local)
+  python -c 'from pathlib import Path; import sys; files=[f for f in Path(sys.argv[1]).rglob("*") if f.is_file()]; assert files and all(f.suffix in (".md", ".json", ".png") for f in files), "Unexpected review file"; size=sum(f.stat().st_size for f in files); assert size < 100*1024**2, "Review exceeds 100 MiB"; print(f"[review] {len(files)} files, {size/1e6:.1f} MB: {sys.argv[1]}/index.md")' "$1"
+  if [[ "${PUBLISH:-1}" == 1 ]]; then
+    git add -- "$1"
+    git commit --only -m "$2" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>" -- "$1"
+    git pull --rebase --autostash origin main
+    git push origin HEAD:main
+    echo "[published] $1"
+  fi
+}
 stage="${1:?stage required}"
 shift || true
 mkdir -p "$RUN"
@@ -115,20 +130,19 @@ case "$stage" in
     # secondary F1 at n=16 with thresholds chosen on synthetic val (--no-calibrate skips) and synthetic val
     # panels, into review_outputs/ (.md/.json/.png only, < 100 MB), committed and pushed
     # (PUBLISH=0 keeps it local). Shares the GPU with a running training; touches no training-hashed source.
-    CLINICAL="${CLINICAL:-$(cd .. && pwd)/python_files/annotation tool}"
-    ARM_A="${ARM_A:-/cs/labs/josko/sahar_aharon/fcd_runs/run_layer_fusion_6_9_12_ce_30/checkpoints/arm_A/best.pt}"
-    [[ -f "$ARM_A" ]] || { echo "No arm A checkpoint at $ARM_A (set ARM_A=<arm A best.pt>)"; exit 1; }
+    review_inputs
     out="review_outputs/few_shot_$(basename "$RUN")_$(date +%Y%m%d_%H%M)"
     python -u -m evaluation.review_few_shot --run_root "$RUN" --clinical_root "$CLINICAL" --dataset_root "$DATA" \
       --store "$VAL_STORE" --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
-    python -c 'from pathlib import Path; import sys; files=[f for f in Path(sys.argv[1]).rglob("*") if f.is_file()]; assert files and all(f.suffix in (".md", ".json", ".png") for f in files), "Unexpected review file"; size=sum(f.stat().st_size for f in files); assert size < 100*1024**2, "Review exceeds 100 MiB"; print(f"[review] {len(files)} files, {size/1e6:.1f} MB: {sys.argv[1]}/index.md")' "$out"
-    if [[ "${PUBLISH:-1}" == 1 ]]; then
-      git add -- "$out"
-      git commit --only -m "Few-shot review of $(basename "$RUN"): ICU-100 and synthetic validation panels" \
-        -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>" -- "$out"
-      git pull --rebase --autostash origin main
-      git push origin HEAD:main
-      echo "[published] $out"
-    fi ;;
+    publish "$out" "Few-shot review of $(basename "$RUN"): ICU-100 and synthetic validation panels" ;;
+  support_study)
+    # ICU support-format study (exploratory): the clinicians' labels given to the supports as >= k of 5
+    # (k = 1..5), as votes (every label, 20% per clinician) and as one clinician's labels (scored against that
+    # clinician vs the others). Default every head of the run, n 4/16/64, 5 draws; same publishing as review.
+    review_inputs
+    out="review_outputs/few_shot_support_study_$(basename "$RUN")_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_support_study --run_root "$RUN" --clinical_root "$CLINICAL" \
+      --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
+    publish "$out" "Few-shot ICU support-format study of $(basename "$RUN")" ;;
   *) echo "Unknown stage $stage"; exit 2 ;;
 esac

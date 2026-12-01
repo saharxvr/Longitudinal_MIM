@@ -30,6 +30,8 @@ ARM_A=<layer-fusion arm A best checkpoint> bash training/run_few_shot.sh eval_ic
 # 5) Viewable review (ICU-100 panels + F1 at n 1/4/16/64, synthetic val panels) -> review_outputs/, pushed;
 #    CONFIG selects the run (e.g. configs/few_shot_6_9_12_run2_density.yaml); safe alongside training
 CONFIG=configs/few_shot_6_9_12_run2_density.yaml nohup bash training/run_few_shot.sh review >| review.log 2>&1 &
+#    ICU support-format study (consensus k = 1..5, votes at 20% per clinician, one clinician's labels), pushed too
+CONFIG=configs/few_shot_6_9_12_run2_density.yaml nohup bash training/run_few_shot.sh support_study >| study.log 2>&1 &
 # 6) Run 6 (episodes toward the ICU mission, plan 4.6): compare its episodes with the combined run's (CPU),
 #    then train it like step 3 with CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml
 CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh episode_stats \

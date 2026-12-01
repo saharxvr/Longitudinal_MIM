@@ -395,6 +395,13 @@ Secondary findings, reported whatever the outcome:
 
 - Reader adaptation: in the 5x5 support-reader x reference matrix, supports from reader X raise
   agreement with X more than with the other readers (diagonal > off-diagonal).
+- Support-format study (exploratory, added 2026-12-01 after run 2's ICU review;
+  [icu_support_study.py](evaluation/icu_support_study.py), stage `support_study`): the same heads and
+  queries with the clinicians' labels given to the supports as >= k of 5 (k = 1..5, k = 1 = every label),
+  as votes (every label, 20% per clinician: vote-weighted cell fractions for 3-class heads, strength for
+  label-value heads) and as one clinician's labels, scored against that clinician vs the others (own
+  supports vs consensus supports and vs other clinicians' supports, paired pair-bootstrap CIs). n 4/16/64,
+  5 draws. Reported, not used to pick the primary protocol (consensus >= 3).
 - Predicted area on the empty-consensus pairs (arm A: ~9-10% of the image); lower is better.
 - Mechanism comparison: whether fsdiff (M1-M4) beats every single-mechanism arm (dcama M1,
   memory M2, panet/alpnet M3, tasktoken M4).
