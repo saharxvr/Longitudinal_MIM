@@ -128,26 +128,33 @@ def verdict(row):
     return "partial overlap"
 
 
-def load_heads(cfg, checkpoint, arms):
+def load_heads(cfg, checkpoint, names=None):
+    """Heads of <run>/last.pt by branch name (arm, or arm_values in combined runs), each tagged with its
+    label values."""
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     heads = {}
-    for arm in arms:
-        head = FewShotChangeHead(**trainer.head_spec(cfg, arm)["kwargs"])
-        head.load_state_dict(state["branches"][arm]["head"])
-        heads[arm] = head.to(cfg.device).eval()
+    for name, arm, values in trainer.branch_list(cfg):
+        if names and name not in names:
+            continue
+        head = FewShotChangeHead(**trainer.head_spec(cfg, arm, values)["kwargs"])
+        head.load_state_dict(state["branches"][name]["head"])
+        head.label_values = values
+        heads[name] = head.to(cfg.device).eval()
     return heads, state.get("epoch")
 
 
 @torch.no_grad()
-def run_heads(heads, query, support, labels, magnitudes=None):
-    """Signed class maps per arm; with a magnitudes dict also each arm's strength output (if it has one)."""
+def run_heads(heads, query, support, labels_for, magnitudes=None):
+    """Signed class maps per head; labels_for(label_values) encodes the supports for a head. With a
+    magnitudes dict also each head's strength output (if it has one)."""
     predictions = {}
-    for arm, head in heads.items():
-        arguments = (*query,) + ((support[0], support[1], labels) if support is not None and arm != "none" else ())
+    for name, head in heads.items():
+        use = support is not None and head.matching != "none"
+        arguments = (*query,) + ((support[0], support[1], labels_for(head.label_values)) if use else ())
         logits, aux = head(*arguments, return_aux=True)
-        predictions[arm] = signed_change_map(logits).float().cpu()
+        predictions[name] = signed_change_map(logits).float().cpu()
         if magnitudes is not None and "magnitude" in aux:
-            magnitudes[arm] = aux["magnitude"].float().cpu()
+            magnitudes[name] = aux["magnitude"].float().cpu()
     return predictions
 
 
@@ -188,8 +195,8 @@ def _image_stats(images):
 def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, val_n=4, val_queries=16,
              output=None, seed=0):
     run_root = Path(run_root)
-    arms = list(arms or cfg.arms)
     heads, epoch = load_heads(cfg, checkpoint or run_root / "last.pt", arms)
+    names = list(heads)
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk, cache_items=0)
     stats = defaultdict(Stats)
     errors = defaultdict(TaskErrors)
@@ -197,17 +204,16 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
     intensity = defaultdict(lambda: ([], []))
     examples = dict(train=[], val=[])
     task_examples = []
-    shown = arms[0] if "fsdiff" not in arms else "fsdiff"
-    figure_arms = [arm for arm in ("fsdiff", "dcama") if arm in arms] or arms[:2]
+    shown = next((name for name in names if heads[name].matching == "fsdiff"), names[0])
+    figure_arms = [name for name in names if heads[name].matching in ("fsdiff", "dcama")][:3] or names[:2]
 
     corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
     dataset = EpisodeDataset(corpus, trainer.episode_config(cfg), episodes, seed=cfg.seed + 7919 + seed)
     for index in range(episodes):
         batch = dataset[index]
         query, support = trainer.episode_tokens(batch, extractor, augment=False)
-        labels = (trainer.encode_supports(cfg, batch["support_gt"], batch["support_ignore"], batch["style"])
-                  .to(cfg.device) if support is not None else None)
-        predictions = run_heads(heads, query, support, labels)
+        encoder = trainer.SupportEncoder(cfg, batch["support_gt"], batch["support_ignore"], batch["style"], cfg.device)
+        predictions = run_heads(heads, query, support, encoder.labels)
         for arm, prediction in predictions.items():
             for domain in ("train", f"train_{batch['level']}"):
                 stats[(arm, domain)].add(prediction, batch["query_gt"], batch["query_ignore"], cfg.target_threshold)
@@ -236,14 +242,22 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
         items = [source.item(key) for key in keys]
         target = torch.stack([item[2] for item in items])
         ignore = torch.stack([item[3] for item in items])
-        labels = trainer.encode_supports(cfg, *bundle.targets, trainer.eval_support_style(cfg) or "boolean")
-        predictions = run_heads(heads, query, bundle.tokens, labels)
-        if trainer.value_mode(cfg):  # strength output with continuous supports vs the continuous val GT
+        encoded = {}
+
+        def evaluation_labels(values, style=None):
+            style = style or trainer.eval_support_style(values) or "boolean"
+            if (values, style) not in encoded:
+                encoded[(values, style)] = trainer.encode_supports(cfg, *bundle.targets, style, values)
+            return encoded[(values, style)]
+
+        predictions = run_heads(heads, query, bundle.tokens, evaluation_labels)
+        value_heads = {name: head for name, head in heads.items() if trainer.value_mode(head.label_values)}
+        if value_heads:  # strength output with continuous supports vs the continuous val GT
             strengths = {}
-            run_heads(heads, query, bundle.tokens, trainer.encode_supports(cfg, *bundle.targets, "continuous"),
+            run_heads(value_heads, query, bundle.tokens, lambda values: evaluation_labels(values, "continuous"),
                       strengths)
-            for arm, magnitude in strengths.items():
-                magnitude_errors[arm].add(magnitude, target, ignore, cfg.target_threshold, cfg.magnitude_scale)
+            for name, magnitude in strengths.items():
+                magnitude_errors[name].add(magnitude, target, ignore, cfg.target_threshold, cfg.magnitude_scale)
         for arm, prediction in predictions.items():
             stats[(arm, "val")].add(prediction, target, ignore, cfg.target_threshold)
             errors[(arm, task)].add(prediction, target, ignore, cfg.target_threshold)
@@ -257,7 +271,7 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
         task_examples.append((task, items[0][0][0], items[0][1][0], items[0][2][0],
                               [(arm, predictions[arm][0, 0]) for arm in figure_arms]))
 
-    report = dict(checkpoint_epoch=epoch, arms=arms, train_episodes=episodes, val_n=chosen_n,
+    report = dict(checkpoint_epoch=epoch, arms=names, train_episodes=episodes, val_n=chosen_n,
                   val_tasks=len(first), val_task_gt_foreground=task_foreground,
                   image_intensity={domain: dict(mean=round(float(np.mean(values[0])), 3),
                                                 std=round(float(np.mean(values[1])), 3))
@@ -330,10 +344,12 @@ ERROR_COLUMNS = (("gt_area", "gt_area"), ("predicted_area", "pred_area"), ("dice
 
 
 def print_errors(report, arms=("dcama", "fsdiff", "none")):
+    """arms: branch names or arm names (an arm name selects all its label-value variants)."""
     print(f"\nval errors per task (n={report['val_n']}, prediction |p(+)-p(-)| > 0.5, GT > 0.001; core = GT > 0.05)")
     print(f"{'arm|task':42s}" + "".join(f"{label:>10s}" for _, label in ERROR_COLUMNS) + "  verdict")
     for key, row in report["val_errors"].items():
-        if key.split("|")[0] not in arms:
+        name = key.split("|")[0]
+        if name not in arms and name.split("_")[0] not in arms:
             continue
         cells = "".join("         -" if row[name] is None else f"{row[name]:10.3f}" for name, _ in ERROR_COLUMNS)
         print(f"{key:42s}{cells}  {row['verdict']}")

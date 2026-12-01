@@ -1,7 +1,7 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
 Status (2026-12-01): **run 2 finished; runs 3-5 (semantic sign; V1 boolean, V2 continuous, V3 mixed
-label values; 4 arms each) training in sequence.** Corpus: 29,552 scenes from 1,847 train CTs
+label values) training as one combined 10-head run (section 4.5).** Corpus: 29,552 scenes from 1,847 train CTs
 (1,321 patients), 52,987 changes (44,763 realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each.
 Benchmark (RTX 4090): n_max 64 fits (8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was
 stopped after 2 epochs: hedged maps (see section 3, Loss). Run 2 (CE + Dice, density sign, 28 epochs,
@@ -264,6 +264,11 @@ Simplifications relative to the plan table:
   channels; they are not trained from run 3 on.
 - Configs inherit run 3 through `base:` (`training/config_yaml.py`), so V1-V3 differ only in
   `label_values` and `run_root`.
+- Runs 3-5 are trained as one combined run (`few_shot_6_9_12_combined.yaml`, decided 2026-12-01; the
+  separate run 3 was stopped after ~4 epochs): `branches: [arm:values, ...]` trains dcama, fsdiff and
+  memory each as V1, V2 and V3, plus `none` (V1), 10 heads on the same episodes with one frozen
+  extraction per episode. Branches are named `arm_values` (`dcama_mixed`, ...); every checkpoint records
+  its label values, and evaluation encodes each head's supports in its own style.
 
 ## 5. Episodes
 

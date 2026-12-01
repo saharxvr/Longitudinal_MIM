@@ -1,0 +1,13 @@
+# Runs 3-5 in one run: V1 boolean, V2 continuous and V3 mixed label values side by side on the same
+# episodes (one frozen extraction per episode), semantic sign as run 3 (section 4.4 / 4.5 of the plan).
+# Branches are named arm_values (dcama_boolean, ..., none_boolean); none needs no label values.
+# Launch: CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh train
+base: few_shot_6_9_12.yaml
+branches: [dcama:boolean, dcama:continuous, dcama:mixed,
+           fsdiff:boolean, fsdiff:continuous, fsdiff:mixed,
+           memory:boolean, memory:continuous, memory:mixed,
+           none:boolean]
+continuous_prob: 0.5
+w_magnitude: 1.0
+magnitude_scale: 0.25
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_combined

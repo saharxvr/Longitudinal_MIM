@@ -141,40 +141,55 @@ class FewShotTrainingTests(unittest.TestCase):
             for key, value in context["branches"][arm]["head"].state_dict().items():
                 torch.testing.assert_close(resumed["branches"][arm]["head"].state_dict()[key], value)
 
-    def test_mixed_label_values_train_validate_evaluate_and_diagnose(self):
+    def test_combined_label_value_branches_train_validate_evaluate_and_diagnose(self):
         import copy as copy_module
 
         from evaluation import diagnose_few_shot, evaluate_few_shot
 
         cfg = copy_module.copy(self.cfg)
-        cfg.label_values, cfg.continuous_prob, cfg.epochs = "mixed", 0.5, 1
-        cfg.arms = ["fsdiff", "dcama", "none"]
-        context = self._context(cfg, run="mixed_run")
-        self.assertEqual(context["branches"]["dcama"]["head"].label_channels, 6)
+        cfg.continuous_prob, cfg.epochs = 0.5, 1
+        cfg.branches = ["dcama:boolean", "dcama:mixed", "fsdiff:continuous", "none:boolean"]
+        trainer.validate(cfg)
+        context = self._context(cfg, run="combined_run")
+        branches = context["branches"]
+        self.assertEqual(list(branches), ["dcama_boolean", "dcama_mixed", "fsdiff_continuous", "none_boolean"])
+        self.assertEqual([branches[name]["head"].label_channels for name in branches], [3, 6, 6, 3])
+        self.assertEqual(trainer.episode_config(cfg).label_values, "mixed")
         trainer.train(cfg, context)
-        history = context["branches"]["fsdiff"]["history"][-1]
-        self.assertGreater(history["train_magnitude"], 0)
-        self.assertIsNotNone(history["val_selection_score"])
-        self.assertIsNotNone(history["val_ellipse_selection_score"])
+        for name in branches:
+            history = branches[name]["history"][-1]
+            self.assertIsNotNone(history["val_selection_score"])
+            self.assertEqual("train_magnitude" in history, name in ("dcama_mixed", "fsdiff_continuous"))
+            self.assertTrue((self.root / "combined_run" / f"best_{name}.pt").is_file())
         extractor = few_shot_eval.TokenExtractor(FakeBackbone(), "cpu", "fp32", 8, 64)
         original = few_shot_manifests.synthetic_manifest
 
         def small(*args, **kwargs):
             return original(*args, **dict(kwargs, n_values=(1, 2), draws=2, groups=2, nuisance_per_task=2))
 
+        heads, _, _ = evaluate_few_shot.load_few_shot_heads(self.root / "combined_run")
+        self.assertEqual({name: head.label_values for name, head in heads.items()},
+                         {"dcama_boolean": "boolean", "dcama_mixed": "mixed", "fsdiff_continuous": "continuous",
+                          "none_boolean": "boolean"})
         with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
                 patch.object(few_shot_manifests, "synthetic_manifest", side_effect=small):
-            evaluate_few_shot.main(["synthetic", "--run_root", str(self.root / "mixed_run"), "--output",
-                                    str(self.root / "mixed_eval"), "--dataset_root", str(self.root / "val"),
+            evaluate_few_shot.main(["synthetic", "--run_root", str(self.root / "combined_run"), "--output",
+                                    str(self.root / "combined_eval"), "--dataset_root", str(self.root / "val"),
                                     "--device", "cpu", "--precision", "fp32"])
-        summary = json.loads((self.root / "mixed_eval" / "summary.json").read_text())["summary"]
-        self.assertIn("n2_gt0.001", summary["dcama"])
-        report = diagnose_few_shot.diagnose(cfg, self.root / "mixed_run", FakeBackbone(), episodes=2, val_n=2,
+        summary = json.loads((self.root / "combined_eval" / "summary.json").read_text())["summary"]
+        for name in ("dcama_boolean", "dcama_mixed", "fsdiff_continuous", "fsdiff_continuous_n0",
+                     "ellipse:dcama_mixed"):
+            self.assertIn(name, summary)
+        report = diagnose_few_shot.diagnose(cfg, self.root / "combined_run", FakeBackbone(), episodes=2, val_n=2,
                                             val_queries=2)
-        self.assertEqual(set(report["val_magnitude"]), {"fsdiff", "dcama", "none"})
-        self.assertGreater(report["val_magnitude"]["dcama"]["l1"], 0)
+        self.assertEqual(set(report["val_magnitude"]), {"dcama_mixed", "fsdiff_continuous"})
+        self.assertIn("dcama_boolean|consolidation|appearance", report["val_errors"])
+        diagnose_few_shot.print_errors(report)
         with self.assertRaises(ValueError):  # a 6-channel head needs a support style
-            few_shot_eval.HeadPredictor(context["branches"]["dcama"]["head"], True, "cpu")
+            few_shot_eval.HeadPredictor(branches["dcama_mixed"]["head"], True, "cpu")
+        cfg.branches = ["dcama:graded"]
+        with self.assertRaises(ValueError):
+            trainer.validate(cfg)
 
     def test_diagnose_reports_threshold_sweep_for_train_and_val(self):
         from evaluation import diagnose_few_shot
@@ -373,6 +388,12 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual(trainer.head_spec(base, "dcama")["kwargs"]["label_channels"], 3)
         run2 = trainer.load_config(root / "few_shot_6_9_12_run2_density.yaml")
         self.assertEqual((len(run2.arms), run2.semantic_families, run2.label_values), (8, [], "boolean"))
+        combined = trainer.load_config(root / "few_shot_6_9_12_combined.yaml")
+        names = [name for name, _, _ in trainer.branch_list(combined)]
+        self.assertEqual(len(names), 10)
+        self.assertEqual({values for _, _, values in trainer.branch_list(combined)}, {"boolean", "continuous", "mixed"})
+        self.assertEqual(combined.semantic_families, base.semantic_families)
+        self.assertNotEqual(combined.run_root, base.run_root)
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",
                                   str(root / "few_shot_6_9_12_v3_mixed.yaml"), "corpus_root"],
                                  capture_output=True, text=True, cwd=trainer.ROOT, check=True).stdout.strip()

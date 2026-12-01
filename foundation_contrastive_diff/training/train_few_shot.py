@@ -54,7 +54,7 @@ DEFAULTS = dict(
     precision="bf16", extract_chunk=32, num_workers=4, seed=42, device="cuda",
     val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
-    benchmark_train_episodes=24, budget_hours=24.0)
+    benchmark_train_episodes=24, budget_hours=24.0, branches=None)
 
 
 def sha256(path):
@@ -87,35 +87,60 @@ def validate(cfg):
         raise ValueError("Invalid label_mode")
     if cfg.label_values not in LABEL_VALUES or cfg.magnitude_scale <= 0:
         raise ValueError(f"label_values must be one of {LABEL_VALUES} and magnitude_scale positive")
+    branches = branch_list(cfg)
+    if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
+            or len({name for name, _, _ in branches}) != len(branches)):
+        raise ValueError(f"branches must be unique 'arm:label_values' with arm in {MATCHING_TYPES} "
+                         f"and label_values in {LABEL_VALUES}")
 
 
-def value_mode(cfg):
+def branch_list(cfg):
+    """[(name, arm, label_values)]. Default: every arm with cfg.label_values, named by the arm. With
+    `branches: [dcama:boolean, dcama:mixed, ...]` several label-value variants train side by side on the
+    same episodes (one frozen extraction), named arm_values (e.g. dcama_mixed)."""
+    if not getattr(cfg, "branches", None):
+        return [(arm, arm, cfg.label_values) for arm in cfg.arms]
+    result = []
+    for item in cfg.branches:
+        arm, _, values = str(item).partition(":")
+        values = values or cfg.label_values
+        result.append((f"{arm}_{values}", arm, values))
+    return result
+
+
+def value_mode(values):
     """V1 boolean: 3-channel class labels, no strength output. V2 continuous / V3 mixed: 6-channel labels
     (class fractions + strength + style flag) and a strength output."""
-    return cfg.label_values != "boolean"
+    return values != "boolean"
 
 
-def eval_support_style(cfg):
+def branch_style(values, episode_style):
+    """Label style one branch trains on in an episode: fixed for boolean / continuous, drawn for mixed."""
+    return episode_style if values == "mixed" else values
+
+
+def eval_support_style(values):
     """Support style at evaluation: V2 knows only continuous supports; V3 is evaluated with boolean
     supports, the style of the ICU annotations (masks / ellipses)."""
-    if not value_mode(cfg):
+    if not value_mode(values):
         return None
-    return "continuous" if cfg.label_values == "continuous" else "boolean"
+    return "continuous" if values == "continuous" else "boolean"
 
 
-def encode_supports(cfg, gt, ignore, style):
-    return support_labels(gt, ignore, cfg.target_threshold, cfg.grid, style if value_mode(cfg) else None,
+def encode_supports(cfg, gt, ignore, style, values):
+    return support_labels(gt, ignore, cfg.target_threshold, cfg.grid, style if value_mode(values) else None,
                           cfg.magnitude_scale)
 
 
-def head_spec(cfg, arm):
-    return dict(type="few_shot", kwargs=dict(
+def head_spec(cfg, arm, values=None):
+    values = values or cfg.label_values
+    return dict(type="few_shot", label_values=values, kwargs=dict(
         matching=arm, backbone_dim=cfg.backbone_dim, feature_layers=list(cfg.feature_layers), grid=cfg.grid,
         channels=cfg.channels, num_heads=cfg.num_heads, attention_depth=cfg.attention_depth,
         memory_layers=cfg.memory_layers, task_tokens=cfg.task_tokens, local_pool=cfg.local_pool,
         local_threshold=cfg.local_threshold, token_budget=cfg.token_budget, crossblocks=cfg.crossblocks,
-        label_channels=VALUE_LABEL_CHANNELS if value_mode(cfg) else LABEL_CHANNELS,
-        magnitude_output=value_mode(cfg)))
+        label_channels=VALUE_LABEL_CHANNELS if value_mode(values) else LABEL_CHANNELS,
+        magnitude_output=value_mode(values)))
 
 
 def cosine_warmup(optimizer, warmup, total):
@@ -144,25 +169,29 @@ def make_backbone(cfg):
 def build_branches(cfg, updates_per_epoch):
     branches = {}
     total = updates_per_epoch * cfg.epochs
-    for arm in cfg.arms:
+    for name, arm, values in branch_list(cfg):
         torch.manual_seed(cfg.seed)
-        spec = head_spec(cfg, arm)
+        spec = head_spec(cfg, arm, values)
         head = FewShotChangeHead(**spec["kwargs"]).to(cfg.device)
         optimizer = torch.optim.AdamW([p for p in head.parameters() if p.requires_grad],
                                       lr=cfg.lr, weight_decay=cfg.weight_decay)
         scheduler = cosine_warmup(optimizer, int(cfg.warmup_epochs * updates_per_epoch), total)
-        branches[arm] = dict(head=head, spec=spec, optimizer=optimizer, scheduler=scheduler,
-                             best_score=-1.0, best_epoch=0, history=[], parameters=count_parameters(head))
+        branches[name] = dict(head=head, spec=spec, arm=arm, label_values=values, optimizer=optimizer,
+                              scheduler=scheduler, best_score=-1.0, best_epoch=0, history=[],
+                              parameters=count_parameters(head))
     return branches
 
 
 def episode_config(cfg, **overrides):
+    # Episodes only need a drawn style when some branch trains on mixed labels; the style is drawn last,
+    # so every variant sees the same supports and queries.
+    mixed = any(values == "mixed" for _, _, values in branch_list(cfg))
     values = dict(max_support=cfg.max_support, queries=cfg.queries, level_weights=tuple(cfg.level_weights),
                   empty_query_prob=cfg.empty_query_prob, distractor_query_prob=cfg.distractor_query_prob,
                   zero_support_prob=cfg.zero_support_prob, label_mode=cfg.label_mode,
                   coarse_prob=cfg.coarse_prob, target_threshold=cfg.target_threshold,
                   rotation_k=cfg.rotation_k, flip_horizontal=cfg.flip_horizontal,
-                  label_values=cfg.label_values, continuous_prob=cfg.continuous_prob)
+                  label_values="mixed" if mixed else "boolean", continuous_prob=cfg.continuous_prob)
     values.update(overrides)
     return EpisodeConfig(**values)
 
@@ -182,21 +211,41 @@ def episode_tokens(batch, extractor, augment):
     return query, support
 
 
+class SupportEncoder:
+    """Support labels / strength targets per (branch label values, episode style), built once per episode."""
+
+    def __init__(self, cfg, gt, ignore, episode_style, device):
+        self.cfg, self.gt, self.ignore, self.style, self.device = cfg, gt, ignore, episode_style, device
+        self.cache = {}
+
+    def labels(self, values):
+        style = branch_style(values, self.style) if value_mode(values) else None
+        if ("labels", style) not in self.cache:
+            self.cache[("labels", style)] = encode_supports(self.cfg, self.gt, self.ignore, style, values).to(self.device)
+        return self.cache[("labels", style)]
+
+
 def train_step(branches, batch, query, support, cfg, training=True, update=True):
     device = cfg.device
     style = batch.get("style", "boolean")
-    labels = (encode_supports(cfg, batch["support_gt"], batch["support_ignore"], style).to(device)
-              if support is not None else None)
+    supports = SupportEncoder(cfg, batch["support_gt"], batch["support_ignore"], style, device)
     query_gt, query_ignore = batch["query_gt"].to(device), batch["query_ignore"].to(device)
-    magnitude_target = (value_targets(query_gt, style, cfg.target_threshold, cfg.magnitude_scale)
-                        if value_mode(cfg) else None)
+    targets = {}
     all_labels = None
     if cfg.w_change:
         all_labels = grid_labels(batch["query_all_gt"], batch["query_all_ignore"], cfg.target_threshold,
                                  cfg.grid).to(device)
     results = {}
-    for arm, branch in branches.items():
-        head = branch["head"]
+    for name, branch in branches.items():
+        head, arm, values = branch["head"], branch["arm"], branch["label_values"]
+        labels = supports.labels(values) if support is not None else None
+        magnitude_target = None
+        if value_mode(values):
+            target_style = branch_style(values, style)
+            if target_style not in targets:
+                targets[target_style] = value_targets(query_gt, target_style, cfg.target_threshold,
+                                                      cfg.magnitude_scale)
+            magnitude_target = targets[target_style]
         head.train(training)
         with torch.set_grad_enabled(training):
             arguments = (*query,) + ((support[0], support[1], labels) if support is not None else ())
@@ -218,13 +267,13 @@ def train_step(branches, batch, query, support, cfg, training=True, update=True)
                 components["par"] = float(alignment.detach())
             components["total"] = float(loss.detach())
             if not torch.isfinite(loss) or not torch.isfinite(logits).all():
-                raise ValueError(f"Nonfinite {arm} loss/output")
+                raise ValueError(f"Nonfinite {name} loss/output")
             if training:
                 (loss / cfg.accum).backward()
                 if update:
                     norm = torch.nn.utils.clip_grad_norm_(head.parameters(), cfg.grad_clip)
                     if not torch.isfinite(norm):
-                        raise ValueError(f"Nonfinite {arm} gradient")
+                        raise ValueError(f"Nonfinite {name} gradient")
                     branch["optimizer"].step()
                     branch["optimizer"].zero_grad(set_to_none=True)
                     branch["scheduler"].step()
@@ -234,7 +283,7 @@ def train_step(branches, batch, query, support, cfg, training=True, update=True)
             counts += few_shot_eval.signed_counts(prediction[index], batch["query_gt"][index],
                                                   batch["query_ignore"][index], cfg.eval_threshold,
                                                   cfg.target_threshold)
-        results[arm] = (components, counts)
+        results[name] = (components, counts)
         del logits, aux, loss
     return results
 
@@ -281,10 +330,10 @@ def validation_setup(cfg, run_root):
 
 
 def validate_branches(branches, manifest, source, extractor, cfg):
-    predictors = {arm: few_shot_eval.HeadPredictor(branch["head"], arm != "none", cfg.device,
-                                                   support_style=eval_support_style(cfg),
-                                                   threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
-                  for arm, branch in branches.items()}
+    predictors = {name: few_shot_eval.HeadPredictor(branch["head"], branch["arm"] != "none", cfg.device,
+                                                    support_style=eval_support_style(branch["label_values"]),
+                                                    threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
+                  for name, branch in branches.items()}
     result = few_shot_eval.run_synthetic(manifest, source, extractor, predictors, cfg.eval_threshold,
                                          query_chunk=8, shuffle_check=cfg.val_shuffle_check, seed=cfg.seed,
                                          ellipse_check=cfg.val_ellipse_check)
@@ -438,10 +487,10 @@ def benchmark(cfg, context):
         if str(cfg.device).startswith("cuda"):
             torch.cuda.empty_cache()
     chosen = max([row["max_support"] for row in results if row["fits"]], default=None)
-    report = dict(results=results, chosen_max_support=chosen, arms=list(cfg.arms),
+    report = dict(results=results, chosen_max_support=chosen, arms=[name for name, _, _ in branch_list(cfg)],
                   timing=time_run(cfg, context, chosen) if chosen is not None else None,
-                  parameters={arm: count_parameters(FewShotChangeHead(**head_spec(cfg, arm)["kwargs"]))
-                              for arm in cfg.arms}, identity=context["identity"])
+                  parameters={name: count_parameters(FewShotChangeHead(**head_spec(cfg, arm, values)["kwargs"]))
+                              for name, arm, values in branch_list(cfg)}, identity=context["identity"])
     (Path(cfg.run_root) / "benchmark.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     return report
 

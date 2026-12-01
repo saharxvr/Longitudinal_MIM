@@ -19,7 +19,6 @@ import csv
 import hashlib
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -43,6 +42,8 @@ def load_few_shot_heads(run_root, arms=None, device="cpu"):
         state = torch.load(path, map_location="cpu", weights_only=False)
         head = build_few_shot_head(state["spec"], device).eval()
         head.load_state_dict(state["state_dict"])
+        # label values of this head (combined runs train several per arm); older runs: the run's setting
+        head.label_values = state["spec"].get("label_values") or state["config"].get("label_values", "boolean")
         heads[arm] = head
         config = config or state["config"]
         if state["config"]["feature_layers"] != config["feature_layers"]:
@@ -68,15 +69,15 @@ def load_arm_a(path, config, device):
 def predictors_for(heads, args, config, device):
     from training.train_few_shot import eval_support_style
 
-    settings = SimpleNamespace(**{key: config.get(key, default) for key, default in (
-        ("label_values", "boolean"), ("target_threshold", 0.001), ("magnitude_scale", 0.25))})
-    style = dict(support_style=eval_support_style(settings), threshold=settings.target_threshold,
-                 scale=settings.magnitude_scale)
+    threshold, scale = config.get("target_threshold", 0.001), config.get("magnitude_scale", 0.25)
     predictors = {}
-    for arm, head in heads.items():
-        predictors[arm] = few_shot_eval.HeadPredictor(head, uses_support=arm != "none", device=device, **style)
-        if arm == "fsdiff":
-            predictors["fsdiff_n0"] = few_shot_eval.HeadPredictor(head, uses_support=False, device=device)
+    for name, head in heads.items():
+        values = getattr(head, "label_values", None) or config.get("label_values", "boolean")
+        predictors[name] = few_shot_eval.HeadPredictor(
+            head, uses_support=head.matching != "none", device=device, support_style=eval_support_style(values),
+            threshold=threshold, scale=scale)
+        if head.matching == "fsdiff":
+            predictors[f"{name}_n0"] = few_shot_eval.HeadPredictor(head, uses_support=False, device=device)
     if args.training_free:
         predictors.update(build_baselines())
     provenance = {}
@@ -217,7 +218,8 @@ def run_icu_mode(args, heads, config, provenance):
                                     ensemble=True, retrieval=args.retrieval and mode == "consensus")
         summary = few_shot_eval.summarize_icu(run, bootstrap=args.bootstrap, seed=args.seed)
         differences = {}
-        reference = "arm_a_supervised" if "arm_a_supervised" in predictors else "fsdiff_n0"
+        reference = ("arm_a_supervised" if "arm_a_supervised" in predictors
+                     else next((name for name in predictors if name.endswith("_n0")), None))
         for predictor in predictors:
             if predictor in run["results"] and predictor != reference and reference in run["results"]:
                 for n in manifest["meta"]["n_values"]:
