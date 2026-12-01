@@ -371,6 +371,8 @@ class FewShotLossTests(unittest.TestCase):
             self.assertEqual(trainer.head_spec(cfg, "dcama")["kwargs"]["label_channels"], 6)
         self.assertEqual(base.label_values, "boolean")
         self.assertEqual(trainer.head_spec(base, "dcama")["kwargs"]["label_channels"], 3)
+        run2 = trainer.load_config(root / "few_shot_6_9_12_run2_density.yaml")
+        self.assertEqual((len(run2.arms), run2.semantic_families, run2.label_values), (8, [], "boolean"))
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",
                                   str(root / "few_shot_6_9_12_v3_mixed.yaml"), "corpus_root"],
                                  capture_output=True, text=True, cwd=trainer.ROOT, check=True).stdout.strip()

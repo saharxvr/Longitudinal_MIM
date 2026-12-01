@@ -1,0 +1,6 @@
+# Run 2 (finished 2026-12-01): density sign for every family, 8 arms, CE + Dice, 28 epochs. For diagnose /
+# eval_synthetic on its checkpoints: CONFIG=configs/few_shot_6_9_12_run2_density.yaml bash training/run_few_shot.sh <stage>
+base: few_shot_6_9_12.yaml
+semantic_families: []
+arms: [fsdiff, dcama, memory, panet, alpnet, tasktoken, universeg, none]
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12
