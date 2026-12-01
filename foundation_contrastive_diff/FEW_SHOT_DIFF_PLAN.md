@@ -400,7 +400,9 @@ Secondary findings, reported whatever the outcome:
   queries with the clinicians' labels given to the supports as >= k of 5 (k = 1..5, k = 1 = every label),
   as votes (every label, 20% per clinician: vote-weighted cell fractions for 3-class heads, strength for
   label-value heads) and as one clinician's labels, scored against that clinician vs the others (own
-  supports vs consensus supports and vs other clinicians' supports, paired pair-bootstrap CIs). n 4/16/64,
+  supports vs consensus supports and vs other clinicians' supports, paired pair-bootstrap CIs; one
+  clinician's supports come from all 100 pairs, a pair that clinician left empty being a no-change
+  support). n 4/16/64,
   5 draws. Reported, not used to pick the primary protocol (consensus >= 3).
 - Predicted area on the empty-consensus pairs (arm A: ~9-10% of the image); lower is better.
 - Mechanism comparison: whether fsdiff (M1-M4) beats every single-mechanism arm (dcama M1,

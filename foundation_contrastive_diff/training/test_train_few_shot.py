@@ -437,6 +437,10 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertFalse(bool(ignore.any()))
         self.assertFalse(split.nonempty("pair1", "consensus"))  # consensus_k = 2
         self.assertTrue(split.nonempty("pair1", "consensus_1"))
+        pairs = sorted(split.cases)
+        self.assertEqual(icu_support_study.support_pool(split, pairs, "reader:r2"), pairs)  # r2 labelled nothing
+        self.assertEqual(icu_support_study.support_pool(split, pairs, "reader:r2", "nonempty"), [])
+        self.assertEqual(icu_support_study.support_pool(split, pairs, "consensus"), [])
         mask = torch.zeros(2, 1, 64, 64)
         mask[0, :, :32] = 1
         mask[1, :, 10:20] = -1

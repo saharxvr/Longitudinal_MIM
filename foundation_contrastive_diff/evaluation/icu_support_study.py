@@ -7,7 +7,8 @@ against each clinician); only the way the clinicians' labels are given to the su
     votes        every label, each clinician adding 1/5 (signed vote fraction, pool = every labelled pair):
                  3-class heads read vote-weighted cell fractions (a cell inside one clinician's ellipse reads as
                  20% changed), label-value heads read continuous strength = vote fraction
-    reader:X     one clinician's ellipses only, scored against X (does the head adapt to X?) and the others
+    reader:X     one clinician's ellipses only, scored against X (does the head adapt to X?) and the others;
+                 supports come from every pair (a pair X left empty is a no-change support; --reader_pool)
 
     python -m evaluation.icu_support_study --run_root RUN --clinical_root CLIN --output OUT [--arm_a_checkpoint A]
 
@@ -115,6 +116,14 @@ def default_modes(readers, consensus_k=3):
     return ["consensus", *others, "votes", *[f"reader:{reader}" for reader in readers]]
 
 
+def support_pool(source, pairs, mode, reader_pool="all"):
+    """Pairs a support may come from. One clinician's labels: every pair by default (a pair that clinician left
+    empty is a no-change support); consensus / votes: pairs whose label is not empty."""
+    if mode.startswith("reader:") and reader_pool == "all":
+        return list(pairs)
+    return [key for key in pairs if source.nonempty(key, mode)]
+
+
 def _stacks(run, name, n):
     keys = sorted((key for key in run["results"].get(name, {}) if key[0] == n and not isinstance(key[1], str)),
                   key=lambda key: key[1])
@@ -137,13 +146,15 @@ def _ci(samples):
 
 
 def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, groups=10, threshold=0.75,
-          cc_cutoff=250, bootstrap=1000, seed=20261127, query_chunk=8, target_threshold=0.001, magnitude_scale=0.25):
+          cc_cutoff=250, bootstrap=1000, seed=20261127, query_chunk=8, target_threshold=0.001, magnitude_scale=0.25,
+          reader_pool="all"):
     pairs = sorted(source.cases)
     supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
     free = {name: predictor for name, predictor in predictors.items() if not predictor.uses_support}
     runs, info = {}, {}
     for index, mode in enumerate(modes):
-        pool = [key for key in pairs if source.nonempty(key, mode)]
+        pool = support_pool(source, pairs, mode, reader_pool)
+        empty = sum(not source.nonempty(key, mode) for key in pool)
         manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(n_values), draws=draws, groups=groups,
                                                    seed=seed)
         dropped = sorted({item["n"] for item in manifest["unavailable"]})  # some query group lacks n supports
@@ -153,11 +164,12 @@ def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, g
                   for name, predictor in supported.items()}
         if index == 0:
             chosen.update(free)
-        print(f"[support study] {mode}: pool {len(pool)}, n {[n for n in n_values if n not in dropped]}", flush=True)
+        print(f"[support study] {mode}: pool {len(pool)} ({empty} without a label), "
+              f"n {[n for n in n_values if n not in dropped]}", flush=True)
         runs[mode] = few_shot_eval.run_icu(dict(manifest, entries=entries), source, extractor, chosen, mode,
                                            threshold, cc_cutoff, query_chunk=query_chunk, ensemble=False)
-        info[mode] = dict(pool=len(pool), n_values=[n for n in n_values if n not in dropped], dropped_n=dropped,
-                          manifest_sha256=manifest["meta"]["sha256"])
+        info[mode] = dict(pool=len(pool), empty_supports=empty, n_values=[n for n in n_values if n not in dropped],
+                          dropped_n=dropped, manifest_sha256=manifest["meta"]["sha256"])
     references = runs[modes[0]]["reference_names"]
     readers = [index for index, name in enumerate(references) if name != "consensus"]
     weights = None
@@ -240,7 +252,8 @@ def write_outputs(report, output, title, heads):
              "", "Heads: " + ", ".join(f"{name} (epoch {row['epoch']}, val {_cell(row['val_selection_score'])})"
                                        for name, row in heads.items()), "",
              "## Support labels", "",
-             "| mode | how the clinicians' labels are given | pool pairs | n not possible |", "|---|---|---|---|"]
+             "| mode | how the clinicians' labels are given | pool pairs | of them without a label | n not possible |",
+             "|---|---|---|---|---|"]
     count = len([name for name in report["references"] if name != "consensus"])
     describe = dict(consensus=f"pixels marked by >= {report['consensus_k']} of {count} (primary)",
                     votes=f"every label, {100 / count:.0f}% per clinician")
@@ -250,7 +263,8 @@ def write_outputs(report, output, title, heads):
         if mode == "consensus_1":
             text += " (union, no consensus)"
         info = report["info"][mode]
-        lines.append(f"| {mode} | {text} | {info['pool']} | {', '.join(map(str, info['dropped_n'])) or '-'} |")
+        lines.append(f"| {mode} | {text} | {info['pool']} | {info.get('empty_supports', 0)} | "
+                     f"{', '.join(map(str, info['dropped_n'])) or '-'} |")
     n = PRIMARY_N if PRIMARY_N in report["n_values"] else report["n_values"][-1]
     lines += ["", f"## Mean clinician one-to-many F1 at n = {n} (difference vs `{modes[0]}`, 95% CI)", "",
               "| supports | " + " | ".join(supported) + " |", "|---" * (len(supported) + 1) + "|"]
@@ -326,6 +340,9 @@ def main(argv=None):
     parser.add_argument("--arm_a_checkpoint")
     parser.add_argument("--modes", nargs="+", help="Default: consensus, consensus_k for the other k, votes, "
                                                    "reader:<each clinician>")
+    parser.add_argument("--reader_pool", choices=("all", "nonempty"), default="all",
+                        help="One clinician's supports: every pair (an empty pair is a no-change support) or only "
+                             "pairs that clinician labelled")
     parser.add_argument("--n_values", nargs="+", type=int, default=[4, 16, 64])
     parser.add_argument("--draws", type=int, default=5)
     parser.add_argument("--groups", type=int, default=10)
@@ -352,7 +369,7 @@ def main(argv=None):
     modes = args.modes or default_modes(source.readers, source.consensus_k)
     report = study(source, extractor, predictors, modes, args.n_values, args.draws, args.groups, args.threshold,
                    args.cc_cutoff, args.bootstrap, args.seed, args.query_chunk, config.get("target_threshold", 0.001),
-                   config.get("magnitude_scale", 0.25))
+                   config.get("magnitude_scale", 0.25), args.reader_pool)
     report.pop("runs")
     report.update(run_root=str(args.run_root), heads=provenance, **extra)
     (output / "summary.json").write_text(json.dumps(report, indent=1, default=float) + "\n", encoding="utf-8")
