@@ -4,6 +4,43 @@ YAML configs for `training.train_foundation_diff`. A config's values become the 
 defaults; anything you pass on the CLI still overrides it. Each run also writes its fully
 resolved parameters to `<save_folder>/run_config.json` (a record of exactly what ran).
 
+## Few-shot FSDiff pipeline
+
+Design, SOTA review and limitations: [../FEW_SHOT_DIFF_PLAN.md](../FEW_SHOT_DIFF_PLAN.md).
+Config: [few_shot_6_9_12.yaml](few_shot_6_9_12.yaml). Launcher: `training/run_few_shot.sh`
+(activates `fcd_venv`; every stage resumable; never stops processes). Run from the repo:
+
+```bash
+cd /cs/labs/josko/sahar_aharon/repos && git pull --ff-only && cd foundation_contrastive_diff
+export CLINICAL="<ICU annotation-tool root with Pairs1..8 and Annotations>"
+# 0) Stage-0 audit (coverage, per-family GT areas, linearity, val pools, ICU consensus counts)
+bash training/run_few_shot.sh audit --sample_cts 4
+# 1) Corpus (train-split CTs only), e.g. slice i of 8 on separate GPU nodes, then manifest/stores
+nohup bash training/run_few_shot.sh generate 0 8 --scenes_per_ct 8 >| /dev/null 2>&1 &
+bash training/run_few_shot.sh manifest
+bash training/run_few_shot.sh stores
+# 2) Benchmark n_max 64/32/16 (all six arms), then set max_support to chosen_max_support
+bash training/run_few_shot.sh benchmark
+# 3) Train (flock-protected; resumes from run_root/last.pt automatically)
+nohup bash training/run_few_shot.sh train >| /dev/null 2>&1 &
+tail -F /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12/train.log
+# 4) Final synthetic evaluation (held-out pathology tasks), then the frozen-recipe ICU evaluation
+bash training/run_few_shot.sh eval_synthetic
+ARM_A=<layer-fusion arm A best checkpoint> bash training/run_few_shot.sh eval_icu
+# 5) Viewable review (ICU-100 panels + F1 at n 1/4/16/64, synthetic val panels) -> review_outputs/, pushed;
+#    CONFIG selects the run (e.g. configs/few_shot_6_9_12_run2_density.yaml); safe alongside training
+CONFIG=configs/few_shot_6_9_12_run2_density.yaml nohup bash training/run_few_shot.sh review >| review.log 2>&1 &
+```
+
+T2-near ablation corpus: rerun `generate` with `--output <other dir> --tiers T1 T2 T2near`
+(use a separate config whose `corpus_root`/`run_root` point there and
+`corpus_tiers: [T1, T2, T2near]`). Outputs: `benchmark.json`, `metrics.csv`,
+`validation_epochNNN.json` (incl. `shuffled:<arm>` support-neglect check), `best_<arm>.pt`,
+`eval_icu_*/summary.json` (per support mode: draw mean/SD, 95% pair-bootstrap CI, ensemble,
+retrieval, 5x5 reader matrix, paired differences), `table_*.csv`, `curves_*.png`.
+Publish aggregate JSON/CSV/PNG only; never scans, masks, identities or weights. The `review` stage's
+panels show ICU-100 pairs (already tracked here) and synthetic validation DRRs, like earlier `review_outputs/`.
+
 ## Block-9 architecture x training-data sweep
 
 Use [architecture_data_block9_aug.yaml](architecture_data_block9_aug.yaml) with

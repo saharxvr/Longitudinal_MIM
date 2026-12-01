@@ -64,6 +64,41 @@ def _pair(root, rng, index, patient, anomaly, direction, value):
                 direction=direction, realized_change=anomaly != "none")
 
 
+class FakeICU:
+    """Six ICU-like pairs, two readers, native shape 300 x 260."""
+
+    readers = ("r1", "r2")
+    rotation_k, flip, consensus_k = 3, True, 2
+
+    def __init__(self):
+        self.rng = np.random.default_rng(0)
+        self.cases = {f"pair{index}": index for index in range(6)}
+
+    def load(self, key):
+        index = self.cases[key]
+        mask = np.zeros((300, 260), bool)
+        mask[40 + 10 * index:110 + 10 * index, 60:140] = True
+        image = torch.from_numpy(self.rng.random((1, 512, 512)).astype(np.float32))
+        return dict(images=(image, image), shape=mask.shape,
+                    annotations={"r1": (mask, np.zeros_like(mask)), "r2": (mask, np.zeros_like(mask))})
+
+    def native_images(self, key):
+        image = self.rng.random((300, 260)).astype(np.float32)
+        return image, image
+
+    def consensus(self, key, k=None):
+        return self.load(key)["annotations"]["r1"]
+
+    def nonempty(self, key, mode="consensus"):
+        return True
+
+    def item(self, key, mode="consensus"):
+        loaded = self.load(key)
+        signed = torch.zeros(1, 512, 512)
+        signed[:, 100:200, 100:200] = 0.5
+        return loaded["images"][0], loaded["images"][1], signed, torch.zeros(1, 512, 512, dtype=torch.bool)
+
+
 class FewShotTrainingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -286,31 +321,6 @@ class FewShotTrainingTests(unittest.TestCase):
         for name in ("fsdiff", "fsdiff_n0", "panet", "none", "training_free_knn", "shuffled:fsdiff", "ellipse:fsdiff"):
             self.assertIn(name, summary)
 
-        class FakeICU:
-            readers = ("r1", "r2")
-            rotation_k, flip = 3, True
-
-            def __init__(self):
-                self.rng = np.random.default_rng(0)
-                self.cases = {f"pair{index}": index for index in range(6)}
-
-            def load(self, key):
-                index = self.cases[key]
-                mask = np.zeros((300, 260), bool)
-                mask[40 + 10 * index:110 + 10 * index, 60:140] = True
-                image = torch.from_numpy(self.rng.random((1, 512, 512)).astype(np.float32))
-                return dict(images=(image, image), shape=mask.shape,
-                            annotations={"r1": (mask, np.zeros_like(mask)), "r2": (mask, np.zeros_like(mask))})
-
-            def consensus(self, key, k=None):
-                return self.load(key)["annotations"]["r1"]
-
-            def item(self, key, mode="consensus"):
-                loaded = self.load(key)
-                signed = torch.zeros(1, 512, 512)
-                signed[:, 100:200, 100:200] = 0.5
-                return loaded["images"][0], loaded["images"][1], signed, torch.zeros(1, 512, 512, dtype=torch.bool)
-
         source = FakeICU()
         manifest = few_shot_manifests.icu_manifest(sorted(source.cases), sorted(source.cases), n_values=(1, 2),
                                                    draws=2, groups=3, seed=0)
@@ -328,6 +338,42 @@ class FewShotTrainingTests(unittest.TestCase):
         evaluate_few_shot.write_table(summary, self.root / "table.csv")
         evaluate_few_shot.plot_curves(summary, self.root / "curves.png")
         self.assertTrue((self.root / "curves.png").is_file())
+
+        from evaluation import review_few_shot
+        from evaluation.evaluate_clinical import restore_prediction
+
+        output = self.root / "review"
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            review_few_shot.main(["--run_root", str(self.root / "eval_run"), "--output", str(output),
+                                  "--arms", "fsdiff", "none", "--clinical_root", "unused", "--dataset_root",
+                                  str(self.root / "val"), "--n_values", "1", "2", "--panel_n", "2", "--draws", "2",
+                                  "--groups", "3", "--bootstrap", "20", "--val_n", "2", "--val_queries", "2",
+                                  "--device", "cpu", "--precision", "fp32"])
+        report = json.loads((output / "summary.json").read_text())
+        self.assertEqual(report["icu"]["panels"], ["fsdiff", "none"])
+        self.assertEqual(sorted(path.name for path in (output / "icu").iterdir()),
+                         sorted(f"{key}.png" for key in FakeICU().cases))
+        self.assertEqual(set(report["icu"]["per_pair"]["fsdiff"]), set(FakeICU().cases))
+        self.assertIn("training_free_knn|n2", report["icu"]["summary"])
+        self.assertEqual(len(list((output / "val").glob("*.png"))), len(report["val"]["tasks"]))
+        self.assertTrue(report["val"]["tasks"])
+        self.assertTrue((output / "icu_curves.png").is_file())
+        index = (output / "index.md").read_text()
+        self.assertIn("(icu/pair0.png)", index)
+        self.assertTrue(all(path.suffix in (".md", ".json", ".png") for path in output.rglob("*") if path.is_file()))
+
+        # The panels show the scored maps: run_icu's draw ensemble equals the re-computed panel ensemble.
+        manifest = few_shot_manifests.icu_manifest(sorted(source.cases), sorted(source.cases), n_values=(2,),
+                                                   draws=2, groups=3, seed=0)
+        run = few_shot_eval.run_icu(manifest, source, extractor, {"fsdiff": predictors["fsdiff"]})
+        maps = review_few_shot.ensemble_maps(manifest, source, extractor, {"fsdiff": predictors["fsdiff"]}, 2)
+        for key in source.cases:
+            native = restore_prediction(maps["fsdiff"][key][0], source.load(key)["shape"], source.rotation_k,
+                                        source.flip)
+            terms, _ = few_shot_eval.icu_terms(native, [source.consensus(key)])
+            scored = run["results"]["fsdiff"][(2, "ensemble")][key]
+            self.assertEqual(terms[0].tolist(), scored[-1].tolist())
 
     def test_manifest_queries_once_per_draw_and_disjoint_supports(self):
         from datasets.image_store import build_pair_store

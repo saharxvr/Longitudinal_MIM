@@ -468,6 +468,11 @@ Not yet implemented:
    `timing.epochs_within_budget` (24 h budget).
 5. `train` (locked, resumable), then `eval_synthetic`.
 6. Freeze the recipe, then `eval_icu` (set `ARM_A=<arm A best checkpoint>`). Publish aggregates only.
+7. `review` (any finished run, e.g. `CONFIG=configs/few_shot_6_9_12_run2_density.yaml`): ICU-100
+   panels and clinician F1 at n 1/4/16/64 (consensus supports, 10 draws, arm A and training-free
+   baselines alongside) plus synthetic validation panels, pushed to `review_outputs/`. Run 2's review
+   (2026-12-01) is the sign-convention ablation, run after the combined run 3-5 recipe was fixed; it
+   selects nothing, and the primary head stays the best synthetic head of runs 3-5 (section 6).
 
 ## 10. Tests and limitations
 
