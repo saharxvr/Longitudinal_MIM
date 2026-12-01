@@ -3,14 +3,18 @@
 corpus_root: /cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel
 corpus_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel/_store
 corpus_tiers: [T1, T2]            # T2near only in the ablation corpus/run
-# Air-type findings labeled by meaning (appear/progress = positive, resolve/regress = negative), like the
-# clinicians and the synthetic pathology GT (pneumothorax appearance is positive there). Run 2 used the
-# density sign for every family and got pneumothorax backwards (diagnose_few_shot, epoch 17).
-semantic_families: [bulla, cavity, bronchial_dilation, lobar_hyperlucency, free_air, gastric_bubble, subcutaneous_emphysema]
+# Every anatomy-specific (T2) family is labeled by pathology meaning: appearance / progression positive,
+# resolution / regression negative over the whole change, whatever the density does (a new bulla or
+# free air darkens the image; a shrinking heart is cardiomegaly resolving). Generic T1 changes keep the
+# density sign. Run 2 used the density sign everywhere and got pneumothorax backwards (FEW_SHOT_DIFF_PLAN 4.4).
+semantic_families: [heart_resize, pericardial_shell, mediastinal_widening, mediastinal_mass, mediastinal_shift,
+                    tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift,
+                    free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule,
+                    cavity, bulla, calcified_dot, lobar_hyperlucency]
 run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run3_semantic   # run 2: run_few_shot_6_9_12
 val_dataset_root: /cs/labs/josko/sahar_aharon/fcd_train
 val_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_val_store
-arms: [fsdiff, dcama, memory, panet, alpnet, tasktoken, universeg, none]   # memory = M2 only, tasktoken = M4 only
+arms: [dcama, fsdiff, memory, none]   # run 3+: 4 arms (run 2 had 8; panet/alpnet/tasktoken/universeg trailed)
 par_arms: [panet]
 feature_layers: [6, 9, 12]
 model_id: microsoft/rad-dino

@@ -141,18 +141,22 @@ class EpisodeTests(unittest.TestCase):
             for index, record in enumerate(records):
                 for change in record["changes"]:
                     change["timepoint"] = modes[index % 4]
+                    if change["family"] == "heart_resize":
+                        change["params"] = dict(scale=0.9 if (index // 4) % 2 else 1.1)
             path.write_text("".join(json.dumps(record) + "\n" for record in records))
             density = episodes.SceneCorpus(root)
-            semantic = episodes.SceneCorpus(root, semantic_families=["free_air"])
-            flipped = checked = 0
+            semantic = episodes.SceneCorpus(root, semantic_families=["free_air", "heart_resize"])
+            flipped = checked = shrinking = 0
             for row, record in enumerate(semantic.records):
                 for position, change in enumerate(record["changes"]):
                     original, relabeled = density.maps(row)[position], semantic.maps(row)[position]
-                    if change["family"] != "free_air":
+                    if change["family"] not in ("free_air", "heart_resize"):
                         torch.testing.assert_close(relabeled, original)
                         self.assertEqual(change["gt_sign"], density.records[row]["changes"][position]["gt_sign"])
                         continue
                     expected = 1 if change["timepoint"] in ("appear", "progress") else -1
+                    if change["family"] == "heart_resize" and change["params"]["scale"] < 1:
+                        expected, shrinking = -expected, shrinking + 1  # shrinking heart = cardiomegaly resolving
                     torch.testing.assert_close(relabeled, expected * original.abs())
                     self.assertEqual(change["gt_sign"], "positive" if expected > 0 else "negative")
                     self.assertEqual({item["label"] for item in semantic.ellipses(row)[position]},
@@ -162,6 +166,7 @@ class EpisodeTests(unittest.TestCase):
                     checked += 1
             self.assertGreater(checked, 4)
             self.assertGreater(flipped, 0)
+            self.assertGreater(shrinking, 0)
             for record in records:
                 for change in record["changes"]:
                     del change["timepoint"]

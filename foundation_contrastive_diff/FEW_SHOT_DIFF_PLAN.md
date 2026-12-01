@@ -233,11 +233,18 @@ Simplifications relative to the plan table:
 - Run 2 used the density sign everywhere. Its heads read the sign from the image and ignored the
   supports' sign, so every arm (and `none`) predicted both pneumothorax tasks with the sign reversed
   (80% of predicted pixels on opposite-sign GT, Dice ~0).
-- Run 3 (`semantic_families`) labels the air-type families by meaning at load time: a change whose
-  finding appears or progresses is positive over its whole extent, one that resolves or regresses is
-  negative (bulla, cavity, bronchial_dilation, lobar_hyperlucency, free_air, gastric_bubble,
-  subcutaneous_emphysema). Generic T1 changes keep the density sign: from the images alone a darker area
-  appearing cannot be told from a denser area resolving. No regeneration is needed.
+- Run 3 (`semantic_families`) labels every anatomy-specific (T2) family by pathology meaning at load
+  time, following the clinicians' rule that the label is the pathology's Appearance / Disappearance
+  whatever the image does: a change whose pathology appears or progresses is positive over its whole
+  extent, one that resolves or regresses is negative. A new bulla, cavity, free air, subcutaneous
+  emphysema or lytic rib lesion is therefore positive although it darkens the image; mediastinal shift
+  and tracheal deviation (density + on one side, - on the other) become one signed region.
+  `PATHOLOGY_DIRECTION` handles edits that can undo a pathology: a shrinking heart is cardiomegaly
+  resolving and diaphragm depression is elevation resolving (both negative when they appear). Generic
+  T1 changes keep the density sign: from the images alone a darker area appearing cannot be told from
+  a denser area resolving. No regeneration is needed.
+- Run 3 trains 4 arms (dcama, fsdiff, memory, none) with run 2's recipe, so run 2 vs run 3 isolates
+  the sign convention.
 
 ## 5. Episodes
 

@@ -42,6 +42,11 @@ SIZE = 512
 # Timepoint modes whose finding is larger in the current image (semantic sign +1); resolve/regress -1.
 SEMANTIC_POSITIVE_MODES = ("appear", "progress", "current")
 SEMANTIC_NEGATIVE_MODES = ("resolve", "regress", "prior")
+# Families whose edit can create or undo the pathology: +1 when the edit creates it.
+PATHOLOGY_DIRECTION = dict(
+    heart_resize=lambda params: 1 if params["scale"] >= 1 else -1,  # enlargement = cardiomegaly
+    diaphragm_shift=lambda params: 1 if params["elevate"] else -1,  # elevation; depression = elevation resolving
+)
 
 
 @dataclass(frozen=True)
@@ -105,10 +110,11 @@ class EpisodeConfig:
 class SceneCorpus:
     """Scene manifest + optional float16 store; restricted to allowed corpus tiers.
 
-    semantic_families: families labeled by meaning instead of density (as the clinicians' Appearance /
-    Disappearance and the synthetic pathology GT do): a change whose finding appears or progresses
-    is positive over its whole extent, one that resolves or regresses is negative. Used for air-type
-    findings (bulla, free air, ...), whose density sign is the opposite of their appearance sign.
+    semantic_families: families labeled by pathology meaning instead of density (as the clinicians'
+    Appearance / Disappearance and the synthetic pathology GT do): a change whose pathology appears or
+    progresses is positive over its whole extent, one that resolves or regresses is negative, whatever the
+    density does (a new bulla darkens the image but is an appearance). PATHOLOGY_DIRECTION flips families
+    whose edit can undo the pathology (a shrinking heart = cardiomegaly resolving).
     """
 
     def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=()):
@@ -181,11 +187,14 @@ class SceneCorpus:
 def _semantic_sign(change):
     mode = change.get("timepoint")
     if mode in SEMANTIC_POSITIVE_MODES:
-        return 1
-    if mode in SEMANTIC_NEGATIVE_MODES:
-        return -1
-    raise ValueError(f"{change['family']}: semantic sign needs an appear/resolve/progress/regress timepoint, "
-                     f"got {mode!r}")
+        sign = 1
+    elif mode in SEMANTIC_NEGATIVE_MODES:
+        sign = -1
+    else:
+        raise ValueError(f"{change['family']}: semantic sign needs an appear/resolve/progress/regress timepoint, "
+                         f"got {mode!r}")
+    direction = PATHOLOGY_DIRECTION.get(change["family"])
+    return sign * (direction(change.get("params") or {}) if direction else 1)
 
 
 def task_target(maps, changes, task, threshold=0.001):
