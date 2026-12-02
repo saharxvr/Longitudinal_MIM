@@ -25,7 +25,7 @@ import numpy as np
 import torch
 from scipy import ndimage as ndi
 
-from datasets.episodes import EpisodeDataset, SceneCorpus
+from datasets.episodes import EpisodeDataset
 from evaluation import few_shot_eval, few_shot_manifests
 from models import signed_change_map
 from models.few_shot_head import FewShotChangeHead
@@ -208,8 +208,9 @@ def diagnose(cfg, run_root, backbone, checkpoint=None, arms=None, episodes=24, v
     shown = next((name for name in names if heads[name].matching == "fsdiff"), names[0])
     figure_arms = [name for name in names if heads[name].matching in ("fsdiff", "dcama")][:3] or names[:2]
 
-    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
-    dataset = EpisodeDataset(corpus, trainer.episode_config(cfg), episodes, seed=cfg.seed + 7919 + seed)
+    corpus = trainer.make_corpus(cfg)
+    dataset = EpisodeDataset(corpus, trainer.episode_config(cfg), episodes, seed=cfg.seed + 7919 + seed,
+                             nochange=trainer.make_nochange(cfg))
     for index in range(episodes):
         batch = dataset[index]
         query, support = trainer.episode_tokens(batch, extractor, augment=False)

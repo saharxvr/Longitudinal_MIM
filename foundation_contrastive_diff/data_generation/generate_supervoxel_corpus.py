@@ -326,13 +326,14 @@ def scene_seed(case, index):
     return zlib.crc32(f"{case}/scene{index:04d}".encode()) & 0x7FFFFFFF
 
 
-def generate_scene(ctx, case, patient, index, args, affine, devices_hook, donors, out_dir):
+def generate_scene(ctx, case, patient, index, args, affine, devices_hook, donors, out_dir, tiers=None, lead_tier=None):
     timing = {}
     started = time.time()
+    tiers = tuple(tiers or args.tiers)
     rng = np.random.default_rng(scene_seed(case, index))
     empty = rng.random() < args.empty_scene_prob
     changes = [] if empty else tasks.compose_scene(
-        ctx, rng, tiers=tuple(args.tiers), n_changes=tuple(args.changes_per_scene), donor_fn=donors)
+        ctx, rng, tiers=tiers, n_changes=tuple(args.changes_per_scene), donor_fn=donors, lead_tier=lead_tier)
     nuisance, nuisance_params = (None, None)
     if rng.random() < args.inspiration_prob:
         nuisance, nuisance_params = tasks.inspiration_nuisance(ctx, rng)
@@ -360,7 +361,7 @@ def generate_scene(ctx, case, patient, index, args, affine, devices_hook, donors
     (out_dir / "ellipses.json").write_text(json.dumps(ellipses) + "\n", encoding="utf-8")
     record = dict(schema="fewshot_scene_v2", generator_version=GENERATOR_VERSION,
                   scene_id=f"{case}/scene{index:04d}", case=case, patient_key=patient,
-                  split="train", corpus_tiers=list(args.tiers), seed=scene_seed(case, index),
+                  split="train", corpus_tiers=list(tiers), lead_tier=lead_tier, seed=scene_seed(case, index),
                   changes=records, num_changes=len(records),
                   realized_changes=sum(item["realized"] for item in records),
                   nuisance=dict(inspiration=nuisance_params, devices=scene["device_names"],
@@ -712,6 +713,34 @@ def check_inputs(args):
                 missing_ct_folders=folders)
 
 
+LIKE_CORPUS_KEYS = ("source_manifest", "cases_root", "ct_path_map", "ct_search_roots", "ctrate_fetch_root",
+                    "seg_root", "n_supervoxels", "changes_per_scene", "inspiration_prob", "devices_prob",
+                    "gpu_slots", "device_threads")
+PLAN_TIERS = ("T1wide", "T2near")
+
+
+def parse_plan_item(item):
+    tier, _, count = str(item).partition(":")
+    if tier not in PLAN_TIERS or not count.isdigit() or int(count) < 1:
+        raise SystemExit(f"--scene_plan items are TIER:COUNT with TIER in {PLAN_TIERS}, got {item!r}")
+    return tier, int(count)
+
+
+def scene_specs(args):
+    """[(scene index, tiers, lead tier)] per CT: --scene_plan blocks after --first_scene, else --scenes_per_ct
+    scenes with --tiers."""
+    if not getattr(args, "scene_plan", None):
+        first = getattr(args, "first_scene", 0)
+        return [(first + offset, tuple(args.tiers), None) for offset in range(args.scenes_per_ct)]
+    specs, index = [], args.first_scene
+    for tier, count in args.scene_plan:
+        tiers = tuple(dict.fromkeys((*args.tiers, tier)))
+        for _ in range(count):
+            specs.append((index, tiers, tier))
+            index += 1
+    return specs
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--source_manifest", required=False)
@@ -732,7 +761,18 @@ def parse_args(argv=None):
                              "the download speed; no generation")
     parser.add_argument("--output", required=True)
     parser.add_argument("--scenes_per_ct", type=int, default=8)
-    parser.add_argument("--tiers", nargs="+", default=["T1", "T2"], choices=["T1", "T2", "T2near"])
+    parser.add_argument("--tiers", nargs="+", default=["T1", "T2"], choices=["T1", "T2", "T2near", "T1wide"])
+    parser.add_argument("--first_scene", type=int, default=0,
+                        help="Index of the first scene per CT (extra corpora use indices after the main corpus's, "
+                             "so their scene seeds differ)")
+    parser.add_argument("--scene_plan", nargs="+", metavar="TIER:COUNT",
+                        help="Extra-corpus scenes per CT, e.g. T1wide:2 T2near:2: COUNT scenes whose changes come "
+                             "from --tiers plus TIER, the first change always from TIER; replaces --scenes_per_ct")
+    parser.add_argument("--like_corpus", metavar="DIR",
+                        help="Copy the data and nuisance settings (source manifest, CT paths and downloads, "
+                             "segmentations, supervoxels, changes per scene, inspiration and devices) of the corpus "
+                             "in DIR and reuse its supervoxel cache")
+    parser.add_argument("--supervoxel_cache", metavar="DIR", help="Default: <output>/_supervoxels")
     parser.add_argument("--changes_per_scene", nargs=2, type=int, default=[1, 3])
     parser.add_argument("--empty_scene_prob", type=float, default=0.1)
     parser.add_argument("--inspiration_prob", type=float, default=0.3)
@@ -758,6 +798,15 @@ def parse_args(argv=None):
                         help="Time a few CTs (default --max_cases 3) and project the full corpus; use a scratch --output")
     parser.add_argument("--target_scenes_per_ct", type=int, default=8, help="Corpus size for the --benchmark projection")
     args = parser.parse_args(argv)
+    if args.like_corpus:
+        reference = json.loads((Path(args.like_corpus) / "generator_config.json").read_text(encoding="utf-8"))["args"]
+        for key in LIKE_CORPUS_KEYS:
+            if key in reference:
+                setattr(args, key, reference[key])
+        args.supervoxel_cache = args.supervoxel_cache or str(Path(args.like_corpus) / "_supervoxels")
+    if args.scene_plan:
+        args.scene_plan = [parse_plan_item(item) for item in args.scene_plan]
+        args.scenes_per_ct = sum(count for _, count in args.scene_plan)
     if not (args.build_manifest or args.status) and not (args.source_manifest or args.cases_root):
         parser.error("--source_manifest or --cases_root is required for generation")
     if not 0 <= args.slice_index < args.num_slices:
@@ -841,8 +890,8 @@ def main(argv=None):
     to_fetch = fetch_list(cases, args)
 
     def pending_scenes(case):
-        return [index for index in range(args.scenes_per_ct)
-                if not (output / case / f"scene{index:04d}" / "params.json").is_file()]
+        return [spec for spec in scene_specs(args)
+                if not (output / case / f"scene{spec[0]:04d}" / "params.json").is_file()]
 
     def prefetch(start):
         """Download the next CT that still has scenes to generate while this one generates."""
@@ -871,7 +920,7 @@ def main(argv=None):
             if downloads:
                 prefetch(number + 1)
             ct, segs, affine, missing = load_case(case, ct_path, templates, verify={} if downloaded else None)
-            cache = output / "_supervoxels" / f"{case}_mm.npy"
+            cache = Path(args.supervoxel_cache or output / "_supervoxels") / f"{case}_mm.npy"
             try:
                 supervoxels = np.load(cache) if cache.is_file() else None
             except (OSError, ValueError):  # truncated by a killed worker: recompute
@@ -893,10 +942,10 @@ def main(argv=None):
                 bank = None
             setups.append(time.time() - setup_started - download_wait
                           - (banks[-1]["seconds"] + banks[-1]["wait"] if bank else 0.0))
-            for index in pending:
+            for index, tiers, lead_tier in pending:
                 record = with_oom_retry(
                     lambda: generate_scene(ctx, case, patient, index, args, affine, bank, donors,
-                                           output / case / f"scene{index:04d}"),
+                                           output / case / f"scene{index:04d}", tiers, lead_tier),
                     f"{case} scene{index:04d}", args.device)
                 timings.append(record["timing_s"])
                 gpu_peaks.append(record["gpu_peak_gb"])

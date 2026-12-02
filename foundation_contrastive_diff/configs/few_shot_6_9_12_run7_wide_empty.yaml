@@ -1,0 +1,19 @@
+# Run 7 (declared 2026-12-02; FEW_SHOT_DIFF_PLAN.md section 4.7): run 6's recipe (heads, 16 epochs, EMA, coarse_both,
+# union missions) plus
+#   empty supports: each support is a train-split no-change pair of the pathology set with p = 0.05 (at least one
+#     real support kept), like an ICU pair a clinician left unmarked; half of the empty queries are such pairs.
+#     Train split only: patients disjoint from the validation and test pairs. Store: stage nochange_store.
+#   larger generic changes: the extra corpus adds 2 scenes per train CT led by a T1wide change (regions of 18-40%
+#     of the lung scale with soft edges, or faint graded haze over part of one lung; no pathology shape).
+#     Its T2near scenes are only read by the ablation config (few_shot_6_9_12_run7_t2near.yaml).
+# Before training: the extra corpus (GEN_OUT=<extra> ... generate_launch, manifest, scene_store) and the no-change
+# store (nochange_store); then CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh
+# episode_stats, and train like run 6 (copy benchmark.json and val_selection_manifest.json into run_root first).
+base: few_shot_6_9_12_run6_coarse_union.yaml
+corpus_tiers: [T1, T2, T1wide]
+extra_corpus_roots: [/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_extra]
+nochange_root: /cs/labs/josko/sahar_aharon/fcd_train
+nochange_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_nochange_store
+empty_support_prob: 0.05
+nochange_query_share: 0.5
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty

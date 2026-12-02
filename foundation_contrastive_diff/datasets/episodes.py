@@ -17,6 +17,15 @@ Support label styles (decision deferred, see FEW_SHOT_DIFF_PLAN.md 4.2):
     coarse_support   with probability p the whole support set uses coarse labels
     coarse_both      ... and so do the query targets of that episode
 Coarse variants: stored ellipses (default), bbox, dilate, erode, drop-one-component.
+
+No-change pairs (NoChangePairs, optional): train-split pathology-set pairs without any pathology. With
+empty_support_prob each support (but always at least one) is independently replaced by one: a support
+whose label is empty, like an ICU pair a clinician left unmarked. nochange_query_share of the empty
+queries are such pairs instead of corpus scenes without the task. Patients stay disjoint between the
+supports and the queries across both sources.
+
+Extra corpora (SceneCorpus extra_roots): scene folders generated later (e.g. the T1wide / T2near scenes),
+each with its own manifest and store, read together with the main corpus; tier filtering is per scene.
 """
 
 from __future__ import annotations
@@ -32,14 +41,15 @@ import torch
 from scipy import ndimage as ndi
 
 from data_generation.supervoxel_render import EIGHT_CONNECTED, rasterize_ellipses
-from datasets.image_store import ArrayStore
-from datasets.pair_dataset import _load_nii_2d, _norm01, _to_chw, orient_tensor
+from datasets.image_store import ArrayStore, is_no_change
+from datasets.pair_dataset import _load_nii_2d, _norm01, _read_manifest, _to_chw, orient_tensor, record_patient
 from models.few_shot_head import LABEL_VALUES
 
 LEVELS = ("fine", "family", "compartment", "any")
 LABEL_MODES = ("tight", "coarse_support", "coarse_both")
 COARSE_VARIANTS = dict(ellipse=0.6, bbox=0.15, dilate=0.1, erode=0.05, drop=0.1)
 SIZE = 512
+NO_CHANGE = "nochange"  # episode item (NO_CHANGE, index into NoChangePairs)
 # Timepoint modes whose finding is larger in the current image (semantic sign +1); resolve/regress -1.
 SEMANTIC_POSITIVE_MODES = ("appear", "progress", "current")
 SEMANTIC_NEGATIVE_MODES = ("resolve", "regress", "prior")
@@ -100,6 +110,8 @@ class EpisodeConfig:
     flip_horizontal: bool = True
     label_values: str = "boolean"   # boolean | continuous | mixed (per episode, continuous_prob)
     continuous_prob: float = 0.5
+    empty_support_prob: float = 0.0     # each support -> a no-change pair (>= 1 real support kept)
+    nochange_query_share: float = 0.0   # share of the empty queries taken from the no-change pairs
 
     def validate(self):
         if self.label_mode not in LABEL_MODES:
@@ -109,7 +121,8 @@ class EpisodeConfig:
         if (self.max_support < 1 or self.queries < 1 or len(self.level_weights) != len(LEVELS)
                 or not all(0 <= value <= 1 for value in (self.empty_query_prob, self.distractor_query_prob,
                                                          self.zero_support_prob, self.coarse_prob,
-                                                         self.continuous_prob))):
+                                                         self.continuous_prob, self.empty_support_prob,
+                                                         self.nochange_query_share))):
             raise ValueError("Invalid episode configuration")
 
 
@@ -123,14 +136,25 @@ class SceneCorpus:
     whose edit can undo the pathology (a shrinking heart = cardiomegaly resolving).
     """
 
-    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=()):
+    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=(), extra_roots=()):
         self.root = Path(root)
-        lines = (self.root / "manifest_scenes.jsonl").read_text(encoding="utf-8").splitlines()
         allowed = set(allowed_tiers)
-        self.records = [record for record in (json.loads(line) for line in lines if line.strip())
+        sources = [(self.root, store if store is not None else self.root / "_store")]
+        sources += [(Path(extra), Path(extra) / "_store") for extra in (extra_roots or ())]
+        self.records, self._source, self._roots, self._stores = [], [], [], []
+        for index, (folder, store_path) in enumerate(sources):
+            lines = (folder / "manifest_scenes.jsonl").read_text(encoding="utf-8").splitlines()
+            selected = [record for record in (json.loads(line) for line in lines if line.strip())
                         if set(record["corpus_tiers"]) <= allowed and record.get("split") == "train"]
+            self.records += selected
+            self._source += [index] * len(selected)
+            self._roots.append(folder)
+            self._stores.append(ArrayStore(store_path) if Path(store_path).is_dir() else None)
         if not self.records:
             raise ValueError("No scenes for the allowed tiers")
+        if len({record["scene_id"] for record in self.records}) != len(self.records):
+            raise ValueError("Scene ids repeat across corpora (generate extra corpora with --first_scene)")
+        self.store = self._stores[0]
         self.semantic_families = frozenset(semantic_families)
         self._semantic: Dict[int, List[tuple]] = {}
         for row, record in enumerate(self.records):
@@ -140,8 +164,6 @@ class SceneCorpus:
                     change["density_gt_sign"] = change["gt_sign"]
                     change["gt_sign"] = "positive" if sign > 0 else "negative"
                     self._semantic.setdefault(row, []).append((position, sign))
-        store = store if store is not None else (self.root / "_store")
-        self.store = ArrayStore(store) if Path(store).is_dir() else None
         self.patients = [record["patient_key"] for record in self.records]
         self._ellipses: Dict[int, list] = {}
         self.index: Dict[str, Dict[str, List[int]]] = {level: {} for level in LEVELS}
@@ -158,19 +180,19 @@ class SceneCorpus:
                     self.tasks[task.key] = task
 
     def images(self, row):
-        record = self.records[row]
-        if self.store is not None:
-            return self.store.pair(record["scene_id"])
-        folder = self.root / record["scene_dir"]
+        record, store = self.records[row], self._stores[self._source[row]]
+        if store is not None:
+            return store.pair(record["scene_id"])
+        folder = self._roots[self._source[row]] / record["scene_dir"]
         return tuple(_norm01(_to_chw(_load_nii_2d(str(folder / record["files"][name])), SIZE))
                      for name in ("prior", "current"))
 
     def maps(self, row):
-        record = self.records[row]
-        if self.store is not None:
-            maps = self.store.scene_maps(record["scene_id"])
+        record, store = self.records[row], self._stores[self._source[row]]
+        if store is not None:
+            maps = store.scene_maps(record["scene_id"])
         else:
-            folder = self.root / record["scene_dir"]
+            folder = self._roots[self._source[row]] / record["scene_dir"]
             maps = torch.from_numpy(np.load(folder / record["files"]["changes"])["maps"].astype(np.float32))
         if row in self._semantic:
             maps = maps.clone()
@@ -181,13 +203,48 @@ class SceneCorpus:
     def ellipses(self, row):
         if row not in self._ellipses:
             record = self.records[row]
-            path = self.root / record["scene_dir"] / record["files"]["ellipses"]
+            path = self._roots[self._source[row]] / record["scene_dir"] / record["files"]["ellipses"]
             groups = json.loads(path.read_text(encoding="utf-8"))
             for position, sign in self._semantic.get(row, ()):
                 label = "Appearance" if sign > 0 else "Disappearance"
                 groups[position] = [dict(item, label=label) for item in groups[position]]
             self._ellipses[row] = groups
         return self._ellipses[row]
+
+
+class NoChangePairs:
+    """Train-split pathology-set pairs without any pathology (devices, positioning, inspiration only; the
+    validation image style). Their target is zero everywhere. Train split only, so their patients never
+    appear in the validation or test pairs."""
+
+    def __init__(self, dataset_root, store=None):
+        self.root = Path(dataset_root)
+        self.records = [record for record in _read_manifest(str(dataset_root))
+                        if record.get("split") == "train" and is_no_change(record)]
+        if not self.records:
+            raise ValueError(f"No train-split no-change pairs in {dataset_root}")
+        self.keys = [record["pair_id"] for record in self.records]
+        self.patients = [record_patient(record) for record in self.records]
+        self.store = ArrayStore(store) if store and Path(store).is_dir() else None
+        if self.store is not None:
+            missing = [key for key in self.keys if key not in self.store.index]
+            if missing:
+                raise ValueError(f"{len(missing)} no-change pairs are missing from {store}; rebuild it")
+
+    def __len__(self):
+        return len(self.keys)
+
+    def images(self, index):
+        if self.store is not None:
+            return self.store.pair(self.keys[index])
+        record, folder = self.records[index], self.root / self.keys[index]
+
+        def path(key, name):
+            value = record.get(key)
+            return value if value and Path(value).is_file() else folder / name
+
+        return tuple(_norm01(_to_chw(_load_nii_2d(str(path(key, name))), SIZE))
+                     for key, name in (("prior_path", "prior.nii.gz"), ("current_path", "current.nii.gz")))
 
 
 def _semantic_sign(change):
@@ -265,9 +322,11 @@ def log_uniform_int(rng, maximum):
 
 
 class EpisodeSampler:
-    def __init__(self, corpus: SceneCorpus, config: EpisodeConfig):
+    def __init__(self, corpus: SceneCorpus, config: EpisodeConfig, nochange: Optional[NoChangePairs] = None):
         config.validate()
-        self.corpus, self.config = corpus, config
+        if (config.empty_support_prob or config.nochange_query_share) and nochange is None:
+            raise ValueError("empty_support_prob / nochange_query_share need the no-change pairs (NoChangePairs)")
+        self.corpus, self.config, self.nochange = corpus, config, nochange
         self.eligible = {level: [key for key, rows in corpus.index[level].items()
                                  if len({corpus.patients[row] for row in rows}) >= 2]
                          for level in LEVELS}
@@ -275,6 +334,20 @@ class EpisodeSampler:
             raise ValueError("No task has positives from at least two patients")
         self.distractor_rows = [row for row, record in enumerate(corpus.records)
                                 if record.get("realized_changes", 0) >= 2]
+
+    def patient(self, item):
+        if isinstance(item, tuple):
+            return self.nochange.patients[item[1]]
+        return self.corpus.patients[item]
+
+    def _no_change_item(self, rng, excluded=frozenset()):
+        """A random no-change pair whose patient is not in excluded; None if there is none."""
+        for _ in range(64):
+            index = int(rng.integers(len(self.nochange)))
+            if self.nochange.patients[index] not in excluded:
+                return (NO_CHANGE, index)
+        allowed = [index for index, patient in enumerate(self.nochange.patients) if patient not in excluded]
+        return (NO_CHANGE, allowed[int(rng.integers(len(allowed)))]) if allowed else None
 
     def sample(self, rng, support_size=None, _depth=0):
         corpus, config = self.corpus, self.config
@@ -287,6 +360,9 @@ class EpisodeSampler:
         queries = []
         for _ in range(config.queries):
             if rng.random() < config.empty_query_prob:
+                if config.nochange_query_share and rng.random() < config.nochange_query_share:
+                    queries.append(self._no_change_item(rng))
+                    continue
                 row = None
                 for _attempt in range(20):
                     candidate = int(rng.integers(len(corpus.records)))
@@ -302,7 +378,7 @@ class EpisodeSampler:
             else:
                 row = positives[int(rng.integers(len(positives)))]
             queries.append(row)
-        query_patients = {corpus.patients[row] for row in queries}
+        query_patients = {self.patient(item) for item in queries}
         pool = [row for row in positives if corpus.patients[row] not in query_patients]
         if support_size is None:
             zero = level == "any" and rng.random() < config.zero_support_prob
@@ -313,6 +389,12 @@ class EpisodeSampler:
                 raise ValueError("Could not sample supports from patients disjoint from the queries")
             return self.sample(rng, None, _depth + 1)
         supports = [pool[index] for index in rng.permutation(len(pool))[:support_size]]
+        if config.empty_support_prob and len(supports) > 1:  # >= 1 real support keeps the mission defined
+            empty = rng.random(len(supports)) < config.empty_support_prob
+            if empty.all():
+                empty[int(rng.integers(len(supports)))] = False
+            supports = [(self._no_change_item(rng, query_patients) or row) if flag else row
+                        for row, flag in zip(supports, empty)]
         coarse = config.label_mode != "tight" and rng.random() < config.coarse_prob
         episode = dict(task=task, supports=supports, queries=queries, coarse=coarse,
                        coarse_variant=_choice(rng, COARSE_VARIANTS) if coarse else None)
@@ -340,11 +422,18 @@ def orient(config, tensor):
     return orient_tensor(tensor, config.rotation_k, config.flip_horizontal)
 
 
-def materialize(corpus: SceneCorpus, episode, config: EpisodeConfig, rng):
+def materialize(corpus: SceneCorpus, episode, config: EpisodeConfig, rng, nochange: Optional[NoChangePairs] = None):
     """Load and orient tensors; returns the dict consumed by the few-shot trainer."""
     task = episode["task"]
+    none_mask = torch.zeros((1, SIZE, SIZE), dtype=torch.bool)
 
     def item(row, role):
+        if isinstance(row, tuple):  # no-change pair: empty target, nothing ignored
+            if nochange is None:
+                raise ValueError("The episode has no-change pairs but no NoChangePairs was given")
+            prior, current = nochange.images(row[1])
+            zero = torch.zeros((1, SIZE, SIZE))
+            return [orient(config, tensor) for tensor in (prior, current, zero, none_mask, zero, none_mask)]
         record = corpus.records[row]
         prior, current = corpus.images(row)
         maps = corpus.maps(row)
@@ -365,6 +454,9 @@ def materialize(corpus: SceneCorpus, episode, config: EpisodeConfig, rng):
             return torch.zeros((0, 1, SIZE, SIZE), dtype=dtype)
         return torch.stack([entry[position] for entry in items]).to(dtype)
 
+    def identifier(row):
+        return f"{NO_CHANGE}:{nochange.keys[row[1]]}" if isinstance(row, tuple) else corpus.records[row]["scene_id"]
+
     return dict(
         task=task.key, level=task.level, n=len(supports), coarse=bool(episode["coarse"]),
         coarse_variant=episode["coarse_variant"] or "", style=episode.get("style", "boolean"),
@@ -373,16 +465,18 @@ def materialize(corpus: SceneCorpus, episode, config: EpisodeConfig, rng):
         query_prior=stack(queries, 0), query_curr=stack(queries, 1),
         query_gt=stack(queries, 2), query_ignore=stack(queries, 3, torch.bool),
         query_all_gt=stack(queries, 4), query_all_ignore=stack(queries, 5, torch.bool),
-        support_ids=[corpus.records[row]["scene_id"] for row in episode["supports"]],
-        query_ids=[corpus.records[row]["scene_id"] for row in episode["queries"]])
+        support_ids=[identifier(row) for row in episode["supports"]],
+        query_ids=[identifier(row) for row in episode["queries"]],
+        empty_supports=sum(isinstance(row, tuple) for row in episode["supports"]),
+        nochange_queries=sum(isinstance(row, tuple) for row in episode["queries"]))
 
 
 class EpisodeDataset(torch.utils.data.Dataset):
     """Deterministic episodes: (seed, epoch, index) -> one task batch. Use batch_size=None."""
 
-    def __init__(self, corpus, config, episodes_per_epoch, seed=42):
-        self.sampler = EpisodeSampler(corpus, config)
-        self.corpus, self.config = corpus, config
+    def __init__(self, corpus, config, episodes_per_epoch, seed=42, nochange=None):
+        self.sampler = EpisodeSampler(corpus, config, nochange)
+        self.corpus, self.config, self.nochange = corpus, config, nochange
         self.episodes_per_epoch, self.seed, self.epoch = int(episodes_per_epoch), int(seed), 0
 
     def set_epoch(self, epoch):
@@ -393,4 +487,4 @@ class EpisodeDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, index):
         rng = np.random.default_rng([self.seed, self.epoch, int(index)])
-        return materialize(self.corpus, self.sampler.sample(rng), self.config, rng)
+        return materialize(self.corpus, self.sampler.sample(rng), self.config, rng, self.nochange)

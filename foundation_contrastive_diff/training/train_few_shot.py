@@ -27,7 +27,7 @@ import numpy as np
 import torch
 
 from datasets.augmentations import augment_cxr
-from datasets.episodes import EpisodeConfig, EpisodeDataset, SceneCorpus, materialize
+from datasets.episodes import EpisodeConfig, EpisodeDataset, NoChangePairs, SceneCorpus, materialize
 from evaluation import few_shot_eval, few_shot_manifests
 from losses.few_shot_losses import masked_three_class_loss, soft_grid_loss
 from models.few_shot_head import (LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, VALUE_LABEL_CHANNELS,
@@ -54,7 +54,8 @@ DEFAULTS = dict(
     precision="bf16", extract_chunk=32, num_workers=4, seed=42, device="cuda",
     val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
-    benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0)
+    benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0,
+    extra_corpus_roots=[], nochange_root=None, nochange_store=None, empty_support_prob=0.0, nochange_query_share=0.0)
 
 
 def sha256(path):
@@ -89,6 +90,8 @@ def validate(cfg):
         raise ValueError(f"label_values must be one of {LABEL_VALUES} and magnitude_scale positive")
     if not 0 <= cfg.ema_decay < 1:
         raise ValueError("ema_decay must be in [0, 1) (0 = no weight averaging)")
+    if (cfg.empty_support_prob or cfg.nochange_query_share) and not cfg.nochange_root:
+        raise ValueError("empty_support_prob / nochange_query_share need nochange_root (the pathology pair set)")
     branches = branch_list(cfg)
     if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
             or len({name for name, _, _ in branches}) != len(branches)):
@@ -219,9 +222,20 @@ def episode_config(cfg, **overrides):
                   zero_support_prob=cfg.zero_support_prob, label_mode=cfg.label_mode,
                   coarse_prob=cfg.coarse_prob, target_threshold=cfg.target_threshold,
                   rotation_k=cfg.rotation_k, flip_horizontal=cfg.flip_horizontal,
-                  label_values="mixed" if mixed else "boolean", continuous_prob=cfg.continuous_prob)
+                  label_values="mixed" if mixed else "boolean", continuous_prob=cfg.continuous_prob,
+                  empty_support_prob=cfg.empty_support_prob, nochange_query_share=cfg.nochange_query_share)
     values.update(overrides)
     return EpisodeConfig(**values)
+
+
+def make_corpus(cfg):
+    return SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families,
+                       cfg.extra_corpus_roots)
+
+
+def make_nochange(cfg):
+    """Train-split no-change pairs of the pathology set (empty supports / queries), or None."""
+    return NoChangePairs(cfg.nochange_root, cfg.nochange_store) if cfg.nochange_root else None
 
 
 def episode_tokens(batch, extractor, augment):
@@ -372,14 +386,20 @@ def validate_branches(branches, manifest, source, extractor, cfg):
     return result
 
 
-def provenance(cfg, corpus, manifest):
+def provenance(cfg, corpus, manifest, nochange=None):
     hashed = {key: value for key, value in vars(cfg).items()
               if key not in ("device", "num_workers", "val_cache_pairs", "extract_chunk")}
-    return dict(code_sha256={name: sha256(ROOT / name) for name in SOURCES},
-                corpus_manifest_sha256=sha256(Path(cfg.corpus_root) / "manifest_scenes.jsonl"),
-                corpus_scenes=len(corpus.records), corpus_tiers=list(cfg.corpus_tiers),
-                val_manifest_sha256=manifest["meta"]["sha256"] if manifest else None,
-                config_hash=json_hash(hashed))
+    identity = dict(code_sha256={name: sha256(ROOT / name) for name in SOURCES},
+                    corpus_manifest_sha256=sha256(Path(cfg.corpus_root) / "manifest_scenes.jsonl"),
+                    corpus_scenes=len(corpus.records), corpus_tiers=list(cfg.corpus_tiers),
+                    val_manifest_sha256=manifest["meta"]["sha256"] if manifest else None,
+                    config_hash=json_hash(hashed))
+    if cfg.extra_corpus_roots:
+        identity["extra_corpus_manifests_sha256"] = [sha256(Path(root) / "manifest_scenes.jsonl")
+                                                     for root in cfg.extra_corpus_roots]
+    if nochange is not None:
+        identity["nochange_pairs"] = dict(count=len(nochange), keys_sha256=json_hash(nochange.keys))
+    return identity
 
 
 def save_state(path, branches, epoch, cfg, identity):
@@ -429,17 +449,17 @@ def prepare(cfg, backbone=None):
     seed_everything(cfg.seed)
     run_root = Path(cfg.run_root)
     run_root.mkdir(parents=True, exist_ok=True)
-    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
-    dataset = EpisodeDataset(corpus, episode_config(cfg), cfg.episodes_per_epoch, cfg.seed)
+    corpus, nochange = make_corpus(cfg), make_nochange(cfg)
+    dataset = EpisodeDataset(corpus, episode_config(cfg), cfg.episodes_per_epoch, cfg.seed, nochange)
     backbone = backbone if backbone is not None else make_backbone(cfg)
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk,
                                              cache_items=cfg.val_cache_pairs)
     manifest, source = validation_setup(cfg, run_root) if cfg.val_dataset_root else (None, None)
     updates = cfg.episodes_per_epoch // cfg.accum
     branches = build_branches(cfg, updates)
-    identity = provenance(cfg, corpus, manifest)
-    return dict(run_root=run_root, corpus=corpus, dataset=dataset, extractor=extractor, manifest=manifest,
-                source=source, branches=branches, identity=identity)
+    identity = provenance(cfg, corpus, manifest, nochange)
+    return dict(run_root=run_root, corpus=corpus, nochange=nochange, dataset=dataset, extractor=extractor,
+                manifest=manifest, source=source, branches=branches, identity=identity)
 
 
 def train(cfg, context, resume=False):
@@ -496,7 +516,7 @@ def benchmark(cfg, context):
         local = copy.copy(cfg)
         local.max_support = size
         dataset = EpisodeDataset(context["corpus"], episode_config(local, zero_support_prob=0.0),
-                                 cfg.benchmark_episodes, cfg.seed)
+                                 cfg.benchmark_episodes, cfg.seed, context.get("nochange"))
         branches = build_branches(local, cfg.benchmark_episodes)
         if str(cfg.device).startswith("cuda"):
             torch.cuda.synchronize()
@@ -507,7 +527,7 @@ def benchmark(cfg, context):
             for index in range(cfg.benchmark_episodes):
                 rng = np.random.default_rng([cfg.seed, 999, index])
                 episode = dataset.sampler.sample(rng, support_size=size)
-                batch = materialize(context["corpus"], episode, dataset.config, rng)
+                batch = materialize(context["corpus"], episode, dataset.config, rng, dataset.nochange)
                 query, support = episode_tokens(batch, context["extractor"], cfg.photometric_augmentation)
                 train_step(branches, batch, query, support, local, True, True)
         except torch.cuda.OutOfMemoryError:
@@ -542,7 +562,7 @@ def time_run(cfg, context, size):
     local = copy.copy(cfg)
     local.max_support = size
     episodes = max(2, cfg.benchmark_train_episodes)
-    dataset = EpisodeDataset(context["corpus"], episode_config(local), episodes, cfg.seed + 7)
+    dataset = EpisodeDataset(context["corpus"], episode_config(local), episodes, cfg.seed + 7, context.get("nochange"))
     branches = build_branches(local, episodes)
     started = None
     for index, batch in enumerate(make_loader(dataset, local)):

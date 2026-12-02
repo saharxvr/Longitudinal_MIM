@@ -494,7 +494,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--cases_root", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--tiers", nargs="+", default=["T1", "T2", "T2near"])
+    parser.add_argument("--tiers", nargs="+", default=["T1", "T2", "T2near", "T1wide"])
     parser.add_argument("--families", nargs="*", help="Substring filters, e.g. heart nodule t1_grow")
     parser.add_argument("--mode_families", nargs="*",
                         default=["t1_density@lungs", "nodule", "heart_resize", "diaphragm_shift", "mediastinal_shift"],

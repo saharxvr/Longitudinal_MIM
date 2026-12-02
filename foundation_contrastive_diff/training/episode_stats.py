@@ -5,7 +5,8 @@
 
 Per mission level (fine / family / compartment / any, and all): share of episodes, query target area
 (fraction of the image with |GT| > target_threshold, ignore excluded; mean over all queries and over the
-non-empty ones), share of empty queries and of coarse (ellipse-style) episodes. The synthetic validation
+non-empty ones), share of empty queries and of coarse (ellipse-style) episodes, share of supports that are
+no-change pairs and of queries that are no-change pairs. The synthetic validation
 queries (selection manifest) are printed once as the reference the episodes should approach.
 """
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from datasets.episodes import LEVELS, EpisodeDataset, SceneCorpus
+from datasets.episodes import LEVELS, EpisodeDataset
 from evaluation import few_shot_eval, few_shot_manifests
 from training import train_few_shot as trainer
 
@@ -31,27 +32,31 @@ def _area(gt, ignore, threshold):
 def _summary(values, total_episodes):
     areas = np.array(values["area"], np.float64)
     nonempty = areas[areas > 0]
+    mean = lambda key: float(np.mean(values[key])) if values.get(key) else None
     return dict(episodes=len(values["coarse"]), episode_share=len(values["coarse"]) / max(total_episodes, 1),
                 queries=int(areas.size), target_area_mean=float(areas.mean()) if areas.size else None,
                 nonempty_area_mean=float(nonempty.mean()) if nonempty.size else None,
                 nonempty_area_median=float(np.median(nonempty)) if nonempty.size else None,
                 empty_query_share=float((areas == 0).mean()) if areas.size else None,
-                coarse_share=float(np.mean(values["coarse"])) if values["coarse"] else None)
+                coarse_share=mean("coarse"), empty_support_share=mean("empty_supports"),
+                nochange_query_share=mean("nochange_queries"))
 
 
 def episode_stats(cfg, episodes=300, max_support=4, seed=0):
     """Query statistics of `episodes` training episodes of cfg. Supports are capped at max_support for speed;
     query targets and coarse labels do not depend on the support size."""
-    corpus = SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families)
+    corpus = trainer.make_corpus(cfg)
     dataset = EpisodeDataset(corpus, trainer.episode_config(cfg, max_support=max_support), episodes,
-                             seed=cfg.seed + seed)
-    rows = defaultdict(lambda: dict(area=[], coarse=[]))
+                             seed=cfg.seed + seed, nochange=trainer.make_nochange(cfg))
+    rows = defaultdict(lambda: dict(area=[], coarse=[], empty_supports=[], nochange_queries=[]))
     for index in range(episodes):
         batch = dataset[index]
         areas = _area(batch["query_gt"], batch["query_ignore"], cfg.target_threshold)
         for key in (batch["level"], "all"):
             rows[key]["area"].extend(areas)
             rows[key]["coarse"].append(float(batch["coarse"]))
+            rows[key]["empty_supports"].append(batch["empty_supports"] / max(1, batch["n"]))
+            rows[key]["nochange_queries"].append(batch["nochange_queries"] / len(areas))
     return {key: _summary(rows[key], episodes) for key in (*LEVELS, "all") if key in rows}
 
 
@@ -81,12 +86,13 @@ def _cell(value, percent=False):
 def print_table(name, stats):
     print(f"\n{name}")
     print(f"{'level':12s} {'episodes':>8s} {'share':>6s} {'area mean':>10s} {'nonempty mean':>14s} "
-          f"{'nonempty med':>13s} {'empty q':>8s} {'coarse':>7s}")
+          f"{'nonempty med':>13s} {'empty q':>8s} {'coarse':>7s} {'empty sup':>10s} {'no-chg q':>9s}")
     for level, row in stats.items():
         print(f"{level:12s} {row['episodes']:8d} {_cell(row['episode_share']):>6s} "
               f"{_cell(row['target_area_mean'], True):>10s} "
               f"{_cell(row['nonempty_area_mean'], True):>14s} {_cell(row['nonempty_area_median'], True):>13s} "
-              f"{_cell(row['empty_query_share']):>8s} {_cell(row['coarse_share']):>7s}")
+              f"{_cell(row['empty_query_share']):>8s} {_cell(row['coarse_share']):>7s} "
+              f"{_cell(row.get('empty_support_share'), True):>10s} {_cell(row.get('nochange_query_share'), True):>9s}")
 
 
 def main(argv=None):

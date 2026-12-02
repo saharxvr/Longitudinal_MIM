@@ -240,6 +240,68 @@ class GeneratorTests(unittest.TestCase):
             seen.add(tasks.assign_timepoint(self.ctx, change, rng))
         self.assertEqual(seen, set(tasks.TIMEPOINT_MODES))
 
+    def test_t1wide_families_are_large_and_lead_their_scenes(self):
+        wide = [name for name, spec in tasks.FAMILIES.items() if spec["tier"] == "T1wide"]
+        self.assertEqual(sorted(wide), ["t1w_density@lungs", "t1w_haze@lungs", "t1w_texture@lungs"])
+        self.assertNotIn("t1w_density@lungs", tasks.family_names(("T1", "T2")))  # only when asked for
+
+        def label_area(family, seeds=range(4)):
+            areas = []
+            for seed in seeds:
+                change = tasks.sample_change(self.ctx, family, np.random.default_rng(seed))
+                self.assertIsNotNone(change, family)
+                self.assertEqual((change.tier, change.compartment), ("T1wide", "lungs") if family in wide
+                                 else (change.tier, change.compartment))
+                scene = render.render_scene(self.ctx, [(change, "appear")], np.random.default_rng(seed),
+                                            angles=((0, 0, 0), (0, 0, 0)))
+                areas.append(float((np.abs(scene["maps"][0]) > 0.001).mean()))
+            return float(np.median(areas))
+
+        reference = label_area("t1_density@lungs")
+        self.assertGreater(label_area("t1w_density@lungs"), 1.5 * reference)
+        self.assertGreater(label_area("t1w_haze@lungs"), 1.5 * reference)
+        haze = tasks.sample_change(self.ctx, "t1w_haze@lungs", np.random.default_rng(3))
+        lungs = self.ctx.segs["lungs"][haze.delta.box]
+        self.assertLess(haze.delta.support()[lungs].mean(), 0.95)  # a ramp over part of the lung, not all of it
+        for seed in range(5):
+            changes = tasks.compose_scene(self.ctx, np.random.default_rng(seed), tiers=("T1", "T2", "T1wide"),
+                                          lead_tier="T1wide")
+            self.assertEqual(changes[0][0].tier, "T1wide")
+        with self.assertRaises(ValueError):
+            tasks.compose_scene(self.ctx, np.random.default_rng(0), lead_tier="T1wide")  # tier not in tiers
+
+    def test_scene_plan_first_scene_and_like_corpus(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            args = corpus.parse_args(["--source_manifest", "x", "--output", folder, "--first_scene", "16",
+                                      "--scene_plan", "T1wide:2", "T2near:1", "--empty_scene_prob", "0"])
+            self.assertEqual(args.scenes_per_ct, 3)
+            self.assertEqual(corpus.scene_specs(args), [(16, ("T1", "T2", "T1wide"), "T1wide"),
+                                                        (17, ("T1", "T2", "T1wide"), "T1wide"),
+                                                        (18, ("T1", "T2", "T2near"), "T2near")])
+            self.assertEqual(corpus.scene_specs(corpus.parse_args(["--source_manifest", "x", "--output", folder,
+                                                                   "--scenes_per_ct", "2"])),
+                             [(0, ("T1", "T2"), None), (1, ("T1", "T2"), None)])
+            with self.assertRaises(SystemExit):
+                corpus.parse_args(["--source_manifest", "x", "--output", folder, "--scene_plan", "T2:2"])
+            donors = corpus.DonorBank()
+            donors.add(self.ctx)
+            record = corpus.generate_scene(self.ctx, "caseA", "patientA", 17, args, np.eye(4), None, donors,
+                                           root / "caseA" / "scene0017", ("T1", "T2", "T1wide"), "T1wide")
+            self.assertEqual((record["corpus_tiers"], record["lead_tier"]), (["T1", "T2", "T1wide"], "T1wide"))
+            self.assertEqual(record["changes"][0]["tier"], "T1wide")
+            self.assertEqual(record["seed"], corpus.scene_seed("caseA", 17))
+            main = root / "main"
+            main.mkdir()
+            (main / "generator_config.json").write_text(json.dumps(dict(args=dict(
+                source_manifest="/data/manifest_split.jsonl", ctrate_fetch_root="/data/ctrate", seg_root="/segs",
+                n_supervoxels=1500, changes_per_scene=[1, 3], devices_prob=0.8, tiers=["T1", "T2"]))))
+            like = corpus.parse_args(["--like_corpus", str(main), "--output", folder, "--scene_plan", "T1wide:2"])
+            self.assertEqual((like.source_manifest, like.ctrate_fetch_root, like.seg_root, like.devices_prob),
+                             ("/data/manifest_split.jsonl", "/data/ctrate", "/segs", 0.8))
+            self.assertEqual(like.supervoxel_cache, str(main / "_supervoxels"))
+            self.assertEqual(like.tiers, ["T1", "T2"])  # the plan's tiers come from this command line
+
     def test_inspiration_nuisance_never_enters_gt(self):
         rng = np.random.default_rng(5)
         nuisance, params = tasks.inspiration_nuisance(self.ctx, rng)

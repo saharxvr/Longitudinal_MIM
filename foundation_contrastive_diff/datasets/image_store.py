@@ -53,8 +53,19 @@ def build_scene_store(corpus_root, destination=None):
     return destination
 
 
-def build_pair_store(dataset_root, split, destination, clip_gt=1.0):
-    records = [record for record in _read_manifest(dataset_root) if record.get("split") == split]
+def is_no_change(record):
+    """A pathology-set pair without any inserted pathology (devices / positioning / inspiration only)."""
+    return record.get("effective_anomaly_type", record.get("anomaly_type", "none")) == "none"
+
+
+def build_pair_store(dataset_root, split, destination, clip_gt=1.0, no_change=False):
+    """no_change: only pairs without pathology (used as empty supports / queries; training split only)."""
+    if no_change and split != "train":
+        raise ValueError("No-change pairs for training must come from the train split")
+    records = [record for record in _read_manifest(dataset_root) if record.get("split") == split
+               and (not no_change or is_no_change(record))]
+    if not records:
+        raise ValueError(f"No {'no-change ' if no_change else ''}pairs in the {split} split of {dataset_root}")
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     images = np.lib.format.open_memmap(destination / "images.f16.npy", mode="w+", dtype=np.float16,
@@ -112,13 +123,15 @@ def main(argv=None):
     parser.add_argument("--root", required=True, help="Scene corpus root or pair dataset root")
     parser.add_argument("--destination")
     parser.add_argument("--split", default="val")
+    parser.add_argument("--no_change", action="store_true",
+                        help="Pairs store: only pairs without pathology (train split; empty supports / queries)")
     args = parser.parse_args(argv)
     if args.kind == "scenes":
         print(build_scene_store(args.root, args.destination))
     else:
         if not args.destination:
             parser.error("--destination is required for pair stores")
-        print(build_pair_store(args.root, args.split, args.destination))
+        print(build_pair_store(args.root, args.split, args.destination, no_change=args.no_change))
     return 0
 
 

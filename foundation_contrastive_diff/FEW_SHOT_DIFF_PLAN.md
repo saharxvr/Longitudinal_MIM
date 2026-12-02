@@ -17,8 +17,9 @@ peaked at epochs 11-15 and fell ~0.05 by epoch 28 while train Dice kept rising (
 continuous 0.487, boolean 0.471, mixed 0.466; memory_boolean fell to ~0.27). Continuous / mixed labels beat
 boolean for every arm, also with ellipse supports. The boolean heads vs run 2 (sign fix alone) are mixed:
 dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Pre-declared primary (section 6): dcama_mixed.
-Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes) and a val-calibrated threshold as a
-secondary metric.
+Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes), then run 7 (empty supports from
+no-change pairs, larger generic changes; section 4.7) and its T2near ablation, and a val-calibrated
+threshold as a secondary metric.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
@@ -311,6 +312,41 @@ pathologies must stay unseen. Instead, run 6 makes the training missions look li
   pre-declared candidates (runs 3-5, section 6); its ICU results are reported separately, and a claim
   that relies on it treats ICU-100 as a development set.
 
+### 4.7 Run 7: empty supports and larger generic changes (declared 2026-12-02)
+
+Run 6's recipe plus two training-data additions (`few_shot_6_9_12_run7_wide_empty.yaml`):
+
+- Empty supports. ICU single-clinician support pools contain pairs that clinician left unmarked (2-8%),
+  but no training support was ever empty. `empty_support_prob: 0.05`: each support is independently
+  replaced by a no-change pair (at least one real support is kept, so the mission stays defined).
+  `nochange_query_share: 0.5`: half of the empty queries (15% of queries) are such pairs instead of
+  corpus scenes without the task. No-change pairs are the **train-split** pairs of the pathology set
+  whose effective anomaly is `none` (real devices / positioning / inspiration differences in the
+  validation image style; target zero). The split is by patient, so these patients never appear in the
+  validation or test pairs; supports and queries stay patient-disjoint across both sources.
+  Store: stage `nochange_store` (`datasets.image_store pairs --split train --no_change`).
+- Larger generic changes (tier `T1wide`): the T1 primitives cover 3-18% of the lung scale and the
+  corpus seemed exhausted after ~12 epochs. Three generic lung families without any pathology shape
+  (no gravity dependence, no lobe or pleural geometry): `t1w_density` (1-2 regions of 18-40% of the
+  lung scale, soft 3-8 mm edges, strength varying smoothly by ±50%, 80-600 HU, either sign),
+  `t1w_texture` (the T1 textures over such regions at 30-70% strength) and `t1w_haze` (faint 60-300 HU
+  graded haze over 20-70% of one lung: a smoothstep along a random 3D direction times a broad noise
+  field, exactly zero before the band so the label stops there). On the test phantom their labels are
+  ~3-4x the area of `t1_density@lungs`. They carry the density sign like T1.
+- Generation: a separate extra corpus folder (`fcd_fewshot_supervoxel_extra`), so the main corpus,
+  its manifest and store (read by running trainings) are untouched. One pass over the 1,847 train CTs
+  with `--like_corpus <main> --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0
+  --device_calls_per_ct 1`: per CT 2 scenes led by a T1wide change and 2 led by a T2near change
+  (scene seeds differ from the main corpus's scenes 0-15; other changes of those scenes come from all
+  allowed tiers). `SceneCorpus(extra_roots=...)` reads both folders; tiers are filtered per scene, so
+  run 7 (`T1, T2, T1wide`) never sees the T2near scenes.
+- T2near ablation (`few_shot_6_9_12_run7_t2near.yaml`, tiers + T2near): lobar collapse, fissural fluid,
+  pleural thickening, pneumomediastinum, peribronchial cuffing, vascular change. These are close to the
+  validation pathologies, so the ablation cannot support the "unseen findings" claim; it measures what
+  near-pathology data adds.
+- Claim caveat: large generic density regions resemble consolidation / edema on a radiograph more than
+  the small T1 regions do, although nothing about them is modelled on a pathology. Reported as such.
+
 ## 5. Episodes
 
 - A task is one of four levels:
@@ -535,6 +571,17 @@ Not yet implemented:
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
    `benchmark.json` and `val_selection_manifest.json` into its run root, then
    `CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh train` and `review`.
+9. Run 7 (section 4.7). Generation needs the GPU for device insertion (up to ~13 GB), so it starts after
+   run 6 has finished:
+   - preview the new families on 1-2 real train CTs first (`export_preview_cases`, then
+     `preview_supervoxel_families --tiers T1wide T2near`), as before the main corpus;
+   - `GEN_OUT=<extra> bash training/run_few_shot.sh generate_launch 5 --like_corpus <main corpus>
+     --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0 --device_calls_per_ct 1`
+     (CT-RATE CTs are downloaded again and deleted after use; `GEN_OUT=<extra> ... generate_status`);
+   - `GEN_OUT=<extra> ... manifest`, `GEN_OUT=<extra> ... scene_store`, and
+     `CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml ... nochange_store`;
+   - `episode_stats`, copy `benchmark.json` and `val_selection_manifest.json` into the run root, `train`,
+     `review`; the T2near ablation the same way with its config.
 
 ## 10. Tests and limitations
 
@@ -570,6 +617,9 @@ Local CPU tests:
     run_icu at that threshold);
   - coarse_both / union-mission training and episode statistics;
   - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
+  - extra corpus folders and train-split no-change pairs as empty supports / queries (episodes unchanged
+    when their probabilities are 0, patient-disjoint across sources, zero targets, end-to-end training);
+  - T1wide families (larger labels than T1, lead-tier scenes), scene plan / first scene / like_corpus;
   - presentation-metric parity.
 
 Not verified locally:

@@ -1,0 +1,7 @@
+# Run 7 + T2near (ablation only, FEW_SHOT_DIFF_PLAN.md section 4.7 / 7): the extra corpus's T2near scenes as well
+# (lobar collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing, vascular change).
+# These are close to the validation pathologies, so this run cannot support the "unseen findings" claim; it measures
+# how much near-pathology training data adds on synthetic validation and ICU.
+base: few_shot_6_9_12_run7_wide_empty.yaml
+corpus_tiers: [T1, T2, T1wide, T2near]
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_t2near

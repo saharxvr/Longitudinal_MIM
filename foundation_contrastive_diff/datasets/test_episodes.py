@@ -22,12 +22,13 @@ def square(row, column, value, size=40):
     return signed
 
 
-def build_corpus(root, scenes=18, patients=6, seed=0):
+def build_corpus(root, scenes=18, patients=6, seed=0, first_scene=0, tiers=("T1", "T2")):
     rng = np.random.default_rng(seed)
     lines = []
     for index in range(scenes):
         patient = f"p{index % patients}"
-        folder = root / f"case{index}" / "scene0000"
+        scene = f"scene{first_scene:04d}"
+        folder = root / f"case{index}" / scene
         folder.mkdir(parents=True)
         for name in ("prior", "current"):
             nib.save(nib.Nifti1Image(rng.random((512, 512)).astype(np.float32), np.eye(4)),
@@ -44,12 +45,32 @@ def build_corpus(root, scenes=18, patients=6, seed=0):
         np.savez_compressed(folder / "changes.npz", maps=maps.astype(np.float16))
         (folder / "ellipses.json").write_text(json.dumps([fit_ellipses(item) for item in maps]))
         lines.append(json.dumps(dict(
-            scene_id=f"case{index}/scene0000", scene_dir=f"case{index}/scene0000", case=f"case{index}",
-            patient_key=patient, split="train", corpus_tiers=["T1", "T2"], changes=changes,
+            scene_id=f"case{index}/{scene}", scene_dir=f"case{index}/{scene}", case=f"case{index}",
+            patient_key=patient, split="train", corpus_tiers=list(tiers), changes=changes,
             num_changes=count, realized_changes=count,
             files=dict(prior="prior.nii.gz", current="current.nii.gz", changes="changes.npz",
                        ellipses="ellipses.json"))))
     (root / "manifest_scenes.jsonl").write_text("\n".join(lines) + "\n")
+
+
+def build_pair_set(root, entries=(("p0", "train", "none"), ("p1", "train", "none"), ("x7", "train", "none"),
+                                  ("x8", "train", "none"), ("p3", "train", "consolidation"),
+                                  ("v1", "val", "none")), seed=2):
+    """A tiny pathology pair set (manifest_split.jsonl + NIfTIs): (patient, split, anomaly) per pair."""
+    rng = np.random.default_rng(seed)
+    lines = []
+    for index, (patient, split, anomaly) in enumerate(entries):
+        pair_id = f"{patient}_{index}/pair0"
+        folder = root / pair_id
+        folder.mkdir(parents=True)
+        base = rng.random((512, 512)).astype(np.float32)
+        gt = square(200, 200, 0.2, 60) if anomaly != "none" else np.zeros((512, 512), np.float32)
+        for name, array in (("prior", base), ("current", base + gt), ("diff_map", gt)):
+            nib.save(nib.Nifti1Image(array, np.eye(4)), str(folder / f"{name}.nii.gz"))
+        lines.append(dict(pair_id=pair_id, case=patient, patient_key=patient, split=split, change_group_id=pair_id,
+                          effective_anomaly_type=anomaly, anomaly_type=anomaly,
+                          direction="none" if anomaly == "none" else "appearance", realized_change=anomaly != "none"))
+    (root / "manifest_split.jsonl").write_text("\n".join(json.dumps(line) for line in lines) + "\n")
 
 
 class EpisodeTests(unittest.TestCase):
@@ -199,6 +220,83 @@ class EpisodeTests(unittest.TestCase):
             for a, b in zip(stored.images(row), self.corpus.images(row)):
                 torch.testing.assert_close(a, b, atol=1e-3, rtol=0)
             torch.testing.assert_close(stored.maps(row), self.corpus.maps(row))
+
+    def test_extra_corpus_folders_are_read_with_the_main_one(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # memory-mapped stores (Windows)
+            extra = Path(folder) / "extra"
+            extra.mkdir()
+            build_corpus(extra, scenes=6, patients=3, seed=5, first_scene=16, tiers=("T1", "T2", "T1wide"))
+            main_only = episodes.SceneCorpus(self.root, extra_roots=[extra])
+            self.assertEqual(len(main_only.records), len(self.corpus.records))  # T1wide scenes not allowed
+            both = episodes.SceneCorpus(self.root, ("T1", "T2", "T1wide"), extra_roots=[extra])
+            self.assertEqual(len(both.records), len(self.corpus.records) + 6)
+            row = len(self.corpus.records)
+            self.assertEqual(both.records[row]["scene_id"], "case0/scene0016")
+            reference = episodes.SceneCorpus(extra, ("T1", "T2", "T1wide"))
+            for a, b in zip(both.images(row), reference.images(0)):
+                torch.testing.assert_close(a, b)
+            torch.testing.assert_close(both.maps(row), reference.maps(0))
+            self.assertEqual(both.ellipses(row), reference.ellipses(0))
+            build_scene_store(extra)  # per-folder store at <extra>/_store
+            stored = episodes.SceneCorpus(self.root, ("T1", "T2", "T1wide"), extra_roots=[extra])
+            self.assertIsNotNone(stored._stores[1])
+            torch.testing.assert_close(stored.images(row)[0], reference.images(0)[0], atol=1e-3, rtol=0)
+            clash = Path(folder) / "clash"
+            clash.mkdir()
+            build_corpus(clash, scenes=2, patients=2)  # scene ids case0/scene0000 like the main corpus
+            with self.assertRaises(ValueError):
+                episodes.SceneCorpus(self.root, extra_roots=[clash])
+
+    def test_no_change_pairs_as_empty_supports_and_queries(self):
+        from datasets.image_store import build_pair_store
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # memory-mapped stores (Windows)
+            root = Path(folder)
+            build_pair_set(root)
+            nochange = episodes.NoChangePairs(root)
+            self.assertEqual(sorted(nochange.patients), ["p0", "p1", "x7", "x8"])  # train split, no pathology only
+            store = build_pair_store(str(root), "train", root / "store", no_change=True)
+            stored = episodes.NoChangePairs(root, store)
+            torch.testing.assert_close(stored.images(2)[1], nochange.images(2)[1], atol=2e-3, rtol=0)
+            with self.assertRaises(ValueError):
+                build_pair_store(str(root), "val", root / "val_store", no_change=True)
+
+            base = episodes.EpisodeConfig(max_support=4, queries=3, empty_query_prob=0.3)
+            plain, pooled = episodes.EpisodeSampler(self.corpus, base), episodes.EpisodeSampler(self.corpus, base, nochange)
+            for seed in range(20):  # probabilities 0: exactly the episodes of earlier runs
+                a, b = plain.sample(np.random.default_rng(seed)), pooled.sample(np.random.default_rng(seed))
+                self.assertEqual((a["task"], a["supports"], a["queries"]), (b["task"], b["supports"], b["queries"]))
+
+            config = episodes.EpisodeConfig(max_support=6, queries=2, empty_support_prob=1.0, empty_query_prob=1.0,
+                                            nochange_query_share=1.0)
+            with self.assertRaises(ValueError):
+                episodes.EpisodeSampler(self.corpus, config)  # needs the pool
+            sampler = episodes.EpisodeSampler(self.corpus, config, nochange)
+            rng = np.random.default_rng(0)
+            replaced = 0
+            for _ in range(30):
+                episode = sampler.sample(rng)
+                self.assertTrue(all(isinstance(item, tuple) for item in episode["queries"]))
+                real = [item for item in episode["supports"] if not isinstance(item, tuple)]
+                if episode["supports"]:
+                    self.assertEqual(len(real), 1)  # every support but one is empty
+                replaced += len(episode["supports"]) - len(real)
+                query_patients = {sampler.patient(item) for item in episode["queries"]}
+                self.assertFalse(query_patients & {sampler.patient(item) for item in episode["supports"]})
+            self.assertGreater(replaced, 0)
+            episode = next(e for e in (sampler.sample(rng) for _ in range(50)) if len(e["supports"]) > 1)
+            batch = episodes.materialize(self.corpus, episode, config, rng, stored)
+            empty = [index for index, item in enumerate(episode["supports"]) if isinstance(item, tuple)]
+            self.assertEqual(batch["empty_supports"], len(empty))
+            self.assertEqual(batch["nochange_queries"], 2)
+            self.assertFalse(bool(batch["support_gt"][empty].any()))
+            self.assertTrue(bool(batch["support_gt"][[i for i in range(batch["n"]) if i not in empty]].any()))
+            self.assertFalse(bool(batch["query_gt"].any()) or bool(batch["query_all_gt"].any()))
+            self.assertTrue(all(key.startswith("nochange:") for key in batch["query_ids"]))
+            prior = episodes.orient(config, stored.images(episode["queries"][0][1])[0])
+            torch.testing.assert_close(batch["query_prior"][0], prior)
+            with self.assertRaises(ValueError):
+                episodes.materialize(self.corpus, episode, config, rng)  # no pool given
 
 
 if __name__ == "__main__":

@@ -1190,6 +1190,97 @@ def inspiration_nuisance(ctx, rng):
     return bounded_delta(ctx.ct, box, target), dict(height_mm=height, deeper=deeper)
 
 
+# ---------------------------------------------------------------------------- T1wide: large / diffuse generic changes
+# Generic primitives like T1 (no pathology model: no gravity dependence, no lobe or pleural shape), but at the
+# scale of the ICU findings: regions of 18-40% of the lung scale (T1: 3-18%) with soft edges and uneven strength,
+# and faint graded haze over part of one lung. Only scenes generated with the T1wide tier contain them.
+T1W_SIZE = (0.18, 0.40)
+T1W_FOCI, T1W_FOCI_P = (1, 2), (0.7, 0.3)
+T1W_MECHANISMS = ("density", "texture")
+
+
+def op_wide_density(ctx, box, mask, rng, sign):
+    """Soft-edged density change whose strength varies smoothly across the region."""
+    soft = feather(mask, rng.uniform(3.0, 8.0), ctx.spacing)
+    amplitude = log_uniform(rng, 80.0, 600.0)
+    variation = np.clip(1 + 0.5 * smooth_noise(mask.shape, rng.uniform(8.0, 20.0), rng, ctx.spacing), 0.2, None)
+    target = ctx.ct[box] + sign * amplitude * soft * variation
+    return bounded_delta(ctx.ct, box, target), dict(sign=sign, amplitude=amplitude)
+
+
+def t1w_change(ctx, rng, mechanism):
+    """One or two large lung regions with the same mechanism and sign."""
+    foci = int(rng.choice(T1W_FOCI, p=T1W_FOCI_P))
+    sign = 1 if rng.random() < 0.5 else -1
+    margin = np.ceil(ctx.vox(3.0)).astype(int)
+    parts, params = [], {}
+    for _ in range(3 * foci):
+        if len(parts) == foci:
+            break
+        region = sample_region(ctx, "lungs", rng, T1W_SIZE)
+        if region is None:
+            continue
+        box, mask = region
+        if any(_boxes_overlap(box, part.box, margin) for part in parts):
+            continue
+        if mechanism == "density":
+            delta, params_i = op_wide_density(ctx, box, mask, rng, sign)
+        else:
+            delta, params_i = op_texture(ctx, box, mask, rng)
+            scale = rng.uniform(0.3, 0.7)  # a large textured area at full T1 strength is a solid block
+            delta, params_i = VolumeDelta(delta.box, delta.values * scale), dict(params_i, scale=scale)
+        if effect_of(delta.values) is None:
+            continue
+        parts.append(delta)
+        params = params or params_i
+    if not parts:
+        return None
+    return _finish(ctx, merge_deltas(parts), f"t1w_{mechanism}", "T1wide", "lungs", dict(params, foci=len(parts)))
+
+
+def _lung_side(ctx, rng):
+    sides = dict(right=[name for name in LOBES if name.endswith("right_lobe") and name in ctx.segs],
+                 left=[name for name in LOBES if name.endswith("left_lobe") and name in ctx.segs])
+    side = "right" if rng.random() < 0.5 else "left"
+    if sides[side]:
+        return side, np.logical_or.reduce([ctx.segs[name] for name in sides[side]])
+    lungs = ctx.segs["lungs"]
+    column = int(np.argwhere(lungs)[:, 1].mean())  # no lobes: split the lungs at their centre column
+    half = np.zeros_like(lungs)
+    half[:, :column] = True
+    return side, lungs & (half if side == "right" else ~half)
+
+
+def t1w_haze(ctx, rng):
+    """Faint graded density over part of one lung: a smooth ramp along a random 3D direction (not gravity)
+    times a broad noise field, with no edge inside the lung."""
+    side, lung = _lung_side(ctx, rng)
+    if lung.sum() * ctx.voxel_mm3 < 1000:
+        return None
+    box = mask_box(lung, 2)
+    region = lung[box]
+    z, x, y = (np.arange(item.stop - item.start, dtype=np.float32) * np.float32(spacing)
+               for item, spacing in zip(box, ctx.spacing))
+    direction = rng.normal(size=3)
+    direction /= np.linalg.norm(direction)
+    position = (direction[0] * z[:, None, None] + direction[1] * x[None, :, None] + direction[2] * y[None, None, :])
+    inside = position[region]
+    low, high = float(inside.min()), float(inside.max())
+    if high - low < 1.0:
+        return None
+    position = (position - low) / (high - low)
+    cut, width = rng.uniform(0.3, 0.8), rng.uniform(0.05, 0.15)
+    step = np.clip((position - (cut - width)) / (2 * width), 0.0, 1.0)
+    ramp = step * step * (3 - 2 * step)  # smoothstep: exactly 0 before the band, 1 after; the label stops at 0
+    ramp *= np.clip(1 + 0.4 * smooth_noise(region.shape, rng.uniform(10.0, 25.0), rng, ctx.spacing), 0.1, None)
+    sign = 1 if rng.random() < 0.5 else -1
+    amplitude = log_uniform(rng, 60.0, 300.0)
+    target = ctx.ct[box] + sign * amplitude * ramp * feather(region, 3.0, ctx.spacing)
+    return _finish(ctx, bounded_delta(ctx.ct, box, target), "t1w_haze", "T1wide", "lungs",
+                   dict(side=side, sign=sign, amplitude=amplitude, cut=cut, width=width,
+                        direction=direction.tolist()))
+
+
 # ---------------------------------------------------------------------------- catalog
 def _t1(compartment, mechanism):
     return lambda ctx, rng, donor=None: t1_change(ctx, rng, compartment, mechanism, donor)
@@ -1233,6 +1324,13 @@ for _name, _fn, _tier, _compartment, _requires, _analogue in (
         ("vessel_change", vessel_change, "T2near", "lungs", ("lung_vessels",), "vascular change")):
     FAMILIES[_name] = dict(tier=_tier, compartment=_compartment, fn=_fn, requires=_requires,
                            analogue=_analogue)
+
+for _mechanism in T1W_MECHANISMS:
+    FAMILIES[f"t1w_{_mechanism}@lungs"] = dict(
+        tier="T1wide", compartment="lungs", fn=(lambda mechanism: lambda ctx, rng: t1w_change(ctx, rng, mechanism))(
+            _mechanism), requires=(), analogue="none (generic large region)")
+FAMILIES["t1w_haze@lungs"] = dict(tier="T1wide", compartment="lungs", fn=t1w_haze, requires=(),
+                                  analogue="none (generic diffuse haze)")
 
 # How the smaller timepoint of a progressing / regressing change is built:
 #   param     replay the same random draws with the size / shift / scale multiplied by fraction
@@ -1386,14 +1484,19 @@ def assign_timepoint(ctx, change, rng, modes=None):
 
 
 def compose_scene(ctx, rng, tiers=("T1", "T2"), n_changes=(1, 3), margin_mm=3.0,
-                  donor_fn: Optional[Callable] = None, family_weights=None, attempts=40, modes=None):
+                  donor_fn: Optional[Callable] = None, family_weights=None, attempts=40, modes=None,
+                  lead_tier=None):
     """Sample voxel-disjoint changes (>= margin_mm apart) of distinct families; each gets a timepoint
-    mode (TIMEPOINT_MODES). Returns [(ChangeSpec, mode), ...]."""
+    mode (TIMEPOINT_MODES). With lead_tier the first change comes from that tier (scenes generated for a
+    new tier always contain it), the others from every tier. Returns [(ChangeSpec, mode), ...]."""
     names = [name for name in family_names(tiers)
              if all(ctx.available(item) for item in FAMILIES[name]["requires"])]
     if not names:
         return []
     weights = np.array([1.0 if family_weights is None else family_weights.get(name, 1.0) for name in names])
+    lead = np.array([FAMILIES[name]["tier"] == lead_tier for name in names]) if lead_tier else None
+    if lead is not None and not lead.any():
+        raise ValueError(f"lead_tier {lead_tier} has no available family in tiers {tiers}")
     target = int(rng.integers(n_changes[0], n_changes[1] + 1))
     occupied = np.zeros(ctx.shape, bool)
     changes: List[Tuple[ChangeSpec, str]] = []
@@ -1402,6 +1505,8 @@ def compose_scene(ctx, rng, tiers=("T1", "T2"), n_changes=(1, 3), margin_mm=3.0,
         if len(changes) >= target:
             break
         probabilities = weights * np.array([name not in used for name in names])
+        if lead is not None and not changes:
+            probabilities = probabilities * lead
         if probabilities.sum() <= 0:
             break
         family = names[int(rng.choice(len(names), p=probabilities / probabilities.sum()))]

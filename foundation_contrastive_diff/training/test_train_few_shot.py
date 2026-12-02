@@ -448,6 +448,37 @@ class FewShotTrainingTests(unittest.TestCase):
         torch.testing.assert_close(icu_support_study.soft_grid_labels(mask * 0.2, grid=8)[0, 0],
                                    torch.tensor([0.8, 0.2, 0.0]))
 
+    def test_extra_corpus_and_no_change_pairs_train_end_to_end(self):
+        import copy as copy_module
+
+        from datasets.test_episodes import build_corpus, build_pair_set
+        from training import episode_stats
+
+        extra, pairs = self.root / "extra", self.root / "pairs"
+        extra.mkdir()
+        pairs.mkdir()
+        build_corpus(extra, scenes=6, patients=3, seed=5, first_scene=16, tiers=("T1", "T2", "T1wide"))
+        build_pair_set(pairs)
+        cfg = copy_module.copy(self.cfg)
+        cfg.arms, cfg.epochs, cfg.max_support = ["fsdiff", "none"], 1, 4
+        cfg.corpus_tiers, cfg.extra_corpus_roots = ["T1", "T2", "T1wide"], [str(extra)]
+        cfg.nochange_root, cfg.empty_support_prob, cfg.nochange_query_share = str(pairs), 0.5, 1.0
+        cfg.empty_query_prob = 0.5
+        trainer.validate(cfg)
+        context = self._context(cfg, run="extra_run")
+        self.assertEqual(len(context["corpus"].records), 12 + 6)
+        self.assertEqual(context["identity"]["nochange_pairs"]["count"], 4)
+        self.assertEqual(len(context["identity"]["extra_corpus_manifests_sha256"]), 1)
+        trainer.train(cfg, context)
+        self.assertTrue((Path(cfg.run_root) / "best_fsdiff.pt").is_file())
+        stats = episode_stats.episode_stats(cfg, episodes=16)["all"]
+        self.assertGreater(stats["empty_support_share"], 0)
+        self.assertGreater(stats["nochange_query_share"], 0)
+        missing = copy_module.copy(cfg)
+        missing.nochange_root = None
+        with self.assertRaises(ValueError):
+            trainer.validate(missing)
+
     def test_ema_weights_are_validated_saved_and_resumed_exactly(self):
         import copy as copy_module
 
@@ -606,6 +637,16 @@ class FewShotLossTests(unittest.TestCase):
         for key in ("semantic_families", "w_dice", "max_support", "continuous_prob", "w_magnitude"):
             self.assertEqual(getattr(run6, key), getattr(combined, key))
         self.assertEqual(combined.ema_decay, 0.0)
+        run7 = trainer.load_config(root / "few_shot_6_9_12_run7_wide_empty.yaml")
+        self.assertEqual((run7.corpus_tiers, run7.empty_support_prob, run7.nochange_query_share),
+                         (["T1", "T2", "T1wide"], 0.05, 0.5))
+        self.assertEqual(run7.nochange_root, run7.val_dataset_root)  # train split of the same pair set
+        self.assertEqual(trainer.branch_list(run7), trainer.branch_list(run6))
+        for key in ("epochs", "ema_decay", "label_mode", "coarse_prob", "level_weights"):
+            self.assertEqual(getattr(run7, key), getattr(run6, key))
+        ablation = trainer.load_config(root / "few_shot_6_9_12_run7_t2near.yaml")
+        self.assertEqual(ablation.corpus_tiers, ["T1", "T2", "T1wide", "T2near"])
+        self.assertEqual(len({run6.run_root, run7.run_root, ablation.run_root}), 3)
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",

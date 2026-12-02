@@ -2,8 +2,8 @@
 # Few-shot pipeline stages (see FEW_SHOT_DIFF_PLAN.md and configs/README.md "Few-shot ...").
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
-#   | generate_check | manifest | stores | benchmark | train | diagnose | episode_stats | eval_synthetic | eval_icu
-#   | review | support_study
+#   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
+#   | eval_synthetic | eval_icu | review | support_study
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -19,7 +19,8 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 export HF_XET_CHUNK_CACHE_SIZE_BYTES="${HF_XET_CHUNK_CACHE_SIZE_BYTES:-0}"
 CONFIG="${CONFIG:-configs/few_shot_6_9_12.yaml}"
 value() { python -m training.config_yaml "$CONFIG" "$1"; }
-CORPUS="$(value corpus_root)"
+# GEN_OUT=<folder>: the generate* / manifest / scene_store stages work on another corpus folder (the extra corpus).
+CORPUS="${GEN_OUT:-$(value corpus_root)}"
 RUN="$(value run_root)"
 DATA="$(value val_dataset_root)"
 VAL_STORE="$(value val_store)"
@@ -95,8 +96,17 @@ case "$stage" in
   manifest)
     python -u -m data_generation.generate_supervoxel_corpus --output "$CORPUS" --build_manifest ;;
   stores)
+    [[ -z "${GEN_OUT:-}" ]] || { echo "stores also rebuilds the validation store; use scene_store with GEN_OUT"; exit 1; }
     python -u -m datasets.image_store scenes --root "$CORPUS" --destination "$CORPUS/_store"
     python -u -m datasets.image_store pairs --root "$DATA" --split val --destination "$VAL_STORE" ;;
+  scene_store)
+    # Only the scene store of $CORPUS (e.g. GEN_OUT=<extra corpus>); never touches a store a training reads.
+    [[ -d "$CORPUS/_store" ]] && { echo "$CORPUS/_store exists; remove it first if no training reads it"; exit 1; }
+    python -u -m datasets.image_store scenes --root "$CORPUS" --destination "$CORPUS/_store" ;;
+  nochange_store)
+    # Train-split pathology pairs without pathology (empty supports / queries); destination = config nochange_store.
+    python -u -m datasets.image_store pairs --root "$DATA" --split train --no_change \
+      --destination "$(value nochange_store)" ;;
   benchmark)
     python -u -m training.train_few_shot --config "$CONFIG" --benchmark "$@" | tee "$RUN/benchmark.log" ;;
   diagnose)

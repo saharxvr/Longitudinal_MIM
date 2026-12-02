@@ -36,6 +36,14 @@ CONFIG=configs/few_shot_6_9_12_run2_density.yaml nohup bash training/run_few_sho
 #    then train it like step 3 with CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml
 CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh episode_stats \
   configs/few_shot_6_9_12_run6_coarse_union.yaml
+# 7) Run 7 (plan 4.7): extra corpus (T1wide + T2near scenes, after run 6 frees the GPU), its store, the
+#    no-change pair store; then train with CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml
+EXTRA=/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_extra
+GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_launch 5 --like_corpus /cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel \
+  --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0 --device_calls_per_ct 1
+GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_status
+GEN_OUT=$EXTRA bash training/run_few_shot.sh manifest && GEN_OUT=$EXTRA bash training/run_few_shot.sh scene_store
+CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh nochange_store
 ```
 
 T2-near ablation corpus: rerun `generate` with `--output <other dir> --tiers T1 T2 T2near`
