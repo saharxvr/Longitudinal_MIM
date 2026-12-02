@@ -14,8 +14,9 @@ chest wall, pleural rim, fissures, hila). No TotalSegmentator.
 
 Tiers (see FEW_SHOT_DIFF_PLAN.md section 4.1):
     T1      generic supervoxel/noise regions x generic mechanisms, per compartment
+    T1wide  larger generic lung regions / haze (extra corpus, run 7)
     T2      anatomy-specific families that are not validation pathologies
-    T2near  families that resemble validation pathologies (ablation only)
+    T2near  families that resemble validation pathologies (extra corpus; trained on from run 7)
 Validation pathologies (consolidation, effusion, pneumothorax, fluid overload) are never
 generated here. Nuisance (inspiration depth) never enters any GT map.
 """

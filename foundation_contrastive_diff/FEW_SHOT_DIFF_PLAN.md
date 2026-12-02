@@ -18,8 +18,8 @@ continuous 0.487, boolean 0.471, mixed 0.466; memory_boolean fell to ~0.27). Con
 boolean for every arm, also with ellipse supports. The boolean heads vs run 2 (sign fix alone) are mixed:
 dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Pre-declared primary (section 6): dcama_mixed.
 Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes), then run 7 (empty supports from
-no-change pairs, larger generic changes; section 4.7) and its T2near ablation, and a val-calibrated
-threshold as a secondary metric.
+no-change pairs, larger generic changes and the near-pathology T2near families; section 4.7), optionally
+run 7 without T2near, and a val-calibrated threshold as a secondary metric.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
@@ -37,7 +37,8 @@ the query. `n` ranges over 0-64 at test time. The training support size is the l
 - Episodes are selective: support and query share one task. Queries also contain changes of
   other types that must not be marked (VECD-style).
 - Validation: existing synthetic pathology pairs (consolidation / effusion / pneumothorax /
-  fluid overload x direction). These are never generated for training, so they test unseen tasks.
+  fluid overload x direction). These are never generated for training, so they test unseen tasks
+  (from run 7 the training also has near-pathology families that resemble them; section 4.7).
 - Test: ICU-100, with support sets drawn from the other pairs (patient-group-disjoint).
   - Primary support GT = clinician consensus (>=3/5); secondary = >=2/5 and each reader alone.
   - n in {1,2,4,8,16,32,64}, 10 draws per n, with draw SD and a pair-bootstrap 95% CI.
@@ -182,7 +183,7 @@ signed map = p(positive) - p(negative); CLS difference feeds the decoder as in a
 |---|---|---|
 | T1 (35) | `t1_{density,replace,grow,shrink,displace,texture,cutpaste}@{lungs,mediastinum,heart,chest_wall,sub_diaphragm}` | main training |
 | T2 (21) | heart_resize, pericardial_shell, mediastinal_widening/mass/shift, tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift, free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule, cavity, bulla, calcified_dot, lobar_hyperlucency | main training |
-| T2near (6) | lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening, vessel_change | **ablation corpus only** (separate `--output`, `--tiers T1 T2 T2near`) |
+| T2near (6) | lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening, vessel_change | extra corpus (`--scene_plan`); trained on from run 7 (section 4.7), semantic sign |
 | Validation | consolidation, pleural_effusion, pneumothorax, fluid_overload | never generated here |
 | Nuisance | inspiration depth, devices, angle | never a task, never in GT |
 
@@ -312,9 +313,9 @@ pathologies must stay unseen. Instead, run 6 makes the training missions look li
   pre-declared candidates (runs 3-5, section 6); its ICU results are reported separately, and a claim
   that relies on it treats ICU-100 as a development set.
 
-### 4.7 Run 7: empty supports and larger generic changes (declared 2026-12-02)
+### 4.7 Run 7: empty supports, larger generic changes, near-pathology families (declared 2026-12-02)
 
-Run 6's recipe plus two training-data additions (`few_shot_6_9_12_run7_wide_empty.yaml`):
+Run 6's recipe plus three training-data additions (`few_shot_6_9_12_run7_wide_empty.yaml`):
 
 - Empty supports. ICU single-clinician support pools contain pairs that clinician left unmarked (2-8%),
   but no training support was ever empty. `empty_support_prob: 0.05`: each support is independently
@@ -331,22 +332,29 @@ Run 6's recipe plus two training-data additions (`few_shot_6_9_12_run7_wide_empt
   lung scale, soft 3-8 mm edges, strength varying smoothly by ±50%, 80-600 HU, either sign),
   `t1w_texture` (the T1 textures over such regions at 30-70% strength) and `t1w_haze` (faint 60-300 HU
   graded haze over 20-70% of one lung: a smoothstep along a random 3D direction times a broad noise
-  field, exactly zero before the band so the label stops there). On the test phantom their labels are
-  ~3-4x the area of `t1_density@lungs`. On two real CT-RATE train CTs (preview, 2 samples each) the
-  label (|GT| > 0.001) covers 5-29% of the DRR for `t1w_density`, 7-22% for `t1w_haze` and 2-9% for
-  `t1w_texture`; all T2near families were realized (bronchial wall thickening 3 of 4). They carry the
-  density sign like T1.
+  field, exactly zero before the band so the label stops there). They carry the density sign like T1.
+  On the test phantom their labels are ~3-4x the area of `t1_density@lungs`. On two real CT-RATE train
+  CTs (preview, 2 samples each) the label (|GT| > 0.001) covers 5-29% of the DRR for `t1w_density`,
+  7-22% for `t1w_haze` and 2-9% for `t1w_texture`.
+- Near-pathology families (tier `T2near`, added to run 7 on 2026-12-02; first planned as an ablation
+  only): lobar collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing
+  (`bronchial_wall_thickening`) and vascular change. Like T2 they are labeled by pathology meaning
+  (`semantic_families`): a new pneumomediastinum darkens the image but is an appearance, as a new
+  pneumothorax is in validation. All were realized in the real-CT preview (bronchial wall thickening
+  3 of 4 samples). They are not the validation pathologies, but they resemble them (collapse ~
+  consolidation, fissural fluid / pleural thickening ~ effusion, pneumomediastinum ~ pneumothorax,
+  cuffing / vascular change ~ fluid overload). So for run 7 the synthetic validation is no longer a
+  fully unseen-task test, and its best-epoch selection is more optimistic than for runs 3-6. ICU-100
+  is unaffected: no ICU or validation pair is trained on.
 - Generation: a separate extra corpus folder (`fcd_fewshot_supervoxel_extra`), so the main corpus,
   its manifest and store (read by running trainings) are untouched. One pass over the 1,847 train CTs
   with `--like_corpus <main> --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0
   --device_calls_per_ct 1`: per CT 2 scenes led by a T1wide change and 2 led by a T2near change
   (scene seeds differ from the main corpus's scenes 0-15; other changes of those scenes come from all
-  allowed tiers). `SceneCorpus(extra_roots=...)` reads both folders; tiers are filtered per scene, so
-  run 7 (`T1, T2, T1wide`) never sees the T2near scenes.
-- T2near ablation (`few_shot_6_9_12_run7_t2near.yaml`, tiers + T2near): lobar collapse, fissural fluid,
-  pleural thickening, pneumomediastinum, peribronchial cuffing, vascular change. These are close to the
-  validation pathologies, so the ablation cannot support the "unseen findings" claim; it measures what
-  near-pathology data adds.
+  allowed tiers). `SceneCorpus(extra_roots=...)` reads both folders; tiers are filtered per scene.
+- Ablation without T2near (`few_shot_6_9_12_run7_no_t2near.yaml`, tiers `T1, T2, T1wide`, optional):
+  measures what the near-pathology families add, and is the run 7 variant that still supports the
+  "unseen findings" claim.
 - Claim caveat: large generic density regions resemble consolidation / edema on a radiograph more than
   the small T1 regions do, although nothing about them is modelled on a pathology. Reported as such.
 
@@ -476,7 +484,7 @@ from arm A).
 | Label style | `label_mode: tight / coarse_support / coarse_both` |
 | n_max | `max_support` (benchmark-limited) |
 | Block 9 only | `feature_layers: [9]` |
-| T2-near | ablation corpus and `corpus_tiers: [T1, T2, T2near]` |
+| T2-near | run 7 includes it; `few_shot_6_9_12_run7_no_t2near.yaml` (`corpus_tiers: [T1, T2, T1wide]`) is the run without |
 | T1 only | `corpus_tiers: [T1]` on a T1-only corpus |
 
 Not yet implemented:
@@ -584,7 +592,7 @@ Not yet implemented:
    - `GEN_OUT=<extra> ... manifest`, `GEN_OUT=<extra> ... scene_store`, and
      `CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml ... nochange_store`;
    - `episode_stats`, copy `benchmark.json` and `val_selection_manifest.json` into the run root, `train`,
-     `review`; the T2near ablation the same way with its config.
+     `review`; optionally the run without T2near the same way with its config.
 
 ## 10. Tests and limitations
 

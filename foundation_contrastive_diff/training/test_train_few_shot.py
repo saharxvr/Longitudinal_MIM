@@ -639,13 +639,19 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual(combined.ema_decay, 0.0)
         run7 = trainer.load_config(root / "few_shot_6_9_12_run7_wide_empty.yaml")
         self.assertEqual((run7.corpus_tiers, run7.empty_support_prob, run7.nochange_query_share),
-                         (["T1", "T2", "T1wide"], 0.05, 0.5))
+                         (["T1", "T2", "T1wide", "T2near"], 0.05, 0.5))
         self.assertEqual(run7.nochange_root, run7.val_dataset_root)  # train split of the same pair set
         self.assertEqual(trainer.branch_list(run7), trainer.branch_list(run6))
         for key in ("epochs", "ema_decay", "label_mode", "coarse_prob", "level_weights"):
             self.assertEqual(getattr(run7, key), getattr(run6, key))
-        ablation = trainer.load_config(root / "few_shot_6_9_12_run7_t2near.yaml")
-        self.assertEqual(ablation.corpus_tiers, ["T1", "T2", "T1wide", "T2near"])
+        from data_generation import supervoxel_tasks
+        # Every anatomy-specific family, T2near included, carries the pathology-meaning sign.
+        self.assertEqual(sorted(run6.semantic_families), supervoxel_tasks.family_names(("T2",)))
+        self.assertEqual(sorted(run7.semantic_families), supervoxel_tasks.family_names(("T2", "T2near")))
+        ablation = trainer.load_config(root / "few_shot_6_9_12_run7_no_t2near.yaml")
+        self.assertEqual(ablation.corpus_tiers, ["T1", "T2", "T1wide"])
+        for key in ("empty_support_prob", "nochange_query_share", "extra_corpus_roots", "epochs"):
+            self.assertEqual(getattr(ablation, key), getattr(run7, key))
         self.assertEqual(len({run6.run_root, run7.run_root, ablation.run_root}), 3)
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")

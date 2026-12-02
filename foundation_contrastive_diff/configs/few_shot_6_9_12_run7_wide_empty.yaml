@@ -5,12 +5,22 @@
 #     Train split only: patients disjoint from the validation and test pairs. Store: stage nochange_store.
 #   larger generic changes: the extra corpus adds 2 scenes per train CT led by a T1wide change (regions of 18-40%
 #     of the lung scale with soft edges, or faint graded haze over part of one lung; no pathology shape).
-#     Its T2near scenes are only read by the ablation config (few_shot_6_9_12_run7_t2near.yaml).
+#   near-pathology families (T2near, decided 2026-12-02): the extra corpus's other 2 scenes per CT, led by lobar
+#     collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing or vascular change.
+#     They resemble the validation pathologies, so validation is no longer a fully unseen-task test for this run
+#     (the ablation few_shot_6_9_12_run7_no_t2near.yaml is). Labeled by pathology meaning like T2 (a new
+#     pneumomediastinum darkens the image but is an appearance).
 # Before training: the extra corpus (GEN_OUT=<extra> ... generate_launch, manifest, scene_store) and the no-change
 # store (nochange_store); then CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh
 # episode_stats, and train like run 6 (copy benchmark.json and val_selection_manifest.json into run_root first).
 base: few_shot_6_9_12_run6_coarse_union.yaml
-corpus_tiers: [T1, T2, T1wide]
+corpus_tiers: [T1, T2, T1wide, T2near]
+semantic_families: [heart_resize, pericardial_shell, mediastinal_widening, mediastinal_mass, mediastinal_shift,
+                    tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift,
+                    free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule,
+                    cavity, bulla, calcified_dot, lobar_hyperlucency,
+                    lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening,
+                    vessel_change]
 extra_corpus_roots: [/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_extra]
 nochange_root: /cs/labs/josko/sahar_aharon/fcd_train
 nochange_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_nochange_store

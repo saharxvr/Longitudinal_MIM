@@ -46,9 +46,8 @@ GEN_OUT=$EXTRA bash training/run_few_shot.sh manifest && GEN_OUT=$EXTRA bash tra
 CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh nochange_store
 ```
 
-T2-near ablation corpus: rerun `generate` with `--output <other dir> --tiers T1 T2 T2near`
-(use a separate config whose `corpus_root`/`run_root` point there and
-`corpus_tiers: [T1, T2, T2near]`). Outputs: `benchmark.json`, `metrics.csv`,
+T1wide / T2near scenes live in the extra corpus of step 7; run 7 trains on both, and
+`configs/few_shot_6_9_12_run7_no_t2near.yaml` is the optional run without T2near. Outputs: `benchmark.json`, `metrics.csv`,
 `validation_epochNNN.json` (incl. `shuffled:<arm>` support-neglect check), `best_<arm>.pt`,
 `eval_icu_*/summary.json` (per support mode: draw mean/SD, 95% pair-bootstrap CI, ensemble,
 retrieval, 5x5 reader matrix, paired differences), `table_*.csv`, `curves_*.png`.

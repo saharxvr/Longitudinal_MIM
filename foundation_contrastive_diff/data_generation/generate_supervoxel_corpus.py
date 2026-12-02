@@ -12,8 +12,8 @@ Each change record's ``timepoint`` is its mode (supervoxel_tasks.TIMEPOINT_MODES
 progress, regress or stable. Stable changes have an all-zero map (realized=false), so they are
 never episode targets; they teach the model to ignore findings present in both images.
 
-Scenes are deterministic per (case, scene index) and resumable. T2-near families are only
-generated with ``--tiers T1 T2 T2near`` (use a separate --output for the ablation corpus).
+Scenes are deterministic per (case, scene index) and resumable. T1wide / T2near families are only
+generated when their tier is requested, in a separate --output (the extra corpus: ``--scene_plan``).
 
 CT-RATE CTs whose files are gone (the CT-RATE_scans symlinks point to a deleted train_fixed copy) are
 re-downloaded from Hugging Face with ``--ctrate_fetch_root DIR`` (gated dataset: accept the terms and
