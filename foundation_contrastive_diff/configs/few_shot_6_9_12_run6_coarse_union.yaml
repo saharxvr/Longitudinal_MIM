@@ -1,17 +1,22 @@
-# Run 6 (declared 2026-12-01; FEW_SHOT_DIFF_PLAN.md section 4.6): the combined run's 10 heads, trained on the
-# same supervoxel corpus (no validation or ICU pathology), with two episode changes toward the ICU mission:
+# Run 6 (declared 2026-12-01, heads / epochs / EMA set 2026-12-02 from the combined run's synthetic validation;
+# FEW_SHOT_DIFF_PLAN.md section 4.6), trained on the same supervoxel corpus (no validation or ICU pathology):
 #   label_mode coarse_both: in half the episodes the supports AND that episode's query targets are coarse
 #     (ellipse 60%, bbox / dilate / erode / drop-one), so the support shape sets the output shape:
 #     clinician ellipses in -> ellipse-like regions out. The other half stays exact.
 #   level_weights: more union missions (compartment = every change of a compartment, any = every change of
-#     the scene) -> larger, mixed targets, like the clinicians' "every relevant change".
-# Same branches as the combined run, so combined vs run 6 isolates the episode changes; to save time keep
-# the combined run's best variant per arm (synthetic val) in `branches`.
+#     the scene) -> mixed missions, like the clinicians' "every relevant change".
+#   heads: dcama (strongest, uses its supports most) as mixed and continuous, memory continuous (stable late),
+#     none (no-support baseline); fsdiff and boolean heads trailed in the combined run.
+#   epochs 16: the combined run's validation peaked at epochs 11-15 of 28 and fell ~0.05 afterwards.
+#   ema_decay 0.9995 (~1 epoch of 2000 updates): validated and best_<name>.pt weights are the moving average.
 # Check first (CPU): CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh episode_stats \
 #   configs/few_shot_6_9_12_run6_coarse_union.yaml
 # Launch: CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh train
 base: few_shot_6_9_12_combined.yaml
+branches: [dcama:mixed, dcama:continuous, memory:continuous, none:boolean]
 label_mode: coarse_both
 coarse_prob: 0.5
 level_weights: [0.2, 0.2, 0.3, 0.3]   # fine, family, compartment, any (runs 2-5: 0.45, 0.25, 0.15, 0.15)
+epochs: 16
+ema_decay: 0.9995
 run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run6_coarse_union

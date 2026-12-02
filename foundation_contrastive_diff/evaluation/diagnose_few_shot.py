@@ -130,14 +130,15 @@ def verdict(row):
 
 def load_heads(cfg, checkpoint, names=None):
     """Heads of <run>/last.pt by branch name (arm, or arm_values in combined runs), each tagged with its
-    label values."""
+    label values; the EMA weights when the run averages them (ema_decay > 0)."""
     state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     heads = {}
     for name, arm, values in trainer.branch_list(cfg):
         if names and name not in names:
             continue
         head = FewShotChangeHead(**trainer.head_spec(cfg, arm, values)["kwargs"])
-        head.load_state_dict(state["branches"][name]["head"])
+        saved = state["branches"][name]
+        head.load_state_dict(saved["ema"] if saved.get("ema") is not None else saved["head"])  # the validated weights
         head.label_values = values
         heads[name] = head.to(cfg.device).eval()
     return heads, state.get("epoch")

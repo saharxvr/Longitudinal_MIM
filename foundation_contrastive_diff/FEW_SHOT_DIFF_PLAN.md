@@ -1,7 +1,7 @@
 # Few-shot signed change heatmaps (FSDiff) on frozen RAD-DINO blocks 6/9/12
 
-Status (2026-12-01): **run 2 finished; runs 3-5 (semantic sign; V1 boolean, V2 continuous, V3 mixed
-label values) training as one combined 10-head run (section 4.5).** Corpus: 29,552 scenes from 1,847 train CTs
+Status (2026-12-02): **combined run 3-5 finished (28 epochs, ~58 min/epoch); run 6 next (section 4.6).**
+Corpus: 29,552 scenes from 1,847 train CTs
 (1,321 patients), 52,987 changes (44,763 realized), 56 families (35 T1 + 21 T2), 500-1,155 changes each.
 Benchmark (RTX 4090): n_max 64 fits (8.4 GB peak), bf16 token cosine >= 0.9998. Run 1 (CE only) was
 stopped after 2 epochs: hedged maps (see section 3, Loss). Run 2 (CE + Dice, density sign, 28 epochs,
@@ -10,8 +10,15 @@ fsdiff 0.485 (22), dcama 0.484 (12), universeg 0.409, alpnet 0.380, tasktoken 0.
 none 0.200. The top three are within selection noise; every arm scores ~0 on both pneumothorax tasks
 (sign reversed, section 4.4). Train Dice plateaued at epochs 23-25 (fsdiff 0.42, none 0.26) as the
 learning rate decayed. Run 2 ICU review (exploratory, n = 16, consensus supports): fsdiff 0.336 one-to-many
-vs arm A 0.506, supports +0.05 over fsdiff's n = 0 (section 4.6). Next: run 6, episodes toward the ICU
-mission (coarse_both labels, more union missions), and a val-calibrated threshold as a secondary metric.
+vs arm A 0.506, supports +0.05 over fsdiff's n = 0 (section 4.6). Combined run 3-5 (semantic sign, 10 heads)
+best selection scores: dcama mixed 0.553, continuous 0.545, boolean 0.527 (all epoch 15), memory mixed 0.496,
+boolean 0.474, continuous 0.461, fsdiff mixed 0.462, continuous 0.452, boolean 0.443, none 0.213. Validation
+peaked at epochs 11-15 and fell ~0.05 by epoch 28 while train Dice kept rising (mean of epochs 21-28: dcama
+continuous 0.487, boolean 0.471, mixed 0.466; memory_boolean fell to ~0.27). Continuous / mixed labels beat
+boolean for every arm, also with ellipse supports. The boolean heads vs run 2 (sign fix alone) are mixed:
+dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Pre-declared primary (section 6): dcama_mixed.
+Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes) and a val-calibrated threshold as a
+secondary metric.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
@@ -292,9 +299,14 @@ pathologies must stay unseen. Instead, run 6 makes the training missions look li
   exact supports (synthetic validation) the target stays exact.
 - `level_weights: [0.2, 0.2, 0.3, 0.3]`: more compartment / any missions (unions of changes), i.e.
   larger, mixed targets.
-- Same 10 branches as the combined run, so combined vs run 6 isolates the episode changes.
-  The `episode_stats` stage prints the per-level target area and coarse share of both configs next to the
-  synthetic validation queries (CPU, before launching).
+- Heads, epochs and weight averaging (set 2026-12-02 from the combined run's synthetic validation, not ICU):
+  dcama mixed and continuous (strongest arm, real-vs-shuffled supports +0.2), memory continuous (stable in
+  late epochs), none (no-support baseline); fsdiff and the boolean heads trailed. 16 epochs: validation
+  peaked at epochs 11-15 of 28 and fell ~0.05 afterwards. `ema_decay: 0.9995` (about one epoch of
+  updates, warmed up as min(decay, (1+t)/(10+t))): validation and `best_<name>.pt` use the averaged
+  weights, which smooths the ±0.03-0.05 epoch-to-epoch swings; `last.pt` keeps both for exact resume.
+  The `episode_stats` stage prints the per-level target area and coarse share of the combined and run 6
+  configs next to the synthetic validation queries (CPU, before launching).
 - Status in the protocol: run 6 was designed after looking at run 2's ICU panels. It is not one of the
   pre-declared candidates (runs 3-5, section 6); its ICU results are reported separately, and a claim
   that relies on it treats ICU-100 as a development set.
@@ -521,8 +533,7 @@ Not yet implemented:
    selects nothing, and the primary head stays the best synthetic head of runs 3-5 (section 6).
 8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
-   `benchmark.json` and `val_selection_manifest.json` into its run root, optionally keep only the combined
-   run's best label-value variant per arm in `branches`, then
+   `benchmark.json` and `val_selection_manifest.json` into its run root, then
    `CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh train` and `review`.
 
 ## 10. Tests and limitations
@@ -558,6 +569,7 @@ Local CPU tests:
   - review stage (panels show the scored maps), val-calibrated thresholds (per-predictor scoring equals
     run_icu at that threshold);
   - coarse_both / union-mission training and episode statistics;
+  - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
   - presentation-metric parity.
 
 Not verified locally:

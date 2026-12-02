@@ -54,7 +54,7 @@ DEFAULTS = dict(
     precision="bf16", extract_chunk=32, num_workers=4, seed=42, device="cuda",
     val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
-    benchmark_train_episodes=24, budget_hours=24.0, branches=None)
+    benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0)
 
 
 def sha256(path):
@@ -87,6 +87,8 @@ def validate(cfg):
         raise ValueError("Invalid label_mode")
     if cfg.label_values not in LABEL_VALUES or cfg.magnitude_scale <= 0:
         raise ValueError(f"label_values must be one of {LABEL_VALUES} and magnitude_scale positive")
+    if not 0 <= cfg.ema_decay < 1:
+        raise ValueError("ema_decay must be in [0, 1) (0 = no weight averaging)")
     branches = branch_list(cfg)
     if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
             or len({name for name, _, _ in branches}) != len(branches)):
@@ -178,8 +180,34 @@ def build_branches(cfg, updates_per_epoch):
         scheduler = cosine_warmup(optimizer, int(cfg.warmup_epochs * updates_per_epoch), total)
         branches[name] = dict(head=head, spec=spec, arm=arm, label_values=values, optimizer=optimizer,
                               scheduler=scheduler, best_score=-1.0, best_epoch=0, history=[],
-                              parameters=count_parameters(head))
+                              parameters=count_parameters(head), ema=make_ema(head) if cfg.ema_decay else None,
+                              ema_updates=0)
     return branches
+
+
+def make_ema(head):
+    ema = copy.deepcopy(head).eval()
+    for parameter in ema.parameters():
+        parameter.requires_grad_(False)
+    return ema
+
+
+@torch.no_grad()
+def update_ema(branch, decay):
+    """Exponential moving average of the head weights after an optimizer update; the decay is warmed up as
+    min(decay, (1 + t) / (10 + t)) so early averages are not dominated by the random initialization."""
+    branch["ema_updates"] += 1
+    step = branch["ema_updates"]
+    weight = 1 - min(decay, (1 + step) / (10 + step))
+    for averaged, current in zip(branch["ema"].parameters(), branch["head"].parameters()):
+        averaged.lerp_(current.detach(), weight)
+    for averaged, current in zip(branch["ema"].buffers(), branch["head"].buffers()):
+        averaged.copy_(current)
+
+
+def evaluated(branch):
+    """The weights that are validated and saved as best_<name>.pt: the EMA copy when ema_decay > 0."""
+    return branch["ema"] if branch.get("ema") is not None else branch["head"]
 
 
 def episode_config(cfg, **overrides):
@@ -277,6 +305,8 @@ def train_step(branches, batch, query, support, cfg, training=True, update=True)
                     branch["optimizer"].step()
                     branch["optimizer"].zero_grad(set_to_none=True)
                     branch["scheduler"].step()
+                    if branch.get("ema") is not None:
+                        update_ema(branch, cfg.ema_decay)
         prediction = few_shot_eval.signed_change_map(logits.detach()).cpu()
         counts = np.zeros(6, np.int64)
         for index in range(prediction.shape[0]):
@@ -330,7 +360,7 @@ def validation_setup(cfg, run_root):
 
 
 def validate_branches(branches, manifest, source, extractor, cfg):
-    predictors = {name: few_shot_eval.HeadPredictor(branch["head"], branch["arm"] != "none", cfg.device,
+    predictors = {name: few_shot_eval.HeadPredictor(evaluated(branch), branch["arm"] != "none", cfg.device,
                                                     support_style=eval_support_style(branch["label_values"]),
                                                     threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
                   for name, branch in branches.items()}
@@ -356,7 +386,9 @@ def save_state(path, branches, epoch, cfg, identity):
     state = dict(epoch=epoch, config=vars(cfg), identity=identity, torch_rng=torch.get_rng_state(),
                  branches={arm: dict(head=branch["head"].state_dict(), optimizer=branch["optimizer"].state_dict(),
                                      scheduler=branch["scheduler"].state_dict(), best_score=branch["best_score"],
-                                     best_epoch=branch["best_epoch"], history=branch["history"])
+                                     best_epoch=branch["best_epoch"], history=branch["history"],
+                                     ema=branch["ema"].state_dict() if branch.get("ema") is not None else None,
+                                     ema_updates=branch.get("ema_updates", 0))
                            for arm, branch in branches.items()})
     temporary = Path(path).with_suffix(".tmp")
     torch.save(state, temporary)
@@ -374,6 +406,9 @@ def load_state(path, branches, identity):
         branch["scheduler"].load_state_dict(saved["scheduler"])
         for key in ("best_score", "best_epoch", "history"):
             branch[key] = saved[key]
+        if branch.get("ema") is not None:
+            branch["ema"].load_state_dict(saved["ema"])
+            branch["ema_updates"] = saved["ema_updates"]
     torch.set_rng_state(state["torch_rng"])
     return state["epoch"]
 
@@ -432,8 +467,9 @@ def train(cfg, context, resume=False):
                 score = record["val_selection_score"]
                 if score is not None and score > branch["best_score"]:
                     branch["best_score"], branch["best_epoch"] = score, epoch + 1
-                    torch.save(dict(spec=branch["spec"], state_dict=branch["head"].state_dict(), epoch=epoch + 1,
-                                    score=score, config=vars(cfg), identity=context["identity"]),
+                    torch.save(dict(spec=branch["spec"], state_dict=evaluated(branch).state_dict(), epoch=epoch + 1,
+                                    score=score, ema=branch.get("ema") is not None, config=vars(cfg),
+                                    identity=context["identity"]),
                                run_root / f"best_{arm}.pt")
             branch["history"].append(record)
         if validation:

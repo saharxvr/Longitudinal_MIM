@@ -448,6 +448,62 @@ class FewShotTrainingTests(unittest.TestCase):
         torch.testing.assert_close(icu_support_study.soft_grid_labels(mask * 0.2, grid=8)[0, 0],
                                    torch.tensor([0.8, 0.2, 0.0]))
 
+    def test_ema_weights_are_validated_saved_and_resumed_exactly(self):
+        import copy as copy_module
+
+        from evaluation import diagnose_few_shot
+
+        head = torch.nn.Linear(2, 1)
+        branch = dict(head=head, ema=trainer.make_ema(head), ema_updates=0)
+        before = branch["ema"].weight.clone()
+        with torch.no_grad():
+            head.weight.add_(1.0)
+        trainer.update_ema(branch, 0.99)  # first update: decay warmed up to min(0.99, 2 / 11)
+        torch.testing.assert_close(branch["ema"].weight, before + (1 - 2 / 11))
+        self.assertFalse(any(parameter.requires_grad for parameter in branch["ema"].parameters()))
+
+        cfg = copy_module.copy(self.cfg)
+        cfg.ema_decay, cfg.arms = 0.9, ["fsdiff", "none"]
+        trainer.validate(cfg)
+        context = self._context(cfg, run="ema_run")
+        trainer.train(cfg, context)
+        for name, branch in context["branches"].items():
+            self.assertEqual(branch["ema_updates"], cfg.epochs * cfg.episodes_per_epoch)
+            self.assertTrue(any(not torch.equal(a, b) for a, b in zip(branch["ema"].state_dict().values(),
+                                                                       branch["head"].state_dict().values())))
+        heads, _ = diagnose_few_shot.load_heads(cfg, Path(cfg.run_root) / "last.pt")
+        for name, head in heads.items():  # diagnose reads the validated (EMA) weights
+            for key, value in context["branches"][name]["ema"].state_dict().items():
+                torch.testing.assert_close(head.state_dict()[key], value)
+
+        interrupted = self._context(cfg, run="ema_interrupted")
+        original, calls = trainer.run_epoch, []
+
+        def stop_second(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 2:
+                raise KeyboardInterrupt
+            return original(*args, **kwargs)
+
+        with patch.object(trainer, "run_epoch", side_effect=stop_second):
+            with self.assertRaises(KeyboardInterrupt):
+                trainer.train(cfg, interrupted)
+        run = Path(cfg.run_root)
+        last = torch.load(run / "last.pt", weights_only=False)
+        for name in interrupted["branches"]:
+            best = torch.load(run / f"best_{name}.pt", weights_only=False)
+            self.assertTrue(best["ema"])
+            self.assertEqual(best["epoch"], 1)  # saved after epoch 1: the moving average at that point
+            for key, value in last["branches"][name]["ema"].items():
+                torch.testing.assert_close(best["state_dict"][key], value)
+        resumed = self._context(cfg, run="ema_interrupted")
+        trainer.train(cfg, resumed, resume=True)
+        for name, branch in context["branches"].items():
+            self.assertEqual(resumed["branches"][name]["ema_updates"], branch["ema_updates"])
+            for part in ("head", "ema"):
+                for key, value in branch[part].state_dict().items():
+                    torch.testing.assert_close(resumed["branches"][name][part].state_dict()[key], value)
+
     def test_coarse_union_episodes_train_and_episode_stats(self):
         import copy as copy_module
 
@@ -541,11 +597,15 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual(combined.semantic_families, base.semantic_families)
         self.assertNotEqual(combined.run_root, base.run_root)
         run6 = trainer.load_config(root / "few_shot_6_9_12_run6_coarse_union.yaml")
-        self.assertEqual((run6.label_mode, run6.coarse_prob, run6.level_weights),
-                         ("coarse_both", 0.5, [0.2, 0.2, 0.3, 0.3]))
-        self.assertEqual(trainer.branch_list(run6), trainer.branch_list(combined))  # only the episodes differ
-        for key in ("semantic_families", "epochs", "w_dice", "max_support", "continuous_prob", "w_magnitude"):
+        self.assertEqual((run6.label_mode, run6.coarse_prob, run6.level_weights, run6.epochs, run6.ema_decay),
+                         ("coarse_both", 0.5, [0.2, 0.2, 0.3, 0.3], 16, 0.9995))
+        self.assertEqual([name for name, _, _ in trainer.branch_list(run6)],
+                         ["dcama_mixed", "dcama_continuous", "memory_continuous", "none_boolean"])
+        combined_branches = trainer.branch_list(combined)
+        self.assertTrue(all(branch in combined_branches for branch in trainer.branch_list(run6)))
+        for key in ("semantic_families", "w_dice", "max_support", "continuous_prob", "w_magnitude"):
             self.assertEqual(getattr(run6, key), getattr(combined, key))
+        self.assertEqual(combined.ema_decay, 0.0)
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",
