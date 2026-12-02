@@ -332,7 +332,10 @@ Run 6's recipe plus two training-data additions (`few_shot_6_9_12_run7_wide_empt
   `t1w_texture` (the T1 textures over such regions at 30-70% strength) and `t1w_haze` (faint 60-300 HU
   graded haze over 20-70% of one lung: a smoothstep along a random 3D direction times a broad noise
   field, exactly zero before the band so the label stops there). On the test phantom their labels are
-  ~3-4x the area of `t1_density@lungs`. They carry the density sign like T1.
+  ~3-4x the area of `t1_density@lungs`. On two real CT-RATE train CTs (preview, 2 samples each) the
+  label (|GT| > 0.001) covers 5-29% of the DRR for `t1w_density`, 7-22% for `t1w_haze` and 2-9% for
+  `t1w_texture`; all T2near families were realized (bronchial wall thickening 3 of 4). They carry the
+  density sign like T1.
 - Generation: a separate extra corpus folder (`fcd_fewshot_supervoxel_extra`), so the main corpus,
   its manifest and store (read by running trainings) are untouched. One pass over the 1,847 train CTs
   with `--like_corpus <main> --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0
@@ -573,8 +576,8 @@ Not yet implemented:
    `CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh train` and `review`.
 9. Run 7 (section 4.7). Generation needs the GPU for device insertion (up to ~13 GB), so it starts after
    run 6 has finished:
-   - preview the new families on 1-2 real train CTs first (`export_preview_cases`, then
-     `preview_supervoxel_families --tiers T1wide T2near`), as before the main corpus;
+   - the new families were previewed on two real CT-RATE train CTs (section 4.7); a campus CT
+     (`export_preview_cases`, then `preview_supervoxel_families --tiers T1wide T2near`) is optional;
    - `GEN_OUT=<extra> bash training/run_few_shot.sh generate_launch 5 --like_corpus <main corpus>
      --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0 --device_calls_per_ct 1`
      (CT-RATE CTs are downloaded again and deleted after use; `GEN_OUT=<extra> ... generate_status`);
