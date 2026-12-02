@@ -422,6 +422,12 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(adaptation["own_vs_consensus"]["difference"], 0.0)
         self.assertEqual(len(adaptation["own_vs_consensus"]["ci95"]), 2)
         self.assertIn("supports from one clinician", (study_output / "index.md").read_text())
+        selected = study["selection"]["fsdiff"]
+        # 5 support modes x n {1, 2}; n = 16 is not run here, so the support-free outputs are the comparators.
+        self.assertEqual((selected["candidates"], len(selected["choices"]), set(selected["vs"])),
+                         (10, 3, {"none", "fsdiff_n0"}))
+        self.assertTrue(0.0 <= selected["f1"] <= 1.0 and len(selected["ci95"]) == 2)
+        self.assertIn("cross-validated over the 3 query groups", (study_output / "index.md").read_text())
         self.assertTrue((study_output / "study.png").is_file())
 
         class SplitReaders(FakeICU):
@@ -737,6 +743,29 @@ class ICUScoringTests(unittest.TestCase):
                     self.assertTrue(np.isnan(actual[metric][0]))
                 else:
                     self.assertAlmostEqual(float(actual[metric][0]), expected[metric])
+
+    def test_cross_validated_selection_scores_each_group_with_a_setting_chosen_elsewhere(self):
+        from evaluation import icu_support_study
+
+        perfect, missed = [1, 1, 1, 1, 1, 1], [1, 1, 0, 0, 0, 0]  # one-to-many F1 1 and 0
+        group = np.array([0, 0, 1, 1])
+
+        def terms(rows):  # [draws 1, pairs, references (reader, consensus), 6]
+            return np.array([[[row, row] for row in rows]])
+
+        # Each setting is perfect on one group only: 0.5 on all pairs, but every held-out group gets the setting
+        # that was best on the other group, so the choice is worth nothing.
+        crossed = dict(a=terms([perfect, perfect, missed, missed]), b=terms([missed, missed, perfect, perfect]))
+        result = icu_support_study.cross_validated_selection(crossed, group, [0])
+        self.assertEqual((result["f1"], result["in_sample_f1"], result["optimism"]), (0.0, 0.5, 0.5))
+        self.assertEqual(result["choices"], {0: "b", 1: "a"})
+        # A setting that is better everywhere is chosen in every fold and keeps its F1.
+        uniform = dict(a=terms([missed, perfect, missed, perfect]), b=terms([perfect] * 4))
+        result = icu_support_study.cross_validated_selection(uniform, group, [0], weights=np.ones((3, 4)))
+        self.assertEqual((result["f1"], result["choices"], result["optimism"]), (1.0, {0: "b", 1: "b"}, 0.0))
+        np.testing.assert_allclose(result["samples"], 1.0)  # unit weights repeat the point estimate
+        bootstrap = icu_support_study.cross_validated_selection(crossed, group, [0], weights=np.ones((2, 4)))
+        np.testing.assert_allclose(bootstrap["samples"], 0.0)
 
     def test_icu_terms_and_summary_with_draws_ensemble_and_bootstrap(self):
         reference = np.zeros((300, 300), bool)

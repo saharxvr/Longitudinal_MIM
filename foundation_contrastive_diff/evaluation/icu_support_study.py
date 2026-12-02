@@ -3,7 +3,7 @@ pair, leave-group-out supports) and same scoring (|score| > threshold, component
 against each clinician); only the way the clinicians' labels are given to the supports changes:
 
     consensus_k  pixels inside the ellipses of >= k clinicians (consensus_1 = every label, no consensus; the
-                 primary protocol is k = 3, mode "consensus")
+                 reference format is k = 3, mode "consensus")
     votes        every label, each clinician adding 1/5 (signed vote fraction, pool = every labelled pair):
                  3-class heads read vote-weighted cell fractions (a cell inside one clinician's ellipse reads as
                  20% changed), label-value heads read continuous strength = vote fraction
@@ -12,7 +12,11 @@ against each clinician); only the way the clinicians' labels are given to the su
 
     python -m evaluation.icu_support_study --run_root RUN --clinical_root CLIN --output OUT [--arm_a_checkpoint A]
 
-Writes index.md, summary.json and study.png (publishable). Nothing here selects a model or a setting.
+The support format and n may be chosen on ICU-100 (FEW_SHOT_DIFF_PLAN.md section 6, no fixed primary result):
+per head, the setting with the best F1 on 9 query groups is scored on the held-out group, which gives the F1 to
+expect from that choice (cross_validated_selection). Heads and epochs are chosen on synthetic validation.
+
+Writes index.md, summary.json and study.png (publishable).
 """
 
 from __future__ import annotations
@@ -145,18 +149,107 @@ def _ci(samples):
     return [float(np.quantile(samples, .025)), float(np.quantile(samples, .975))]
 
 
+def _draw_terms(run, name, n):
+    """[draws, pairs, references, 6]: per-pair counts of every draw, both signs summed."""
+    return np.stack(_stacks(run, name, n)).sum(3)
+
+
+def _mean_f1(counts, readers):
+    """Counts [..., draws, references, 6] -> mean clinician one-to-many F1, averaged over draws: [...]."""
+    return few_shot_eval.vector_scores(counts)["one_to_many"][..., readers].mean(-1).mean(-1)
+
+
+def _bootstrap_f1(terms, weights, readers):
+    """terms [draws, pairs, references, 6], pair weights [B, pairs] -> [B]."""
+    draws, pairs = terms.shape[:2]
+    flat = terms.transpose(1, 0, 2, 3).reshape(pairs, -1).astype(np.float64)
+    return _mean_f1((weights @ flat).reshape(len(weights), draws, *terms.shape[2:]), readers)
+
+
+def cross_validated_selection(candidates, group, readers, weights=None, chunk=100):
+    """F1 to expect from choosing a setting on ICU: for each query group, the candidate with the best mean clinician
+    F1 on the other groups' pairs is applied to that group, and the held-out counts are pooled. candidates:
+    {label: terms [draws, pairs, references, 6]}, ties go to the first label; group: [pairs] query group. With
+    bootstrap pair weights [B, pairs] the whole choice is repeated on every resample."""
+    labels = list(candidates)
+    terms = np.stack([candidates[label] for label in labels]).astype(np.float64)  # [C, draws, pairs, refs, 6]
+    group = np.asarray(group)
+    folds = np.unique(group)
+    held, choices = np.zeros(terms.shape[1:2] + terms.shape[3:]), {}
+    for fold in folds:
+        inside = group == fold
+        best = int(np.argmax(_mean_f1(terms[:, :, ~inside].sum(2), readers)))
+        choices[int(fold)] = labels[best]
+        held += terms[best][:, inside].sum(1)
+    apparent = _mean_f1(terms.sum(2), readers)
+    result = dict(f1=float(_mean_f1(held, readers)), candidates=len(labels), choices=choices,
+                  in_sample_best=labels[int(np.argmax(apparent))], in_sample_f1=float(apparent.max()))
+    result["optimism"] = result["in_sample_f1"] - result["f1"]
+    if weights is None:
+        return result
+    count, draws, pairs = terms.shape[:3]
+    shape = (count, draws) + terms.shape[3:]
+    flat = terms.transpose(2, 0, 1, 3, 4).reshape(pairs, -1)
+    samples = []
+    for start in range(0, len(weights), chunk):
+        block = weights[start:start + chunk]
+        rows, held = np.arange(len(block)), np.zeros((len(block),) + terms.shape[1:2] + terms.shape[3:])
+        for fold in folds:
+            inside = group == fold
+            best = _mean_f1((block[:, ~inside] @ flat[~inside]).reshape(len(block), *shape), readers).argmax(1)
+            held += (block[:, inside] @ flat[inside]).reshape(len(block), *shape)[rows, best]
+        samples.append(_mean_f1(held, readers))
+    result["samples"] = np.concatenate(samples)
+    result["ci95"] = _ci(result["samples"])
+    return result
+
+
+def selection_report(runs, modes, info, supported, group, readers, weights=None, reference_n=16):
+    """Per support-using head: support format x n chosen by cross_validated_selection, compared (paired, same
+    resamples) with consensus supports at reference_n and with the support-free predictors."""
+    free = [name for name in runs[modes[0]]["results"] if name not in supported]
+    report = {}
+    for name in supported:
+        candidates = {f"{mode} n{n}": _draw_terms(runs[mode], name, n)
+                      for mode in modes for n in info[mode]["n_values"] if runs[mode]["results"].get(name)}
+        if not candidates:
+            continue
+        entry = cross_validated_selection(candidates, group, readers, weights)
+        counts = {}
+        for label in entry["choices"].values():
+            counts[label] = counts.get(label, 0) + 1
+        entry["chosen_counts"] = counts
+        compared = {}
+        if f"{modes[0]} n{reference_n}" in candidates:
+            compared[f"{modes[0]} n{reference_n}"] = candidates[f"{modes[0]} n{reference_n}"]
+        compared.update({other: _draw_terms(runs[modes[0]], other, 0) for other in free})
+        entry["vs"] = {}
+        for label, terms in compared.items():
+            row = dict(difference=entry["f1"] - float(_mean_f1(terms.sum(1), readers)))
+            if weights is not None:
+                row["ci95"] = _ci(entry["samples"] - _bootstrap_f1(terms, weights, readers))
+            entry["vs"][label] = row
+        entry.pop("samples", None)
+        report[name] = entry
+    return report
+
+
 def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, groups=10, threshold=0.75,
           cc_cutoff=250, bootstrap=1000, seed=20261127, query_chunk=8, target_threshold=0.001, magnitude_scale=0.25,
           reader_pool="all"):
     pairs = sorted(source.cases)
     supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
     free = {name: predictor for name, predictor in predictors.items() if not predictor.uses_support}
-    runs, info = {}, {}
+    runs, info, groups_of = {}, {}, None
     for index, mode in enumerate(modes):
         pool = support_pool(source, pairs, mode, reader_pool)
         empty = sum(not source.nonempty(key, mode) for key in pool)
         manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(n_values), draws=draws, groups=groups,
                                                    seed=seed)
+        assigned = {key: entry["group"] for entry in manifest["entries"] for key in entry["queries"]}
+        if groups_of is not None and assigned != groups_of:
+            raise ValueError(f"Query groups of {mode} differ from those of {modes[0]}")
+        groups_of = assigned
         dropped = sorted({item["n"] for item in manifest["unavailable"]})  # some query group lacks n supports
         entries = [entry for entry in manifest["entries"] if entry["n"] not in dropped]
         chosen = {name: (VotePredictor(predictor, target_threshold, magnitude_scale)
@@ -222,7 +315,12 @@ def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, g
             entry["own_vs_consensus"]["ci95"] = _ci(own - consensus)
             entry["own_vs_other_readers"]["ci95"] = _ci(own - others)
         adaptation[name] = entry
-    return dict(modes=list(modes), info=info, table=table, adaptation=adaptation, references=references,
+    if any(run["pairs"] != pairs for run in runs.values()):
+        raise ValueError("Every support mode must score all pairs")
+    selection = selection_report(runs, modes, info, list(supported), [groups_of[key] for key in pairs], readers,
+                                 weights, PRIMARY_N)
+    return dict(modes=list(modes), info=info, table=table, adaptation=adaptation, selection=selection,
+                references=references,
                 consensus_k=source.consensus_k, pairs=len(pairs), n_values=list(n_values), draws=draws, groups=groups,
                 threshold=threshold, cc_cutoff=cc_cutoff, bootstrap=bootstrap, runs=runs)
 
@@ -238,24 +336,57 @@ def _difference(row, key):
     return f" ({item['difference']:+.3f}, {item['ci95'][0]:+.3f} to {item['ci95'][1]:+.3f})"
 
 
+def _signed(item):
+    if "ci95" not in item:
+        return f"{item['difference']:+.3f}"
+    return f"{item['difference']:+.3f} ({item['ci95'][0]:+.3f} to {item['ci95'][1]:+.3f})"
+
+
+def _selection_lines(report):
+    selection = report.get("selection") or {}
+    if not selection:
+        return []
+    compared = list(dict.fromkeys(label for entry in selection.values() for label in entry["vs"]))
+    lines = ["", f"## Support format and n chosen on ICU, cross-validated over the {report['groups']} query groups", "",
+             "Per head, the support format and n with the best mean clinician F1 on the other groups' pairs are "
+             "applied to each query group; the cross-validated F1 pools these held-out predictions, and the bootstrap "
+             "repeats the whole choice on every resample. 'Best on all pairs' is what picking the best cell of the "
+             "tables above reports; optimism = best on all pairs - cross-validated F1. A group's labels are never "
+             "scored while its setting is chosen (they do serve as supports for the other groups, as in every table).",
+             "", "| head | settings compared | cross-validated F1 (95% CI) | best on all pairs | optimism | "
+                 "chosen in the folds | " + " | ".join(f"vs {label}" for label in compared) + " |",
+             "|---" * (6 + len(compared)) + "|"]
+    for name, entry in selection.items():
+        ci = f" ({entry['ci95'][0]:.3f} to {entry['ci95'][1]:.3f})" if "ci95" in entry else ""
+        chosen = ", ".join(f"{label} x{count}" for label, count in
+                           sorted(entry["chosen_counts"].items(), key=lambda item: -item[1]))
+        cells = [_signed(entry["vs"][label]) if label in entry["vs"] else "-" for label in compared]
+        lines.append(f"| {name} | {entry['candidates']} | {entry['f1']:.3f}{ci} | {entry['in_sample_best']} "
+                     f"{entry['in_sample_f1']:.3f} | {entry['optimism']:+.3f} | {chosen} | " + " | ".join(cells) + " |")
+    return lines
+
+
 def write_outputs(report, output, title, heads):
     output = Path(output)
     modes, table = report["modes"], report["table"]
     supported = [name for name in table[modes[0]] if any(key != "n0" for key in table[modes[0]][name])]
     free = [name for name in table[modes[0]] if name not in supported]
     lines = [f"# ICU support-format study: {title}", "",
-             "Exploratory (FEW_SHOT_DIFF_PLAN.md section 6): ICU-100 is a reused cohort; nothing is selected here.",
+             "ICU-100 is a reused cohort and also serves for development (FEW_SHOT_DIFF_PLAN.md section 6, no fixed "
+             "primary result): the support format and n may be chosen here, and the cross-validated table gives the "
+             "F1 to expect from that choice. Heads and their epochs are chosen on synthetic validation.",
              f"Queries: all {report['pairs']} pairs; supports from the other query groups ({report['groups']} groups), "
              f"{report['draws']} draws per n. Scoring: |score| > {report['threshold']}, components > "
              f"{report['cc_cutoff']} px, one-to-many F1 averaged over the clinicians; 95% pair-bootstrap CI "
-             f"({report['bootstrap']} samples). Differences are paired against the primary `{modes[0]}` supports.",
+             f"({report['bootstrap']} samples). Differences are paired against the `{modes[0]}` supports "
+             f"(the reference format).",
              "", "Heads: " + ", ".join(f"{name} (epoch {row['epoch']}, val {_cell(row['val_selection_score'])})"
                                        for name, row in heads.items()), "",
              "## Support labels", "",
              "| mode | how the clinicians' labels are given | pool pairs | of them without a label | n not possible |",
              "|---|---|---|---|---|"]
     count = len([name for name in report["references"] if name != "consensus"])
-    describe = dict(consensus=f"pixels marked by >= {report['consensus_k']} of {count} (primary)",
+    describe = dict(consensus=f"pixels marked by >= {report['consensus_k']} of {count} (reference format)",
                     votes=f"every label, {100 / count:.0f}% per clinician")
     for mode in modes:
         text = describe.get(mode) or (f"pixels marked by >= {mode.rsplit('_', 1)[1]} of {count}" if mode.startswith(
@@ -283,6 +414,7 @@ def write_outputs(report, output, title, heads):
     for mode in modes:
         lines.append(f"| {mode} | " + " | ".join(_cell(table[mode].get(name, {}).get(f"n{size}", {}).get("mean"))
                                                   for name in supported for size in report["n_values"]) + " |")
+    lines += _selection_lines(report)
     readers = [name for name in report["references"] if name != "consensus"]
     for name, entry in report["adaptation"].items():
         lines += ["", f"## {name}: supports from one clinician, scored against each clinician (n = {entry['n']})", "",

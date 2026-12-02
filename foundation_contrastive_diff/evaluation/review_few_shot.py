@@ -13,7 +13,8 @@ Writes only .md / .json / .png (publishable):
     icu/pairN.png    prior, current, clinician votes, then each predictor's signed map at n = panel_n
                      (mean over the draws of consensus supports), scored components outlined
     val/<task>.png   synthetic validation: supports and queries of one selection-manifest draw
-ICU stays exploratory (FEW_SHOT_DIFF_PLAN.md section 6): nothing is selected from this output.
+ICU-100 is a reused cohort and also serves for development (FEW_SHOT_DIFF_PLAN.md section 6, no fixed primary
+result); a setting chosen from it is reported with its cross-validated F1 (icu_support_study).
 Training-hashed sources (train_few_shot.SOURCES) are only imported, so a running training can still resume.
 """
 
@@ -302,7 +303,9 @@ def _secondary_lines(calibration, icu):
 
 def write_index(report, output, title):
     lines = [f"# Few-shot review: {title}", "",
-             "Exploratory (FEW_SHOT_DIFF_PLAN.md section 6): ICU-100 is a reused cohort; nothing is selected here.",
+             "ICU-100 is a reused cohort and also serves for development (FEW_SHOT_DIFF_PLAN.md section 6, no fixed "
+             "primary result); the F1 to expect from a support format or n chosen on it is the cross-validated table "
+             "of the support study. Consensus supports (>= 3 of 5) are the reference format.",
              "", "Heads (best_<arm>.pt by synthetic selection score):", ""]
     lines += [f"- {name}: epoch {row['epoch']}, selection score {_cell(row['val_selection_score'])}"
               for name, row in report["heads"].items()]

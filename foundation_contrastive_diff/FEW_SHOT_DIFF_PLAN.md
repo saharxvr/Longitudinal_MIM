@@ -16,7 +16,10 @@ boolean 0.474, continuous 0.461, fsdiff mixed 0.462, continuous 0.452, boolean 0
 peaked at epochs 11-15 and fell ~0.05 by epoch 28 while train Dice kept rising (mean of epochs 21-28: dcama
 continuous 0.487, boolean 0.471, mixed 0.466; memory_boolean fell to ~0.27). Continuous / mixed labels beat
 boolean for every arm, also with ellipse supports. The boolean heads vs run 2 (sign fix alone) are mixed:
-dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Pre-declared primary (section 6): dcama_mixed.
+dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Head reported first (best synthetic head of runs 3-5,
+section 6): dcama_mixed. No fixed primary ICU result since 2026-12-02: ICU settings may be chosen, and are
+reported with their cross-validated F1 (section 6). Run 2 support study: union (>= 1 of 5) and Nitzan's
+supports beat consensus by +0.06-0.12 for every head (best: 0.423 vs arm A 0.507); no reader adaptation.
 Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes), then run 7 (empty supports from
 no-change pairs, larger generic changes and the near-pathology T2near families; section 4.7), optionally
 run 7 without T2near, and a val-calibrated threshold as a secondary metric.
@@ -40,9 +43,12 @@ the query. `n` ranges over 0-64 at test time. The training support size is the l
   fluid overload x direction). These are never generated for training, so they test unseen tasks
   (from run 7 the training also has near-pathology families that resemble them; section 4.7).
 - Test: ICU-100, with support sets drawn from the other pairs (patient-group-disjoint).
-  - Primary support GT = clinician consensus (>=3/5); secondary = >=2/5 and each reader alone.
+  - Support GT: clinician consensus (>=3/5) as the reference format; >= k of 5, votes and each reader
+    alone in the support-format study.
   - n in {1,2,4,8,16,32,64}, 10 draws per n, with draw SD and a pair-bootstrap 95% CI.
-- ICU is a reused cohort and stays exploratory; no model or setting is selected on it.
+- ICU is a reused cohort and also serves for development (no fixed primary result, decided 2026-12-02):
+  the support format and n may be chosen on it, reported with their cross-validated F1 (section 6).
+  Heads and epochs are chosen on synthetic validation.
 
 ## 2. State of the art: how few-shot methods do this
 
@@ -309,9 +315,9 @@ pathologies must stay unseen. Instead, run 6 makes the training missions look li
   weights, which smooths the ±0.03-0.05 epoch-to-epoch swings; `last.pt` keeps both for exact resume.
   The `episode_stats` stage prints the per-level target area and coarse share of the combined and run 6
   configs next to the synthetic validation queries (CPU, before launching).
-- Status in the protocol: run 6 was designed after looking at run 2's ICU panels. It is not one of the
-  pre-declared candidates (runs 3-5, section 6); its ICU results are reported separately, and a claim
-  that relies on it treats ICU-100 as a development set.
+- Status in the protocol: run 6 was designed after looking at run 2's ICU panels, so its design used
+  ICU-100 as a development set. It is not one of the runs 3-5 candidates of section 6; its ICU results
+  are reported separately, and that design choice is not covered by the cross-validated F1.
 
 ### 4.7 Run 7: empty supports, larger generic changes, near-pathology families (declared 2026-12-02)
 
@@ -414,15 +420,29 @@ Run 6's recipe plus three training-data additions (`few_shot_6_9_12_run7_wide_em
   - FSDiff with n = 0.
 - A threshold sweep is not automated; rerun with `--threshold` to get one.
 
-### Pre-declared success criteria (recorded 2026-11-30, run 2 at epoch 3, before any ICU result)
+### Success criteria (recorded 2026-11-30, run 2 at epoch 3, before any ICU result)
 
-Primary comparison (everything else is secondary or exploratory):
+No fixed primary result (decided 2026-12-02). ICU-100 serves as development and test set at once:
+
+- Results are reported as the full grid (heads x support formats x n, 95% pair-bootstrap CIs). The
+  support format and the support size n may be chosen on ICU.
+- A setting chosen on ICU is reported with its cross-validated F1 over the 10 query groups (support
+  study, `cross_validated_selection`): per head, the setting with the best mean clinician F1 on 9 groups
+  is scored on the held-out group; the bootstrap repeats the whole choice on every resample. Reported
+  next to the best cell on all 100 pairs; their difference is the optimism of choosing on ICU.
+- Heads and their epochs stay chosen on synthetic validation (`best_<name>.pt`; the best synthetic head
+  is reported first). Threshold 0.75 / CC 250, with the val-calibrated threshold as secondary.
+- Not covered by the cross-validation: run designs informed by ICU results (runs 6 and 7, section 4.6).
+- The outcome bands below apply to the cross-validated F1 of the head reported first, and to the
+  reference configuration.
+
+Reference configuration (declared 2026-11-30; the default of every table and paired difference):
 
 - Head: the arm with the best synthetic `val_selection_score` at the end of the run (its
   `best_<arm>.pt`), chosen without looking at ICU. The candidates are runs 3-5 (V1 boolean, V2
   continuous, V3 mixed; all with the semantic sign of section 4.4, decided 2026-11-30 from synthetic
   validation before any ICU evaluation): the (run, arm) with the best synthetic score on the same
-  selection manifest is the primary. Run 2 (density sign) is the sign-convention ablation.
+  selection manifest is reported first. Run 2 (density sign) is the sign-convention ablation.
 - Metric: mean clinician one-to-many F1 (presentation metric), |score| > 0.75, CC > 250.
 - Support size n = 16, consensus >= 3 supports, 10 draws; paired pair-bootstrap difference versus
   arm A (Rad-Dino-CXR-Diff, one-to-many F1 0.510 on the same 100 pairs).
@@ -431,7 +451,7 @@ References on ICU-100 (same cleanup): arm A one-to-many 0.510, one-to-one 0.475 
 Itamar one-to-one 0.465; each clinician vs the other four, one-to-one 0.48-0.59 (mean ~0.55).
 Arm A was trained on the validation pathology families; the few-shot heads never see them.
 
-| Outcome | Criterion (primary head, n = 16) |
+| Outcome | Criterion (head reported first: cross-validated setting, and consensus supports at n = 16) |
 |---|---|
 | Works (minimum) | above its own n = 0 output and the training-free kNN/prototype baselines, and F1 rises from n = 1 to 64 |
 | Good | matches arm A: bootstrap CI of the difference includes 0, point estimate >= ~0.49 |
@@ -454,15 +474,16 @@ Secondary findings, reported whatever the outcome:
 
 - Reader adaptation: in the 5x5 support-reader x reference matrix, supports from reader X raise
   agreement with X more than with the other readers (diagonal > off-diagonal).
-- Support-format study (exploratory, added 2026-12-01 after run 2's ICU review;
+- Support-format study (added 2026-12-01 after run 2's ICU review;
   [icu_support_study.py](evaluation/icu_support_study.py), stage `support_study`): the same heads and
   queries with the clinicians' labels given to the supports as >= k of 5 (k = 1..5, k = 1 = every label),
   as votes (every label, 20% per clinician: vote-weighted cell fractions for 3-class heads, strength for
   label-value heads) and as one clinician's labels, scored against that clinician vs the others (own
   supports vs consensus supports and vs other clinicians' supports, paired pair-bootstrap CIs; one
   clinician's supports come from all 100 pairs, a pair that clinician left empty being a no-change
-  support). n 4/16/64,
-  5 draws. Reported, not used to pick the primary protocol (consensus >= 3).
+  support). n 4/16/64, 5 draws. Since 2026-12-02 it also reports, per head, the support format and n
+  chosen by cross-validation over the query groups, with paired differences vs consensus supports at
+  n = 16 and vs the support-free outputs (arm A, none, fsdiff n = 0).
 - Predicted area on the empty-consensus pairs (arm A: ~9-10% of the image); lower is better.
 - Mechanism comparison: whether fsdiff (M1-M4) beats every single-mechanism arm (dcama M1,
   memory M2, panet/alpnet M3, tasktoken M4).
@@ -576,8 +597,9 @@ Not yet implemented:
 7. `review` (any finished run, e.g. `CONFIG=configs/few_shot_6_9_12_run2_density.yaml`): ICU-100
    panels and clinician F1 at n 1/4/16/64 (consensus supports, 10 draws, arm A and training-free
    baselines alongside) plus synthetic validation panels, pushed to `review_outputs/`. Run 2's review
-   (2026-12-01) is the sign-convention ablation, run after the combined run 3-5 recipe was fixed; it
-   selects nothing, and the primary head stays the best synthetic head of runs 3-5 (section 6).
+   (2026-12-01) is the sign-convention ablation, run after the combined run 3-5 recipe was fixed; the
+   head reported first stays the best synthetic head of runs 3-5 (section 6).
+   `support_study` (same runs): support formats x n per head, and the cross-validated choice of both.
 8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
    `benchmark.json` and `val_selection_manifest.json` into its run root, then
@@ -628,6 +650,8 @@ Local CPU tests:
     run_icu at that threshold);
   - coarse_both / union-mission training and episode statistics;
   - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
+  - cross-validated choice of the ICU support format and n (held-out groups scored with a setting
+    chosen on the other groups; the bootstrap repeats the choice);
   - extra corpus folders and train-split no-change pairs as empty supports / queries (episodes unchanged
     when their probabilities are 0, patient-disjoint across sources, zero targets, end-to-end training);
   - T1wide families (larger labels than T1, lead-tier scenes), scene plan / first scene / like_corpus;

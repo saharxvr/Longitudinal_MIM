@@ -3,7 +3,7 @@
 Synthetic (held-out tasks, val or test split):
     python -m evaluation.evaluate_few_shot synthetic --run_root RUN --dataset_root DATA \
         --split val --output OUT [--val_store STORE]
-ICU-100 (exploratory, reused cohort; nothing is selected here):
+ICU-100 (reused cohort, also used for development; a setting chosen on it: icu_support_study's cross-validated F1):
     python -m evaluation.evaluate_few_shot icu --run_root RUN --clinical_root CLIN --output OUT \
         --support_modes consensus consensus_2 reader:Avi ... --arm_a_checkpoint A_BEST.pt \
         [--synthetic_supports DATA] [--retrieval] [--finetune_steps 20]
