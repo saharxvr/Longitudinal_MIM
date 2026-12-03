@@ -397,14 +397,22 @@ class FewShotTrainingTests(unittest.TestCase):
                 patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
             icu_breakdown.main(["--heads", f"a={self.root / 'eval_run'}:fsdiff", f"b={self.root / 'eval_run'}:none",
                                 "--clinical_root", "unused", "--output", str(breakdown), "--n", "2", "--draws", "2",
-                                "--groups", "3", "--device", "cpu", "--precision", "fp32"])
+                                "--groups", "3", "--bootstrap", "20", "--thresholds", "0.3", "0.75",
+                                "--relative", "0.5", "--device", "cpu", "--precision", "fp32"])
         result = json.loads((breakdown / "summary.json").read_text())
         self.assertEqual(set(result["predictors"]), {"a", "a_n0", "b"})
         self.assertEqual(set(result["per_pair"]["a"]), set(FakeICU().cases))
-        self.assertEqual(result["comparisons"][0]["predictors"], ["a", "b"])
-        self.assertIn("f1@0.5", result["predictors"]["a"])
-        self.assertTrue((breakdown / "confidence.png").is_file())
-        self.assertIn("## Confidence, sign and location", (breakdown / "index.md").read_text())
+        self.assertEqual([name for name, _ in result["comparisons"][0]["predictors"]], ["a", "b"])
+        row = result["predictors"]["a"]
+        self.assertEqual(set(row["f1"]), {"0.3", "0.75", "peak x0.5"})
+        self.assertEqual(set(row["choice"]), {"fixed", "peak-relative", "either"})
+        self.assertIn("ci95", row["choice"]["fixed"])
+        self.assertEqual(sum(row["choice"]["fixed"]["chosen_counts"].values()), 3)  # one choice per query group
+        for name in ("confidence.png", "thresholds.png"):
+            self.assertTrue((breakdown / name).is_file())
+        index = (breakdown / "index.md").read_text()
+        self.assertIn("## F1 by fixed threshold", index)
+        self.assertIn("## Threshold chosen on ICU, cross-validated", index)
 
         # The panels show the scored maps: run_icu's draw ensemble equals the re-computed panel ensemble.
         manifest = few_shot_manifests.icu_manifest(sorted(source.cases), sorted(source.cases), n_values=(2,),
@@ -771,16 +779,21 @@ class ICUScoringTests(unittest.TestCase):
         empty = np.zeros_like(marked)
         native = np.zeros((40, 40), np.float32)
         native[5:15, 5:15], native[30:35, 30:35] = 0.9, -0.9  # one region on the mark, one off any mark
-        row = icu_breakdown.pair_stats(native, [(marked, empty)] * 3, cc_cutoff=0)
-        self.assertAlmostEqual(row["f1@0.75"], 2 / 3)  # (1 + 1 matched) / (2 predicted + 1 reference)
+        annotations = [(marked, empty)] * 3
+        row = icu_breakdown.pair_stats(native, annotations, cc_cutoff=0)
+        reference, _ = few_shot_eval.icu_terms(native, annotations, 0.75, 0)  # same counts as the review's scorer
+        np.testing.assert_array_equal(row["terms"]["0.75"], reference)
+        np.testing.assert_array_equal(row["terms"]["peak x0.5"], reference)  # map / peak 0.9 -> +-1
+        self.assertAlmostEqual(row["f1"]["0.75"], 2 / 3)  # (1 + 1 matched) / (2 predicted + 1 reference)
         self.assertEqual((row["regions"], row["sign_pixels"], row["sign_agree_pixels"]), (2, 100, 100))
         self.assertEqual((row["scored_pixels"], row["scored_in_marks"]), (125, 100))
         self.assertAlmostEqual(row["inside_frac@0.75"], 1.0)
         self.assertAlmostEqual(row["outside_frac@0.75"], 25 / (1600 - 100))
         native[5:15, 5:15] = -0.9  # the same place with the wrong sign: no match, no sign agreement
-        flipped = icu_breakdown.pair_stats(native, [(marked, empty)] * 3, cc_cutoff=0)
-        self.assertEqual((flipped["f1@0.75"], flipped["sign_agree_pixels"]), (0.0, 0))
-        summary = icu_breakdown.aggregate([row, flipped], (0.3, 0.5, 0.75))
+        flipped = icu_breakdown.pair_stats(native, annotations, cc_cutoff=0)
+        self.assertEqual((flipped["f1"]["0.75"], flipped["sign_agree_pixels"]), (0.0, 0))
+        summary = icu_breakdown.aggregate([row, flipped])
+        self.assertAlmostEqual(summary["f1"]["0.75"], 2 / 6)  # pooled over the pairs: (1 + 1) / (4 + 2)
         self.assertAlmostEqual(summary["sign_agreement"], 0.5)
         self.assertEqual((summary["positive_regions"], summary["negative_regions"]), (1, 3))
         self.assertEqual(icu_breakdown.parse_heads(["x=/runs/r2:fsdiff", "r3:dcama"], "/base"),
