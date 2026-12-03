@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown | val_sweep
+#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -143,6 +143,13 @@ case "$stage" in
     python -u -m evaluation.val_threshold_sweep --runs_root "$(dirname "$RUN")" --dataset_root "$DATA" \
       --store "$VAL_STORE" --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
     publish "$out" "Few-shot synthetic validation by threshold" ;;
+  sign_audit)
+    # CPU: label-convention audit of CONFIG's training corpus under three rules (density / meaning as configured /
+    # meaning for every family): labels against the image direction and against appearance / disappearance, and
+    # how mixed each mission is. Published like review.
+    out="review_outputs/few_shot_sign_audit_$(basename "$CONFIG" .yaml)_$(date +%Y%m%d_%H%M)"
+    python -u -m training.sign_audit --config "$CONFIG" --output "$out" "$@"
+    publish "$out" "Few-shot label-convention audit of $(basename "$CONFIG" .yaml)" ;;
   episode_stats)
     # CPU check of episode settings before a run: per-level query target area and coarse share of CONFIG and
     # of any further configs given, next to the synthetic validation queries. E.g.

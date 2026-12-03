@@ -668,6 +668,36 @@ class FewShotTrainingTests(unittest.TestCase):
 
 
 class FewShotLossTests(unittest.TestCase):
+    def test_sign_audit_counts_label_conflicts_and_mission_mixing(self):
+        import tempfile
+
+        from training import sign_audit
+
+        def change(family, tier, mode, bright, dark):
+            sign = "positive" if bright >= dark else "negative"
+            return dict(family=family, tier=tier, compartment="lungs", timepoint=mode, realized=True, params={},
+                        positive_area=bright, negative_area=dark, gt_sign=sign)
+
+        scenes = [("p0", change("t1_grow", "T1", "appear", 80, 20)), ("p1", change("t1_grow", "T1", "resolve", 0, 100)),
+                  ("p0", change("bulla", "T2", "appear", 0, 50)), ("p1", change("bulla", "T2", "appear", 0, 50))]
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "manifest_scenes.jsonl").write_text("\n".join(json.dumps(dict(
+                patient_key=patient, split="train", corpus_tiers=["T1", "T2"], changes=[item]))
+                for patient, item in scenes) + "\n")
+            loaded, missing = sign_audit.load_scenes(folder, [str(Path(folder) / "absent")], ["T1", "T2"])
+        self.assertEqual((len(loaded), len(missing)), (4, 1))
+        weights = [0.25] * 4
+        density = sign_audit.audit(loaded, "density", {"bulla"}, weights)
+        self.assertAlmostEqual(density["families"]["T1|t1_grow|appear"]["appearance_conflict"], 0.2)  # darker part
+        self.assertAlmostEqual(density["families"]["T2|bulla|appear"]["appearance_conflict"], 1.0)  # new air = darker
+        self.assertEqual(density["summary"]["image_conflict"], 0.0)  # density labels follow the image by definition
+        meaning = sign_audit.audit(loaded, "meaning", {"bulla"}, weights)
+        self.assertAlmostEqual(meaning["families"]["T2|bulla|appear"]["image_conflict"], 1.0)
+        # "lungs, positive": the grow change's 80 brighter + labels and the bullae's 100 darker + labels (and 20 - )
+        self.assertAlmostEqual(meaning["missions"]["compartment|None|lungs|positive"]["image_mixing"], 80 / 200)
+        everything = sign_audit.audit(loaded, "meaning_all", set(), weights)
+        self.assertEqual(everything["summary"]["appearance_conflict"], 0.0)
+
     def test_v2_v3_configs_inherit_run3(self):
         import subprocess
         import sys
