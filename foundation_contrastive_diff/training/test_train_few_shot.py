@@ -414,6 +414,24 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertIn("## F1 by fixed threshold", index)
         self.assertIn("## Threshold chosen on ICU, cross-validated", index)
 
+        # Synthetic validation by threshold: at 0.5 it reproduces the score training recorded for the checkpoint.
+        from evaluation import val_threshold_sweep
+
+        sweep = self.root / "val_sweep"
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor):
+            val_threshold_sweep.main(["--heads", f"a={self.root / 'eval_run'}:fsdiff",
+                                      f"b={self.root / 'eval_run'}:none", "--dataset_root", str(self.root / "val"),
+                                      "--output", str(sweep), "--thresholds", "0.3", "0.5", "--region_n", "2",
+                                      "--device", "cpu", "--precision", "fp32"])
+        swept = json.loads((sweep / "summary.json").read_text())
+        for label in ("a", "b"):
+            self.assertAlmostEqual(swept["pixel"][label]["score"]["0.5"], swept["heads"][label]["val_selection_score"],
+                                   places=5)
+        self.assertEqual(set(swept["pixel"]["a"]["score"]), {"0.3", "0.5"})
+        self.assertEqual(set(swept["region"]["predictors"]), {"a", "a_n0", "b"})
+        self.assertIn("consolidation / appearance", (sweep / "index.md").read_text())
+        self.assertTrue((sweep / "val_thresholds.png").is_file())
+
         # The panels show the scored maps: run_icu's draw ensemble equals the re-computed panel ensemble.
         manifest = few_shot_manifests.icu_manifest(sorted(source.cases), sorted(source.cases), n_values=(2,),
                                                    draws=2, groups=3, seed=0)
@@ -688,18 +706,19 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual((run7.corpus_tiers, run7.empty_support_prob, run7.nochange_query_share),
                          (["T1", "T2", "T1wide", "T2near"], 0.05, 0.5))
         self.assertEqual(run7.nochange_root, run7.val_dataset_root)  # train split of the same pair set
-        self.assertEqual(trainer.branch_list(run7), trainer.branch_list(run6))
-        for key in ("epochs", "ema_decay", "label_mode", "coarse_prob", "level_weights"):
-            self.assertEqual(getattr(run7, key), getattr(run6, key))
+        # Run 7 is run 2's recipe (density sign, exact labels, run 2's mission weights, boolean heads) plus EMA.
+        self.assertEqual([name for name, _, _ in trainer.branch_list(run7)], ["fsdiff", "memory", "dcama", "none"])
+        for key in ("semantic_families", "label_mode", "level_weights", "label_values", "w_dice", "max_support"):
+            self.assertEqual(getattr(run7, key), getattr(run2, key))
+        self.assertEqual((run7.semantic_families, run7.label_mode, run7.ema_decay, run7.epochs), ([], "tight", 0.9995, 20))
+        self.assertEqual(trainer.episode_config(run7).label_mode, "tight")
         from data_generation import supervoxel_tasks
-        # Every anatomy-specific family, T2near included, carries the pathology-meaning sign.
         self.assertEqual(sorted(run6.semantic_families), supervoxel_tasks.family_names(("T2",)))
-        self.assertEqual(sorted(run7.semantic_families), supervoxel_tasks.family_names(("T2", "T2near")))
         ablation = trainer.load_config(root / "few_shot_6_9_12_run7_no_t2near.yaml")
         self.assertEqual(ablation.corpus_tiers, ["T1", "T2", "T1wide"])
-        for key in ("empty_support_prob", "nochange_query_share", "extra_corpus_roots", "epochs"):
+        for key in ("empty_support_prob", "nochange_query_share", "extra_corpus_roots", "epochs", "arms"):
             self.assertEqual(getattr(ablation, key), getattr(run7, key))
-        self.assertEqual(len({run6.run_root, run7.run_root, ablation.run_root}), 3)
+        self.assertEqual(len({run2.run_root, run6.run_root, run7.run_root, ablation.run_root}), 4)
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",

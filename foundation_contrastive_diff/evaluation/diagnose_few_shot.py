@@ -401,13 +401,14 @@ def write_index(report, output, run_name, episodes_drawn):
              "|---|---|---|---|---|---|---|---|"]
     for key, row in report["stats"].items():
         dice = row["dice_by_threshold"]
-        lines.append(f"| {key} | {row['images']} | {row['gt_foreground_mean']:.4f} | {row['active_fraction_mean']:.4f} "
-                     f"| {row['peak_abs_median']:.3f} | {f(dice.get('0.1'))} | {f(dice.get('0.3'))} | {f(dice.get('0.5'))} |")
+        lines.append(f"| {key.replace('|', ' / ')} | {row['images']} | {row['gt_foreground_mean']:.4f} "
+                     f"| {row['active_fraction_mean']:.4f} | {row['peak_abs_median']:.3f} | {f(dice.get('0.1'))} "
+                     f"| {f(dice.get('0.3'))} | {f(dice.get('0.5'))} |")
     lines += ["", "## Validation errors per task", "",
               "| head / task | GT area | predicted area | Dice | precision | recall | wrong sign | GT regions found "
               "| verdict |", "|---|---|---|---|---|---|---|---|---|"]
     for key, row in report["val_errors"].items():
-        lines.append(f"| {key} | {f(row['gt_area'])} | {f(row['predicted_area'])} | {f(row['dice'])} "
+        lines.append(f"| {key.replace('|', ' / ')} | {f(row['gt_area'])} | {f(row['predicted_area'])} | {f(row['dice'])} "
                      f"| {f(row['precision'])} | {f(row['recall'])} | {f(row['wrong_sign'])} "
                      f"| {f(row['gt_regions_found'])} | {row['verdict']} |")
     lines += ["", "## Panels", "",

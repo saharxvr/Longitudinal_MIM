@@ -1,7 +1,6 @@
 # Run 7 without T2near (optional ablation, FEW_SHOT_DIFF_PLAN.md section 4.7 / 7): the same run without the extra
 # corpus's T2near scenes, i.e. only generic changes and T2 anatomy edits. Measures what the near-pathology families
 # add on synthetic validation and ICU, and is the run that still supports the "unseen findings" claim.
-# The T2near names left in semantic_families are unused (no loaded scene contains a T2near change).
 base: few_shot_6_9_12_run7_wide_empty.yaml
 corpus_tiers: [T1, T2, T1wide]
 run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_no_t2near

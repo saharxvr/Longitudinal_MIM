@@ -20,9 +20,14 @@ dcama +0.04, fsdiff -0.04, memory -0.02 (best vs best). Head reported first (bes
 section 6): dcama_mixed. No fixed primary ICU result since 2026-12-02: ICU settings may be chosen, and are
 reported with their cross-validated F1 (section 6). Run 2 support study: union (>= 1 of 5) and Nitzan's
 supports beat consensus by +0.06-0.12 for every head (best: 0.423 vs arm A 0.507); no reader adaptation.
-Next: run 6 (4 heads, 16 epochs, EMA weights, ICU-style episodes), then run 7 (empty supports from
-no-change pairs, larger generic changes and the near-pathology T2near families; section 4.7), optionally
-run 7 without T2near, and a val-calibrated threshold as a secondary metric.
+Run 6 (2026-12-03): synthetic best 0.41-0.43; ICU 0.24-0.28 even with the support setting chosen on ICU.
+ICU breakdown (2026-12-03, union supports, n = 16, threshold chosen on ICU and cross-validated): run 2
+fsdiff / memory 0.438 / 0.441 vs arm A 0.519 (about -0.08, CI reaching 0); combined boolean heads 0.36-0.40;
+run 6 0.35-0.37. The few-shot heads want low thresholds (0.05-0.5; arm A 0.6). The meaning-based sign cut
+F1 on resolving (negative) findings; run 6's coarse labels gave faint maps (section 4.7).
+Next: run 7 on run 2's recipe (density sign, exact labels, boolean heads, EMA) with empty supports from
+no-change pairs, larger generic changes and the near-pathology T2near families (section 4.7), optionally
+run 7 without T2near; few-shot heads reported at their cross-validated threshold.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
@@ -321,7 +326,19 @@ pathologies must stay unseen. Instead, run 6 makes the training missions look li
 
 ### 4.7 Run 7: empty supports, larger generic changes, near-pathology families (declared 2026-12-02)
 
-Run 6's recipe plus three training-data additions (`few_shot_6_9_12_run7_wide_empty.yaml`):
+Run 2's recipe (changed from run 6's on 2026-12-03, see below) plus three training-data additions
+(`few_shot_6_9_12_run7_wide_empty.yaml`): density sign for every family (`semantic_families: []`), exact
+labels, run 2's mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.9995), 20 epochs.
+
+- Why run 2's recipe (ICU breakdown, `review_outputs/few_shot_icu_breakdown_*`, union supports, n = 16):
+  - Meaning-based sign (runs 3-6): the combined run's boolean heads differ from run 2 only in the sign rule.
+    Sign agreement inside the clinicians' marks is unchanged (~0.76), but F1 on resolving (negative)
+    findings fell (dcama 0.37 -> 0.29, fsdiff 0.38 -> 0.31, memory 0.40 -> 0.11) and the support-free fsdiff
+    predicts 30 instead of 86 negative regions: with darkening sometimes "positive" (new air, bulla), the
+    heads stopped calling darkening negative, while on ICU most darkening is resolving opacity.
+  - Run 6 (coarse labels, broad missions): faint maps (mean |score| inside the marks 0.17-0.20 vs 0.32-0.40
+    for run 2; scored area at 0.75 under 2% of the image) and, at matched coverage, worse placement.
+  - Run 2 is also the best ICU model at every threshold (cross-validated 0.44 vs 0.36-0.40 and 0.35-0.37).
 
 - Empty supports. ICU single-clinician support pools contain pairs that clinician left unmarked (2-8%),
   but no training support was ever empty. `empty_support_prob: 0.05`: each support is independently
@@ -344,9 +361,9 @@ Run 6's recipe plus three training-data additions (`few_shot_6_9_12_run7_wide_em
   7-22% for `t1w_haze` and 2-9% for `t1w_texture`.
 - Near-pathology families (tier `T2near`, added to run 7 on 2026-12-02; first planned as an ablation
   only): lobar collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing
-  (`bronchial_wall_thickening`) and vascular change. Like T2 they are labeled by pathology meaning
-  (`semantic_families`): a new pneumomediastinum darkens the image but is an appearance, as a new
-  pneumothorax is in validation. All were realized in the real-CT preview (bronchial wall thickening
+  (`bronchial_wall_thickening`) and vascular change. With run 2's recipe they carry the density sign like
+  every family (a new pneumomediastinum is negative; first planned with the meaning-based sign, changed
+  2026-12-03). All were realized in the real-CT preview (bronchial wall thickening
   3 of 4 samples). They are not the validation pathologies, but they resemble them (collapse ~
   consolidation, fissural fluid / pleural thickening ~ effusion, pneumomediastinum ~ pneumothorax,
   cuffing / vascular change ~ fluid overload). So for run 7 the synthetic validation is no longer a
@@ -604,8 +621,9 @@ Not yet implemented:
    episodes vs validation with the evaluated heads, with example panels; `icu_breakdown`: heads of several
    runs on ICU side by side (F1 over a sweep of fixed thresholds and of thresholds relative to each map's
    peak, the threshold chosen on ICU with cross-validation over the query groups and paired with arm A,
-   predicted area, confidence inside / outside the clinicians' marks, sign agreement); all published to
-   `review_outputs/`.
+   predicted area, confidence inside / outside the clinicians' marks, sign agreement); `val_sweep`: the same
+   heads on synthetic validation by threshold (pixel Dice, the selection metric, and region F1 with ellipse
+   supports); all published to `review_outputs/`.
 8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
    `benchmark.json` and `val_selection_manifest.json` into its run root, then
@@ -658,6 +676,7 @@ Local CPU tests:
   - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
   - diagnose of the best heads with its example panels and index.md; training curves from metrics.csv;
   - ICU breakdown statistics (F1 by threshold, confidence inside / outside marks, sign agreement, end to end);
+  - validation by threshold (reproduces training's selection score at 0.5);
   - cross-validated choice of the ICU support format and n (held-out groups scored with a setting
     chosen on the other groups; the bootstrap repeats the choice);
   - extra corpus folders and train-split no-change pairs as empty supports / queries (episodes unchanged

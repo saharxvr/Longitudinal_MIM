@@ -1,26 +1,25 @@
-# Run 7 (declared 2026-12-02; FEW_SHOT_DIFF_PLAN.md section 4.7): run 6's recipe (heads, 16 epochs, EMA, coarse_both,
-# union missions) plus
+# Run 7 (declared 2026-12-02, recipe changed 2026-12-03; FEW_SHOT_DIFF_PLAN.md section 4.7): run 2's recipe, which
+# scored best on ICU-100 (density sign for every family, exact labels, run 2's mission weights, boolean heads), with
+# four heads, EMA weights and three training-data additions:
 #   empty supports: each support is a train-split no-change pair of the pathology set with p = 0.05 (at least one
 #     real support kept), like an ICU pair a clinician left unmarked; half of the empty queries are such pairs.
 #     Train split only: patients disjoint from the validation and test pairs. Store: stage nochange_store.
 #   larger generic changes: the extra corpus adds 2 scenes per train CT led by a T1wide change (regions of 18-40%
 #     of the lung scale with soft edges, or faint graded haze over part of one lung; no pathology shape).
-#   near-pathology families (T2near, decided 2026-12-02): the extra corpus's other 2 scenes per CT, led by lobar
-#     collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing or vascular change.
-#     They resemble the validation pathologies, so validation is no longer a fully unseen-task test for this run
-#     (the ablation few_shot_6_9_12_run7_no_t2near.yaml is). Labeled by pathology meaning like T2 (a new
-#     pneumomediastinum darkens the image but is an appearance).
+#   near-pathology families (T2near): the extra corpus's other 2 scenes per CT, led by lobar collapse, fissural
+#     fluid, pleural thickening, pneumomediastinum, peribronchial cuffing or vascular change. They resemble the
+#     validation pathologies, so validation is no longer a fully unseen-task test for this run (the ablation
+#     few_shot_6_9_12_run7_no_t2near.yaml is). Density sign like every family (semantic_families: [] from run 2).
+# Why run 2's recipe (ICU breakdown 2026-12-03): the meaning-based sign (runs 3-6) cut F1 on resolving findings
+# (negative regions) and run 6's coarse labels / broad missions gave faint, blurred maps.
 # Before training: the extra corpus (GEN_OUT=<extra> ... generate_launch, manifest, scene_store) and the no-change
 # store (nochange_store); then CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh
-# episode_stats, and train like run 6 (copy benchmark.json and val_selection_manifest.json into run_root first).
-base: few_shot_6_9_12_run6_coarse_union.yaml
+# episode_stats, and train (copy benchmark.json and val_selection_manifest.json into run_root first).
+base: few_shot_6_9_12_run2_density.yaml
+arms: [fsdiff, memory, dcama, none]
+ema_decay: 0.9995
+epochs: 20
 corpus_tiers: [T1, T2, T1wide, T2near]
-semantic_families: [heart_resize, pericardial_shell, mediastinal_widening, mediastinal_mass, mediastinal_shift,
-                    tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift,
-                    free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule,
-                    cavity, bulla, calcified_dot, lobar_hyperlucency,
-                    lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening,
-                    vessel_change]
 extra_corpus_roots: [/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_extra]
 nochange_root: /cs/labs/josko/sahar_aharon/fcd_train
 nochange_store: /cs/labs/josko/sahar_aharon/fcd_fewshot_nochange_store

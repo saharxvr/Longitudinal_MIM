@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown
+#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown | val_sweep
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -134,6 +134,15 @@ case "$stage" in
     python -u -m evaluation.icu_breakdown --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
       --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
     publish "$out" "Few-shot ICU breakdown: why the runs differ" ;;
+  val_sweep)
+    # Synthetic validation by score threshold: heads of several runs (--heads label=<run name>:<head> ...) on the
+    # selection manifest; pixel Dice (the selection metric, n 1/4/16) and region F1 (the ICU rule, ellipse supports,
+    # n = 16) per threshold, per task at the best threshold. Published like review.
+    review_inputs
+    out="review_outputs/few_shot_val_sweep_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.val_threshold_sweep --runs_root "$(dirname "$RUN")" --dataset_root "$DATA" \
+      --store "$VAL_STORE" --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
+    publish "$out" "Few-shot synthetic validation by threshold" ;;
   episode_stats)
     # CPU check of episode settings before a run: per-level query target area and coarse share of CONFIG and
     # of any further configs given, next to the synthetic validation queries. E.g.
