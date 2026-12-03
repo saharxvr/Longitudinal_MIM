@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | curves
+#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -125,6 +125,15 @@ case "$stage" in
     out="review_outputs/few_shot_curves_$(date +%Y%m%d_%H%M)"
     python -u -m evaluation.plot_few_shot_curves --runs_root "$(dirname "$RUN")" --runs "${runs[@]}" --output "$out"
     publish "$out" "Few-shot training curves: ${runs[*]}" ;;
+  icu_breakdown)
+    # Why the runs differ on ICU-100: heads of several runs side by side (--heads label=<run name>:<head> ...),
+    # union supports at n = 16 by default; F1 at several thresholds, predicted area, confidence inside / outside the
+    # clinicians' marks, sign agreement, F1 per sign, the pairs that differ most. Published like review.
+    review_inputs
+    out="review_outputs/few_shot_icu_breakdown_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_breakdown --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
+      --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
+    publish "$out" "Few-shot ICU breakdown: why the runs differ" ;;
   episode_stats)
     # CPU check of episode settings before a run: per-level query target area and coarse share of CONFIG and
     # of any further configs given, next to the synthetic validation queries. E.g.

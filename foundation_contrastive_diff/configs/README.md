@@ -36,6 +36,10 @@ CONFIG=configs/few_shot_6_9_12_run2_density.yaml nohup bash training/run_few_sho
 #    validation tasks with the evaluated heads (--best), both pushed to review_outputs/
 bash training/run_few_shot.sh curves
 CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot.sh diagnose --best
+#    Why runs differ on ICU: heads of several runs side by side (union supports, n = 16): F1 by threshold,
+#    predicted area, confidence inside / outside the clinicians' marks, sign agreement, pairs that differ most
+bash training/run_few_shot.sh icu_breakdown --heads r2=run_few_shot_6_9_12:dcama \
+  comb=run_few_shot_6_9_12_combined:dcama_boolean --compare r2 comb
 # 6) Run 6 (episodes toward the ICU mission, plan 4.6): compare its episodes with the combined run's (CPU),
 #    then train it like step 3 with CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml
 CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh episode_stats \

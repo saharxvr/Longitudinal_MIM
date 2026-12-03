@@ -601,7 +601,9 @@ Not yet implemented:
    head reported first stays the best synthetic head of runs 3-5 (section 6).
    `support_study` (same runs): support formats x n per head, and the cross-validated choice of both.
    `curves` (CPU): per-epoch training loss / Dice and validation scores of runs; `diagnose --best`: training
-   episodes vs validation with the evaluated heads, with example panels; both published to `review_outputs/`.
+   episodes vs validation with the evaluated heads, with example panels; `icu_breakdown`: heads of several
+   runs on ICU side by side (F1 by threshold, predicted area, confidence inside / outside the clinicians'
+   marks, sign agreement); all published to `review_outputs/`.
 8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
    `benchmark.json` and `val_selection_manifest.json` into its run root, then
@@ -653,6 +655,7 @@ Local CPU tests:
   - coarse_both / union-mission training and episode statistics;
   - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
   - diagnose of the best heads with its example panels and index.md; training curves from metrics.csv;
+  - ICU breakdown statistics (F1 by threshold, confidence inside / outside marks, sign agreement, end to end);
   - cross-validated choice of the ICU support format and n (held-out groups scored with a setting
     chosen on the other groups; the bootstrap repeats the choice);
   - extra corpus folders and train-split no-change pairs as empty supports / queries (episodes unchanged
