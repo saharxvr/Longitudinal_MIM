@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study
+#   | eval_synthetic | eval_icu | review | support_study | curves
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -110,9 +110,21 @@ case "$stage" in
   benchmark)
     python -u -m training.train_few_shot --config "$CONFIG" --benchmark "$@" | tee "$RUN/benchmark.log" ;;
   diagnose)
-    # Read-only check of <run>/last.pt (threshold sweep, activity, domain stats); safe during training.
-    python -u -m evaluation.diagnose_few_shot --config "$CONFIG" \
-      --output "$RUN/diagnose_$(date +%Y%m%d_%H%M%S)" "$@" ;;
+    # Read-only check of <run>/last.pt, or of the evaluated best_<name>.pt heads with --best (threshold sweep on
+    # training episodes vs validation, per-task errors, example panels of training episodes and validation tasks);
+    # safe during training. Published to review_outputs/ like review (PUBLISH=0 keeps it local).
+    out="review_outputs/few_shot_diagnose_$(basename "$RUN")_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.diagnose_few_shot --config "$CONFIG" --output "$out" "$@"
+    publish "$out" "Few-shot diagnose of $(basename "$RUN"): training episodes vs validation, example panels" ;;
+  curves)
+    # CPU: per-epoch training loss, training Dice and validation scores (exact / shuffled / ellipse supports,
+    # n = 1/4/16) of run folders or names under the runs folder (default: run 2, the combined run, run 6),
+    # published to review_outputs/ like review.
+    runs=("$@")
+    (( ${#runs[@]} )) || runs=(run_few_shot_6_9_12 run_few_shot_6_9_12_combined run_few_shot_6_9_12_run6_coarse_union)
+    out="review_outputs/few_shot_curves_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.plot_few_shot_curves --runs_root "$(dirname "$RUN")" --runs "${runs[@]}" --output "$out"
+    publish "$out" "Few-shot training curves: ${runs[*]}" ;;
   episode_stats)
     # CPU check of episode settings before a run: per-level query target area and coarse share of CONFIG and
     # of any further configs given, next to the synthetic validation queries. E.g.

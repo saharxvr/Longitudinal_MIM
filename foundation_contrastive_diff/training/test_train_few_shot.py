@@ -220,6 +220,11 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(set(report["val_magnitude"]), {"dcama_mixed", "fsdiff_continuous"})
         self.assertIn("dcama_boolean|consolidation|appearance", report["val_errors"])
         diagnose_few_shot.print_errors(report)
+        best = diagnose_few_shot.diagnose(cfg, self.root / "combined_run", FakeBackbone(), episodes=2, val_n=2,
+                                          val_queries=2, best=True, arms=["dcama_mixed", "none_boolean"],
+                                          output=self.root / "combined_diag")
+        self.assertEqual(best["checkpoint_epoch"], {"dcama_mixed": 1, "none_boolean": 1})  # epochs of best_<name>.pt
+        self.assertIn("dcama_mixed (best, epoch 1)", (self.root / "combined_diag" / "index.md").read_text())
         with self.assertRaises(ValueError):  # a 6-channel head needs a support style
             few_shot_eval.HeadPredictor(branches["dcama_mixed"]["head"], True, "cpu")
         cfg.branches = ["dcama:graded"]
@@ -244,10 +249,21 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(set(report["image_intensity"]), {"train", "val"})
         self.assertTrue((self.root / "diag" / "diagnose.png").is_file())
         self.assertTrue((self.root / "diag" / "diagnose_val_tasks.png").is_file())
+        self.assertTrue((self.root / "diag" / "diagnose_episodes.png").is_file())
+        self.assertIn("Training episodes vs validation", (self.root / "diag" / "index.md").read_text())
         self.assertEqual(len(report["val_errors"]), len(self.cfg.arms) * 2)  # 2 fixture tasks
         self.assertIn("verdict", report["val_errors"]["fsdiff|consolidation|appearance"])
         diagnose_few_shot.print_table(report)
         diagnose_few_shot.print_errors(report, self.cfg.arms)
+        from evaluation import plot_few_shot_curves
+
+        plot_few_shot_curves.main(["--runs", str(self.root / "diag_run"), "--output", str(self.root / "curves")])
+        row = json.loads((self.root / "curves" / "summary.json").read_text())["diag_run"]["fsdiff"]
+        self.assertEqual((row["epochs"], row["best_epoch"], row["last_epoch"]), (1, 1, 1))
+        self.assertIsNotNone(row["val_n1_at_best"])  # read from validation_epoch001.json
+        self.assertIsNotNone(row["train_loss_last"])
+        for name in ("diag_run.png", "overview.png", "index.md"):
+            self.assertTrue((self.root / "curves" / name).is_file())
 
     def test_task_errors_name_the_dominant_error(self):
         from evaluation.diagnose_few_shot import TaskErrors

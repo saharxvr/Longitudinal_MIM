@@ -600,6 +600,8 @@ Not yet implemented:
    (2026-12-01) is the sign-convention ablation, run after the combined run 3-5 recipe was fixed; the
    head reported first stays the best synthetic head of runs 3-5 (section 6).
    `support_study` (same runs): support formats x n per head, and the cross-validated choice of both.
+   `curves` (CPU): per-epoch training loss / Dice and validation scores of runs; `diagnose --best`: training
+   episodes vs validation with the evaluated heads, with example panels; both published to `review_outputs/`.
 8. Run 6 (section 4.6), after the combined run: `CONFIG=configs/few_shot_6_9_12_combined.yaml bash
    training/run_few_shot.sh episode_stats configs/few_shot_6_9_12_run6_coarse_union.yaml` (CPU), copy
    `benchmark.json` and `val_selection_manifest.json` into its run root, then
@@ -650,6 +652,7 @@ Local CPU tests:
     run_icu at that threshold);
   - coarse_both / union-mission training and episode statistics;
   - EMA weights (averaging step, validated and saved weights, exact resume, diagnose);
+  - diagnose of the best heads with its example panels and index.md; training curves from metrics.csv;
   - cross-validated choice of the ICU support format and n (held-out groups scored with a setting
     chosen on the other groups; the bootstrap repeats the choice);
   - extra corpus folders and train-split no-change pairs as empty supports / queries (episodes unchanged
