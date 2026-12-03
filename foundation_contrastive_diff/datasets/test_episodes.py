@@ -213,6 +213,57 @@ class EpisodeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 episodes.SceneCorpus(root, semantic_families=["free_air"])
 
+    def test_pure_missions_label_by_appearance_split_by_direction_and_skip_two_sided(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build_corpus(root)
+            path = root / "manifest_scenes.jsonl"
+            records = [json.loads(line) for line in path.read_text().splitlines()]
+            modes = ("appear", "resolve", "progress", "regress")
+            for index, record in enumerate(records):
+                for change in record["changes"]:
+                    change["timepoint"] = modes[index % 4]
+                    if change["family"] == "heart_resize":
+                        change["params"] = dict(scale=0.9 if (index // 4) % 2 else 1.1)
+            records[0]["changes"][0]["gt_sign"] = "mixed"  # a two-sided change (e.g. a shift): never a mission
+            path.write_text("".join(json.dumps(record) + "\n" for record in records))
+            density = episodes.SceneCorpus(root)
+            pure = episodes.SceneCorpus(root, label_rule="pure")
+            directions = set()
+            for row, record in enumerate(pure.records):
+                for position, change in enumerate(record["changes"]):
+                    original, relabeled = density.maps(row)[position], pure.maps(row)[position]
+                    if change["density_gt_sign"] == "mixed":
+                        self.assertIs(change["mission"], False)
+                        torch.testing.assert_close(relabeled, original)  # keeps its density map as a distractor
+                        self.assertFalse(any(episodes.Task.from_change(level, dict(change, appearance_direction=d))
+                                             .matches(change) for level in episodes.LEVELS for d in ("dense", "lucent")))
+                        continue
+                    sign = episodes._semantic_sign(change)
+                    torch.testing.assert_close(relabeled, sign * original.abs())
+                    brightens = (change["density_gt_sign"] == "positive") == (sign > 0)
+                    self.assertEqual(change["appearance_direction"], "dense" if brightens else "lucent")
+                    directions.add(change["appearance_direction"])
+            self.assertEqual(directions, {"dense", "lucent"})
+            for level in episodes.LEVELS:  # every mission carries its direction: none mixes dense and lucent
+                self.assertTrue(pure.index[level])
+                self.assertTrue(all(key.endswith(("|dense", "|lucent")) for key in pure.index[level]))
+                # scene 0's only change is the two-sided one: it is in no mission (but stays a distractor scene)
+                self.assertFalse(any(0 in rows for rows in pure.index[level].values()))
+            sampler = episodes.EpisodeSampler(pure, episodes.EpisodeConfig(
+                level_weights=(0, 0, 0, 1), zero_support_prob=1.0, max_support=4))
+            rng = np.random.default_rng(0)
+            seen = set()
+            for _ in range(12):  # zero supports only where the direction needs no example (dense)
+                episode = sampler.sample(rng)
+                seen.add(episode["task"].direction)
+                self.assertEqual(len(episode["supports"]) == 0, episode["task"].direction == "dense")
+            self.assertEqual(seen, {"dense", "lucent"})
+            with self.assertRaises(ValueError):
+                episodes.SceneCorpus(root, label_rule="pure", semantic_families=["free_air"])
+            with self.assertRaises(ValueError):
+                episodes.SceneCorpus(root, label_rule="density")
+
     def test_store_matches_files(self):
         store = build_scene_store(self.root, self.root / "_store_test")
         stored = episodes.SceneCorpus(self.root, store=store)

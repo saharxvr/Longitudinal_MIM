@@ -27,7 +27,7 @@ import numpy as np
 import torch
 
 from datasets.augmentations import augment_cxr
-from datasets.episodes import EpisodeConfig, EpisodeDataset, NoChangePairs, SceneCorpus, materialize
+from datasets.episodes import LABEL_RULES, EpisodeConfig, EpisodeDataset, NoChangePairs, SceneCorpus, materialize
 from evaluation import few_shot_eval, few_shot_manifests
 from losses.few_shot_losses import masked_three_class_loss, soft_grid_loss
 from models.few_shot_head import (LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, VALUE_LABEL_CHANNELS,
@@ -55,7 +55,8 @@ DEFAULTS = dict(
     val_dataset_root=None, val_store=None, val_cache_pairs=1200, val_shuffle_check=True, val_ellipse_check=True,
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
     benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0,
-    extra_corpus_roots=[], nochange_root=None, nochange_store=None, empty_support_prob=0.0, nochange_query_share=0.0)
+    extra_corpus_roots=[], nochange_root=None, nochange_store=None, empty_support_prob=0.0, nochange_query_share=0.0,
+    label_rule="semantic")
 
 
 def sha256(path):
@@ -92,6 +93,8 @@ def validate(cfg):
         raise ValueError("ema_decay must be in [0, 1) (0 = no weight averaging)")
     if (cfg.empty_support_prob or cfg.nochange_query_share) and not cfg.nochange_root:
         raise ValueError("empty_support_prob / nochange_query_share need nochange_root (the pathology pair set)")
+    if cfg.label_rule not in LABEL_RULES or (cfg.label_rule == "pure" and cfg.semantic_families):
+        raise ValueError(f"label_rule must be one of {LABEL_RULES}; 'pure' needs semantic_families: []")
     branches = branch_list(cfg)
     if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
             or len({name for name, _, _ in branches}) != len(branches)):
@@ -230,7 +233,7 @@ def episode_config(cfg, **overrides):
 
 def make_corpus(cfg):
     return SceneCorpus(cfg.corpus_root, tuple(cfg.corpus_tiers), cfg.corpus_store, cfg.semantic_families,
-                       cfg.extra_corpus_roots)
+                       cfg.extra_corpus_roots, cfg.label_rule)
 
 
 def make_nochange(cfg):

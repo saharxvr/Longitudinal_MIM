@@ -47,6 +47,7 @@ from models.few_shot_head import LABEL_VALUES
 
 LEVELS = ("fine", "family", "compartment", "any")
 LABEL_MODES = ("tight", "coarse_support", "coarse_both")
+LABEL_RULES = ("semantic", "pure")  # semantic: semantic_families by meaning, the rest by density; pure: pure_label
 COARSE_VARIANTS = dict(ellipse=0.6, bbox=0.15, dilate=0.1, erode=0.05, drop=0.1)
 SIZE = 512
 NO_CHANGE = "nochange"  # episode item (NO_CHANGE, index into NoChangePairs)
@@ -66,9 +67,12 @@ class Task:
     family: Optional[str] = None
     compartment: Optional[str] = None
     sign: Optional[str] = None
+    direction: Optional[str] = None  # label_rule "pure": appearance direction of the mission (dense / lucent)
 
     def matches(self, change):
-        if not change.get("realized"):
+        if not change.get("realized") or change.get("mission") is False:
+            return False
+        if self.direction is not None and change.get("appearance_direction") != self.direction:
             return False
         if self.level == "any":
             return True
@@ -82,17 +86,19 @@ class Task:
 
     @property
     def key(self):
-        return "|".join(str(value) for value in (self.level, self.family, self.compartment, self.sign))
+        parts = (self.level, self.family, self.compartment, self.sign) + ((self.direction,) if self.direction else ())
+        return "|".join(str(value) for value in parts)
 
     @staticmethod
     def from_change(level, change):
+        direction = change.get("appearance_direction")
         if level == "fine":
-            return Task("fine", family=change["family"], sign=change["gt_sign"])
+            return Task("fine", family=change["family"], sign=change["gt_sign"], direction=direction)
         if level == "family":
-            return Task("family", family=change["family"])
+            return Task("family", family=change["family"], direction=direction)
         if level == "compartment":
-            return Task("compartment", compartment=change["compartment"], sign=change["gt_sign"])
-        return Task("any")
+            return Task("compartment", compartment=change["compartment"], sign=change["gt_sign"], direction=direction)
+        return Task("any", direction=direction)
 
 
 @dataclass
@@ -134,9 +140,19 @@ class SceneCorpus:
     progresses is positive over its whole extent, one that resolves or regresses is negative, whatever the
     density does (a new bulla darkens the image but is an appearance). PATHOLOGY_DIRECTION flips families
     whose edit can undo the pathology (a shrinking heart = cardiomegaly resolving).
+
+    label_rule "pure" (pure missions): every change is labeled by appearance (+) / disappearance (-) of its own
+    change and gets the image direction of its appearance ("dense": appearing brightens, "lucent": appearing
+    darkens); every mission carries that direction, so no mission mixes the two (pure_label). Two-sided changes
+    (density "mixed": a shift brightens one side and darkens the other) are never a mission, only distractors.
     """
 
-    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=(), extra_roots=()):
+    def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=(), extra_roots=(),
+                 label_rule="semantic"):
+        if label_rule not in LABEL_RULES:
+            raise ValueError(f"label_rule must be one of {LABEL_RULES}")
+        if label_rule == "pure" and semantic_families:
+            raise ValueError("label_rule 'pure' labels every family by appearance; leave semantic_families empty")
         self.root = Path(root)
         allowed = set(allowed_tiers)
         sources = [(self.root, store if store is not None else self.root / "_store")]
@@ -155,22 +171,33 @@ class SceneCorpus:
         if len({record["scene_id"] for record in self.records}) != len(self.records):
             raise ValueError("Scene ids repeat across corpora (generate extra corpora with --first_scene)")
         self.store = self._stores[0]
+        self.label_rule = label_rule
         self.semantic_families = frozenset(semantic_families)
         self._semantic: Dict[int, List[tuple]] = {}
         for row, record in enumerate(self.records):
             for position, change in enumerate(record["changes"]):
-                if change.get("realized") and change["family"] in self.semantic_families:
+                if not change.get("realized"):
+                    continue
+                if label_rule == "pure":
+                    mission, sign, direction = pure_label(change)
+                    change["density_gt_sign"], change["mission"] = change["gt_sign"], mission
+                    if not mission:
+                        continue  # two-sided: keeps its density map, never a target
+                    change["appearance_direction"] = direction
+                elif change["family"] in self.semantic_families:
                     sign = _semantic_sign(change)
                     change["density_gt_sign"] = change["gt_sign"]
-                    change["gt_sign"] = "positive" if sign > 0 else "negative"
-                    self._semantic.setdefault(row, []).append((position, sign))
+                else:
+                    continue
+                change["gt_sign"] = "positive" if sign > 0 else "negative"
+                self._semantic.setdefault(row, []).append((position, sign))
         self.patients = [record["patient_key"] for record in self.records]
         self._ellipses: Dict[int, list] = {}
         self.index: Dict[str, Dict[str, List[int]]] = {level: {} for level in LEVELS}
         self.tasks: Dict[str, Task] = {}
         for row, record in enumerate(self.records):
             for change in record["changes"]:
-                if not change.get("realized"):
+                if not change.get("realized") or change.get("mission") is False:
                     continue
                 for level in LEVELS:
                     task = Task.from_change(level, change)
@@ -258,6 +285,19 @@ def _semantic_sign(change):
                          f"got {mode!r}")
     direction = PATHOLOGY_DIRECTION.get(change["family"])
     return sign * (direction(change.get("params") or {}) if direction else 1)
+
+
+def pure_label(change):
+    """label_rule "pure": (is a mission, appearance sign, appearance direction). The appearance sign is the
+    change's timepoint mode (x PATHOLOGY_DIRECTION); the direction is what the image does when the change
+    appears: "dense" (brightens) or "lucent" (darkens), from the density footprint and the mode (a resolving
+    densification darkens the current image but is a dense change). Two-sided changes (density "mixed")
+    are no mission."""
+    density = change.get("density_gt_sign", change["gt_sign"])
+    if density not in ("positive", "negative"):
+        return False, None, None
+    sign = _semantic_sign(change)
+    return True, sign, "dense" if (density == "positive") == (sign > 0) else "lucent"
 
 
 def task_target(maps, changes, task, threshold=0.001):
@@ -381,7 +421,8 @@ class EpisodeSampler:
         query_patients = {self.patient(item) for item in queries}
         pool = [row for row in positives if corpus.patients[row] not in query_patients]
         if support_size is None:
-            zero = level == "any" and rng.random() < config.zero_support_prob
+            # Without supports a pure mission's direction is unknown: zero supports only for dense (or undirected) tasks.
+            zero = level == "any" and task.direction in (None, "dense") and rng.random() < config.zero_support_prob
             support_size = 0 if zero else log_uniform_int(rng, config.max_support)
         support_size = min(support_size, len(pool))
         if support_size == 0 and level != "any":

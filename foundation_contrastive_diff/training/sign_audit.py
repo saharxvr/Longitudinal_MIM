@@ -9,6 +9,9 @@ negative_area of its map). Three labeling rules are compared:
   meaning      the config's semantic_families labeled + / - over the whole change by appearance / disappearance,
                the other families by density (runs 3-6)
   meaning_all  every family labeled by appearance / disappearance of its own change (T1 included)
+  pure         like meaning_all, and every mission also carries the appearance direction (dense: appearing
+               brightens / lucent: appearing darkens), so no mission mixes the two; two-sided changes (density
+               "mixed", e.g. shifts) are no mission (episodes.pure_label, label_rule "pure")
 
 The appearance sign of a change is its mode's sign (appear / progress +, resolve / regress -) times the family's
 direction (episodes.PATHOLOGY_DIRECTION: heart enlargement, diaphragm elevation). Per rule:
@@ -34,9 +37,9 @@ from pathlib import Path
 
 import numpy as np
 
-from datasets.episodes import LEVELS, Task, _semantic_sign
+from datasets.episodes import LEVELS, Task, _semantic_sign, pure_label
 
-RULES = ("density", "meaning", "meaning_all")
+RULES = ("density", "meaning", "meaning_all", "pure")
 POSITIVE, NEGATIVE = 0, 1  # index of + / - in the [label, image, appearance] cells
 
 
@@ -58,8 +61,8 @@ def load_scenes(corpus_root, extra_roots, tiers):
 
 
 def label_change(change, rule, semantic):
-    """(mission sign of the change, cells [label, image, appearance] of its labeled area); None if its mode has
-    no appearance sign (e.g. stable)."""
+    """(mission sign, appearance direction or None, cells [label, image, appearance] of its labeled area); None if
+    the change has no appearance sign (e.g. stable) or is no mission (pure rule: two-sided changes)."""
     try:
         appearance = _semantic_sign(change)
     except ValueError:
@@ -67,11 +70,16 @@ def label_change(change, rule, semantic):
     bright, dark = float(change.get("positive_area", 0)), float(change.get("negative_area", 0))
     shown = POSITIVE if appearance > 0 else NEGATIVE
     cells = np.zeros((2, 2, 2))
-    if rule == "meaning_all" or (rule == "meaning" and change["family"] in semantic):
+    direction = None
+    if rule == "pure":
+        mission, _, direction = pure_label(change)
+        if not mission:
+            return None
+    if rule in ("meaning_all", "pure") or (rule == "meaning" and change["family"] in semantic):
         cells[shown, POSITIVE, shown], cells[shown, NEGATIVE, shown] = bright, dark
-        return ("positive" if appearance > 0 else "negative"), cells
+        return ("positive" if appearance > 0 else "negative"), direction, cells
     cells[POSITIVE, POSITIVE, shown], cells[NEGATIVE, NEGATIVE, shown] = bright, dark
-    return change["gt_sign"], cells
+    return change["gt_sign"], None, cells
 
 
 def conflicts(cells):
@@ -89,18 +97,21 @@ def conflicts(cells):
 def audit(scenes, rule, semantic, level_weights):
     by_family, missions, patients = defaultdict(lambda: np.zeros((2, 2, 2))), defaultdict(lambda: np.zeros((2, 2, 2))), defaultdict(set)
     counts = defaultdict(int)
+    excluded = realized = 0
     for record in scenes:
         for change in record["changes"]:
             if not change.get("realized"):
                 continue
+            realized += 1
             labeled = label_change(change, rule, semantic)
             if labeled is None:
+                excluded += 1
                 continue
-            sign, cells = labeled
+            sign, direction, cells = labeled
             mode = change.get("timepoint")
             by_family[(change.get("tier"), change["family"], mode)] += cells
             counts[(change.get("tier"), change["family"], mode)] += 1
-            relabeled = dict(change, gt_sign=sign)
+            relabeled = dict(change, gt_sign=sign, appearance_direction=direction)
             for level in LEVELS:
                 key = Task.from_change(level, relabeled).key
                 missions[key] += cells
@@ -125,7 +136,8 @@ def audit(scenes, rule, semantic, level_weights):
     families = {"|".join(str(part) for part in key): dict(conflicts(cells), changes=counts[key],
                                                          brighter=float(cells[:, POSITIVE].sum() / max(cells.sum(), 1)))
                 for key, cells in sorted(by_family.items(), key=lambda item: tuple(str(part) for part in item[0]))}
-    return dict(summary=summary, levels=levels, families=families, missions=mission_rows)
+    return dict(summary=summary, levels=levels, families=families, missions=mission_rows,
+                changes=dict(realized=realized, not_labeled=excluded))
 
 
 def _pct(value):
@@ -139,19 +151,23 @@ def write_index(report, output):
              "", "Rules: **density** = every pixel by its density change (run 2); **meaning** = the config's "
              f"semantic families ({len(report['semantic'])}) by appearance / disappearance over the whole change, the "
              "others by density (runs 3-6); **meaning_all** = every family by appearance / disappearance of its own "
-             "change. Appearance sign = timepoint mode (appear / progress +, resolve / regress -) x family direction.",
+             "change; **pure** = meaning_all with every mission split by appearance direction (dense / lucent) and "
+             "two-sided changes (shifts) never a mission. Appearance sign = timepoint mode (appear / progress +, "
+             "resolve / regress -) x family direction.",
              "", "Image conflict = labeled pixels whose sign differs from their density change; appearance conflict = "
              "labeled pixels whose sign differs from their change's appearance; image / appearance mixing = inside one "
              "mission, the minority share of + (and of -) labels between brightening / darkening pixels, or between "
              "appearing / disappearing changes. Weighted like the sampler (level weights, uniform over the tasks of a "
              "level, area within a task).", "",
              "## Summary (sampler-weighted)", "",
-             "| rule | image conflict | appearance conflict | mission image mixing | mission appearance mixing |",
-             "|---|---|---|---|---|"]
+             "| rule | image conflict | appearance conflict | mission image mixing | mission appearance mixing "
+             "| realized changes not labeled |",
+             "|---|---|---|---|---|---|"]
     for rule, result in report["rules"].items():
-        row = result["summary"]
+        row, changes = result["summary"], result["changes"]
         lines.append(f"| {rule} | {_pct(row['image_conflict'])} | {_pct(row['appearance_conflict'])} "
-                     f"| {_pct(row['image_mixing'])} | {_pct(row['appearance_mixing'])} |")
+                     f"| {_pct(row['image_mixing'])} | {_pct(row['appearance_mixing'])} "
+                     f"| {changes['not_labeled']} of {changes['realized']} |")
     lines += ["", "## By mission level (mean over the tasks of the level)", "",
               "| rule | level | tasks | image conflict | appearance conflict | image mixing | appearance mixing |",
               "|---|---|---|---|---|---|---|"]

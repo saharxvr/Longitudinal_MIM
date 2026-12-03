@@ -679,13 +679,15 @@ class FewShotLossTests(unittest.TestCase):
                         positive_area=bright, negative_area=dark, gt_sign=sign)
 
         scenes = [("p0", change("t1_grow", "T1", "appear", 80, 20)), ("p1", change("t1_grow", "T1", "resolve", 0, 100)),
-                  ("p0", change("bulla", "T2", "appear", 0, 50)), ("p1", change("bulla", "T2", "appear", 0, 50))]
+                  ("p0", change("bulla", "T2", "appear", 0, 50)), ("p1", change("bulla", "T2", "appear", 0, 50)),
+                  ("p1", dict(change("mediastinal_shift", "T2", "appear", 50, 40), gt_sign="mixed",
+                              compartment="mediastinum"))]
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, "manifest_scenes.jsonl").write_text("\n".join(json.dumps(dict(
                 patient_key=patient, split="train", corpus_tiers=["T1", "T2"], changes=[item]))
                 for patient, item in scenes) + "\n")
             loaded, missing = sign_audit.load_scenes(folder, [str(Path(folder) / "absent")], ["T1", "T2"])
-        self.assertEqual((len(loaded), len(missing)), (4, 1))
+        self.assertEqual((len(loaded), len(missing)), (5, 1))
         weights = [0.25] * 4
         density = sign_audit.audit(loaded, "density", {"bulla"}, weights)
         self.assertAlmostEqual(density["families"]["T1|t1_grow|appear"]["appearance_conflict"], 0.2)  # darker part
@@ -697,6 +699,13 @@ class FewShotLossTests(unittest.TestCase):
         self.assertAlmostEqual(meaning["missions"]["compartment|None|lungs|positive"]["image_mixing"], 80 / 200)
         everything = sign_audit.audit(loaded, "meaning_all", set(), weights)
         self.assertEqual(everything["summary"]["appearance_conflict"], 0.0)
+        # pure: missions split by appearance direction; the lung growth (dense) and the bullae (lucent) separate,
+        # and the two-sided shift is no mission.
+        pure = sign_audit.audit(loaded, "pure", set(), weights)
+        self.assertEqual(pure["changes"], dict(realized=5, not_labeled=1))
+        self.assertAlmostEqual(pure["missions"]["compartment|None|lungs|positive|lucent"]["image_mixing"], 0.0)
+        self.assertAlmostEqual(pure["missions"]["family|t1_grow|None|None|dense"]["image_mixing"], 20 / 200)
+        self.assertEqual(pure["summary"]["appearance_conflict"], 0.0)
 
     def test_v2_v3_configs_inherit_run3(self):
         import subprocess
@@ -736,11 +745,15 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual((run7.corpus_tiers, run7.empty_support_prob, run7.nochange_query_share),
                          (["T1", "T2", "T1wide", "T2near"], 0.05, 0.5))
         self.assertEqual(run7.nochange_root, run7.val_dataset_root)  # train split of the same pair set
-        # Run 7 is run 2's recipe (density sign, exact labels, run 2's mission weights, boolean heads) plus EMA.
+        # Run 7: run 2's recipe (exact labels, run 2's mission weights, boolean heads) with "pure missions" labels and EMA.
         self.assertEqual([name for name, _, _ in trainer.branch_list(run7)], ["fsdiff", "memory", "dcama", "none"])
-        for key in ("semantic_families", "label_mode", "level_weights", "label_values", "w_dice", "max_support"):
+        for key in ("label_mode", "level_weights", "label_values", "w_dice", "max_support"):
             self.assertEqual(getattr(run7, key), getattr(run2, key))
-        self.assertEqual((run7.semantic_families, run7.label_mode, run7.ema_decay, run7.epochs), ([], "tight", 0.9995, 20))
+        self.assertEqual((run7.label_rule, run7.semantic_families, run7.label_mode, run7.ema_decay, run7.epochs),
+                         ("pure", [], "tight", 0.9995, 20))
+        self.assertEqual((run2.label_rule, run6.label_rule), ("semantic", "semantic"))  # earlier runs unchanged
+        with self.assertRaises(ValueError):  # pure labels every family: no semantic_families on top
+            trainer.load_config(root / "few_shot_6_9_12_run7_wide_empty.yaml", semantic_families=["bulla"])
         self.assertEqual(trainer.episode_config(run7).label_mode, "tight")
         from data_generation import supervoxel_tasks
         self.assertEqual(sorted(run6.semantic_families), supervoxel_tasks.family_names(("T2",)))
