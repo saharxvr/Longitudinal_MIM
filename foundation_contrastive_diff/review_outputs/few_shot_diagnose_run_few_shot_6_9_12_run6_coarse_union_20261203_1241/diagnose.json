@@ -1,0 +1,898 @@
+{
+ "checkpoint_epoch": {
+  "dcama_continuous": 12,
+  "dcama_mixed": 12,
+  "memory_continuous": 16,
+  "none_boolean": 15
+ },
+ "arms": [
+  "dcama_continuous",
+  "dcama_mixed",
+  "memory_continuous",
+  "none_boolean"
+ ],
+ "train_episodes": 48,
+ "val_n": 4,
+ "val_tasks": 8,
+ "val_task_gt_foreground": {
+  "consolidation|appearance": 0.06804,
+  "consolidation|disappearance": 0.11645,
+  "fluid_overload|appearance": 0.28514,
+  "fluid_overload|disappearance": 0.29765,
+  "pleural_effusion|appearance": 0.30586,
+  "pleural_effusion|disappearance": 0.33667,
+  "pneumothorax|appearance": 0.28278,
+  "pneumothorax|disappearance": 0.19379
+ },
+ "image_intensity": {
+  "train": {
+   "mean": 0.446,
+   "std": 0.221
+  },
+  "val": {
+   "mean": 0.48,
+   "std": 0.206
+  }
+ },
+ "stats": {
+  "dcama_continuous|train": {
+   "images": 192,
+   "dice_by_threshold": {
+    "0.05": 0.273,
+    "0.1": 0.2859,
+    "0.2": 0.2871,
+    "0.3": 0.2863,
+    "0.4": 0.284,
+    "0.5": 0.2798
+   },
+   "active_fraction_mean": 0.0167,
+   "peak_abs_median": 0.876,
+   "peak_abs_p90": 0.989,
+   "gt_foreground_mean": 0.0353
+  },
+  "dcama_continuous|train_any": {
+   "images": 104,
+   "dice_by_threshold": {
+    "0.05": 0.2608,
+    "0.1": 0.2693,
+    "0.2": 0.2655,
+    "0.3": 0.262,
+    "0.4": 0.2577,
+    "0.5": 0.2517
+   },
+   "active_fraction_mean": 0.0182,
+   "peak_abs_median": 0.886,
+   "peak_abs_p90": 0.987,
+   "gt_foreground_mean": 0.04865
+  },
+  "dcama_continuous|train_compartment": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2957,
+    "0.1": 0.3132,
+    "0.2": 0.3203,
+    "0.3": 0.3221,
+    "0.4": 0.32,
+    "0.5": 0.3169
+   },
+   "active_fraction_mean": 0.01264,
+   "peak_abs_median": 0.785,
+   "peak_abs_p90": 0.952,
+   "gt_foreground_mean": 0.02747
+  },
+  "dcama_continuous|train_family": {
+   "images": 40,
+   "dice_by_threshold": {
+    "0.05": 0.3011,
+    "0.1": 0.3243,
+    "0.2": 0.34,
+    "0.3": 0.3511,
+    "0.4": 0.3579,
+    "0.5": 0.3618
+   },
+   "active_fraction_mean": 0.01782,
+   "peak_abs_median": 0.886,
+   "peak_abs_p90": 0.995,
+   "gt_foreground_mean": 0.01963
+  },
+  "dcama_continuous|train_fine": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2853,
+    "0.1": 0.3147,
+    "0.2": 0.3339,
+    "0.3": 0.3386,
+    "0.4": 0.3425,
+    "0.5": 0.3437
+   },
+   "active_fraction_mean": 0.0124,
+   "peak_abs_median": 0.901,
+   "peak_abs_p90": 0.99,
+   "gt_foreground_mean": 0.01141
+  },
+  "dcama_continuous|val": {
+   "images": 114,
+   "dice_by_threshold": {
+    "0.05": 0.5554,
+    "0.1": 0.5612,
+    "0.2": 0.5493,
+    "0.3": 0.5221,
+    "0.4": 0.4913,
+    "0.5": 0.4569
+   },
+   "active_fraction_mean": 0.10232,
+   "peak_abs_median": 0.928,
+   "peak_abs_p90": 0.989,
+   "gt_foreground_mean": 0.23151
+  },
+  "dcama_mixed|train": {
+   "images": 192,
+   "dice_by_threshold": {
+    "0.05": 0.2799,
+    "0.1": 0.2916,
+    "0.2": 0.2931,
+    "0.3": 0.2912,
+    "0.4": 0.2879,
+    "0.5": 0.2834
+   },
+   "active_fraction_mean": 0.01668,
+   "peak_abs_median": 0.897,
+   "peak_abs_p90": 0.986,
+   "gt_foreground_mean": 0.0353
+  },
+  "dcama_mixed|train_any": {
+   "images": 104,
+   "dice_by_threshold": {
+    "0.05": 0.2647,
+    "0.1": 0.2707,
+    "0.2": 0.2659,
+    "0.3": 0.2609,
+    "0.4": 0.2555,
+    "0.5": 0.2495
+   },
+   "active_fraction_mean": 0.01728,
+   "peak_abs_median": 0.88,
+   "peak_abs_p90": 0.985,
+   "gt_foreground_mean": 0.04865
+  },
+  "dcama_mixed|train_compartment": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.3273,
+    "0.1": 0.3456,
+    "0.2": 0.3499,
+    "0.3": 0.3469,
+    "0.4": 0.341,
+    "0.5": 0.333
+   },
+   "active_fraction_mean": 0.01259,
+   "peak_abs_median": 0.806,
+   "peak_abs_p90": 0.964,
+   "gt_foreground_mean": 0.02747
+  },
+  "dcama_mixed|train_family": {
+   "images": 40,
+   "dice_by_threshold": {
+    "0.05": 0.3173,
+    "0.1": 0.3449,
+    "0.2": 0.37,
+    "0.3": 0.3846,
+    "0.4": 0.3943,
+    "0.5": 0.4013
+   },
+   "active_fraction_mean": 0.01899,
+   "peak_abs_median": 0.903,
+   "peak_abs_p90": 0.99,
+   "gt_foreground_mean": 0.01963
+  },
+  "dcama_mixed|train_fine": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2574,
+    "0.1": 0.2743,
+    "0.2": 0.2847,
+    "0.3": 0.2879,
+    "0.4": 0.2887,
+    "0.5": 0.2871
+   },
+   "active_fraction_mean": 0.01434,
+   "peak_abs_median": 0.929,
+   "peak_abs_p90": 0.985,
+   "gt_foreground_mean": 0.01141
+  },
+  "dcama_mixed|val": {
+   "images": 114,
+   "dice_by_threshold": {
+    "0.05": 0.5546,
+    "0.1": 0.578,
+    "0.2": 0.5662,
+    "0.3": 0.544,
+    "0.4": 0.5211,
+    "0.5": 0.494
+   },
+   "active_fraction_mean": 0.11999,
+   "peak_abs_median": 0.92,
+   "peak_abs_p90": 0.993,
+   "gt_foreground_mean": 0.23151
+  },
+  "memory_continuous|train": {
+   "images": 192,
+   "dice_by_threshold": {
+    "0.05": 0.2922,
+    "0.1": 0.304,
+    "0.2": 0.3067,
+    "0.3": 0.3055,
+    "0.4": 0.3007,
+    "0.5": 0.2941
+   },
+   "active_fraction_mean": 0.01686,
+   "peak_abs_median": 0.87,
+   "peak_abs_p90": 0.99,
+   "gt_foreground_mean": 0.0353
+  },
+  "memory_continuous|train_any": {
+   "images": 104,
+   "dice_by_threshold": {
+    "0.05": 0.2843,
+    "0.1": 0.2903,
+    "0.2": 0.2872,
+    "0.3": 0.2837,
+    "0.4": 0.2785,
+    "0.5": 0.2729
+   },
+   "active_fraction_mean": 0.01754,
+   "peak_abs_median": 0.896,
+   "peak_abs_p90": 0.99,
+   "gt_foreground_mean": 0.04865
+  },
+  "memory_continuous|train_compartment": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2788,
+    "0.1": 0.2951,
+    "0.2": 0.3014,
+    "0.3": 0.2987,
+    "0.4": 0.2924,
+    "0.5": 0.285
+   },
+   "active_fraction_mean": 0.01487,
+   "peak_abs_median": 0.705,
+   "peak_abs_p90": 0.971,
+   "gt_foreground_mean": 0.02747
+  },
+  "memory_continuous|train_family": {
+   "images": 40,
+   "dice_by_threshold": {
+    "0.05": 0.3373,
+    "0.1": 0.3621,
+    "0.2": 0.3834,
+    "0.3": 0.3951,
+    "0.4": 0.3967,
+    "0.5": 0.3916
+   },
+   "active_fraction_mean": 0.01894,
+   "peak_abs_median": 0.861,
+   "peak_abs_p90": 0.993,
+   "gt_foreground_mean": 0.01963
+  },
+  "memory_continuous|train_fine": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2673,
+    "0.1": 0.2908,
+    "0.2": 0.3052,
+    "0.3": 0.308,
+    "0.4": 0.3075,
+    "0.5": 0.3032
+   },
+   "active_fraction_mean": 0.01238,
+   "peak_abs_median": 0.844,
+   "peak_abs_p90": 0.981,
+   "gt_foreground_mean": 0.01141
+  },
+  "memory_continuous|val": {
+   "images": 114,
+   "dice_by_threshold": {
+    "0.05": 0.5275,
+    "0.1": 0.4864,
+    "0.2": 0.4382,
+    "0.3": 0.4091,
+    "0.4": 0.384,
+    "0.5": 0.3619
+   },
+   "active_fraction_mean": 0.07143,
+   "peak_abs_median": 0.921,
+   "peak_abs_p90": 0.991,
+   "gt_foreground_mean": 0.23151
+  },
+  "none_boolean|train": {
+   "images": 192,
+   "dice_by_threshold": {
+    "0.05": 0.279,
+    "0.1": 0.2835,
+    "0.2": 0.2807,
+    "0.3": 0.2762,
+    "0.4": 0.2702,
+    "0.5": 0.2634
+   },
+   "active_fraction_mean": 0.01584,
+   "peak_abs_median": 0.845,
+   "peak_abs_p90": 0.961,
+   "gt_foreground_mean": 0.0353
+  },
+  "none_boolean|train_any": {
+   "images": 104,
+   "dice_by_threshold": {
+    "0.05": 0.3053,
+    "0.1": 0.3033,
+    "0.2": 0.2942,
+    "0.3": 0.2864,
+    "0.4": 0.2777,
+    "0.5": 0.2684
+   },
+   "active_fraction_mean": 0.01349,
+   "peak_abs_median": 0.809,
+   "peak_abs_p90": 0.958,
+   "gt_foreground_mean": 0.04865
+  },
+  "none_boolean|train_compartment": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.2548,
+    "0.1": 0.2661,
+    "0.2": 0.2692,
+    "0.3": 0.268,
+    "0.4": 0.2643,
+    "0.5": 0.2597
+   },
+   "active_fraction_mean": 0.01599,
+   "peak_abs_median": 0.851,
+   "peak_abs_p90": 0.945,
+   "gt_foreground_mean": 0.02747
+  },
+  "none_boolean|train_family": {
+   "images": 40,
+   "dice_by_threshold": {
+    "0.05": 0.265,
+    "0.1": 0.2748,
+    "0.2": 0.2769,
+    "0.3": 0.2733,
+    "0.4": 0.2685,
+    "0.5": 0.2629
+   },
+   "active_fraction_mean": 0.01969,
+   "peak_abs_median": 0.906,
+   "peak_abs_p90": 0.969,
+   "gt_foreground_mean": 0.01963
+  },
+  "none_boolean|train_fine": {
+   "images": 24,
+   "dice_by_threshold": {
+    "0.05": 0.1663,
+    "0.1": 0.1848,
+    "0.2": 0.202,
+    "0.3": 0.2117,
+    "0.4": 0.2195,
+    "0.5": 0.2257
+   },
+   "active_fraction_mean": 0.01947,
+   "peak_abs_median": 0.856,
+   "peak_abs_p90": 0.96,
+   "gt_foreground_mean": 0.01141
+  },
+  "none_boolean|val": {
+   "images": 114,
+   "dice_by_threshold": {
+    "0.05": 0.3607,
+    "0.1": 0.3222,
+    "0.2": 0.2821,
+    "0.3": 0.2573,
+    "0.4": 0.2383,
+    "0.5": 0.2205
+   },
+   "active_fraction_mean": 0.03511,
+   "peak_abs_median": 0.841,
+   "peak_abs_p90": 0.95,
+   "gt_foreground_mean": 0.23151
+  }
+ },
+ "val_errors": {
+  "dcama_continuous|consolidation|appearance": {
+   "gt_area": 0.068,
+   "predicted_area": 0.0734,
+   "dice": 0.599,
+   "precision": 0.577,
+   "recall": 0.623,
+   "core_recall": 0.822,
+   "rim_recall": 0.532,
+   "faint_fraction": 0.687,
+   "wrong_sign": 0.007,
+   "off_change": 0.416,
+   "gt_regions_found": 0.365,
+   "predicted_regions_on_change": 0.458,
+   "verdict": "partial overlap"
+  },
+  "dcama_continuous|consolidation|disappearance": {
+   "gt_area": 0.1165,
+   "predicted_area": 0.0702,
+   "dice": 0.527,
+   "precision": 0.701,
+   "recall": 0.423,
+   "core_recall": 0.556,
+   "rim_recall": 0.282,
+   "faint_fraction": 0.486,
+   "wrong_sign": 0.027,
+   "off_change": 0.272,
+   "gt_regions_found": 0.333,
+   "predicted_regions_on_change": 0.739,
+   "verdict": "partial overlap"
+  },
+  "dcama_continuous|fluid_overload|appearance": {
+   "gt_area": 0.2851,
+   "predicted_area": 0.1753,
+   "dice": 0.656,
+   "precision": 0.861,
+   "recall": 0.529,
+   "core_recall": 0.747,
+   "rim_recall": 0.224,
+   "faint_fraction": 0.415,
+   "wrong_sign": 0.0,
+   "off_change": 0.138,
+   "gt_regions_found": 0.388,
+   "predicted_regions_on_change": 0.839,
+   "verdict": "partial overlap"
+  },
+  "dcama_continuous|fluid_overload|disappearance": {
+   "gt_area": 0.2976,
+   "predicted_area": 0.1817,
+   "dice": 0.607,
+   "precision": 0.801,
+   "recall": 0.489,
+   "core_recall": 0.62,
+   "rim_recall": 0.346,
+   "faint_fraction": 0.478,
+   "wrong_sign": 0.0,
+   "off_change": 0.199,
+   "gt_regions_found": 0.468,
+   "predicted_regions_on_change": 0.972,
+   "verdict": "partial overlap"
+  },
+  "dcama_continuous|pleural_effusion|appearance": {
+   "gt_area": 0.3059,
+   "predicted_area": 0.0295,
+   "dice": 0.153,
+   "precision": 0.873,
+   "recall": 0.084,
+   "core_recall": 0.166,
+   "rim_recall": 0.04,
+   "faint_fraction": 0.652,
+   "wrong_sign": 0.001,
+   "off_change": 0.127,
+   "gt_regions_found": 0.158,
+   "predicted_regions_on_change": 0.462,
+   "verdict": "too small"
+  },
+  "dcama_continuous|pleural_effusion|disappearance": {
+   "gt_area": 0.3367,
+   "predicted_area": 0.1323,
+   "dice": 0.41,
+   "precision": 0.727,
+   "recall": 0.286,
+   "core_recall": 0.411,
+   "rim_recall": 0.136,
+   "faint_fraction": 0.456,
+   "wrong_sign": 0.055,
+   "off_change": 0.217,
+   "gt_regions_found": 0.264,
+   "predicted_regions_on_change": 0.553,
+   "verdict": "too small"
+  },
+  "dcama_continuous|pneumothorax|appearance": {
+   "gt_area": 0.2828,
+   "predicted_area": 0.0439,
+   "dice": 0.154,
+   "precision": 0.573,
+   "recall": 0.089,
+   "core_recall": 0.092,
+   "rim_recall": 0.088,
+   "faint_fraction": 0.793,
+   "wrong_sign": 0.292,
+   "off_change": 0.135,
+   "gt_regions_found": 0.167,
+   "predicted_regions_on_change": 0.541,
+   "verdict": "wrong sign"
+  },
+  "dcama_continuous|pneumothorax|disappearance": {
+   "gt_area": 0.1938,
+   "predicted_area": 0.0664,
+   "dice": 0.318,
+   "precision": 0.623,
+   "recall": 0.214,
+   "core_recall": 0.302,
+   "rim_recall": 0.182,
+   "faint_fraction": 0.737,
+   "wrong_sign": 0.042,
+   "off_change": 0.335,
+   "gt_regions_found": 0.172,
+   "predicted_regions_on_change": 0.409,
+   "verdict": "too small"
+  },
+  "dcama_mixed|consolidation|appearance": {
+   "gt_area": 0.068,
+   "predicted_area": 0.0796,
+   "dice": 0.588,
+   "precision": 0.545,
+   "recall": 0.637,
+   "core_recall": 0.83,
+   "rim_recall": 0.55,
+   "faint_fraction": 0.687,
+   "wrong_sign": 0.021,
+   "off_change": 0.434,
+   "gt_regions_found": 0.397,
+   "predicted_regions_on_change": 0.379,
+   "verdict": "partial overlap"
+  },
+  "dcama_mixed|consolidation|disappearance": {
+   "gt_area": 0.1165,
+   "predicted_area": 0.0825,
+   "dice": 0.56,
+   "precision": 0.675,
+   "recall": 0.479,
+   "core_recall": 0.591,
+   "rim_recall": 0.36,
+   "faint_fraction": 0.486,
+   "wrong_sign": 0.02,
+   "off_change": 0.305,
+   "gt_regions_found": 0.311,
+   "predicted_regions_on_change": 0.789,
+   "verdict": "partial overlap"
+  },
+  "dcama_mixed|fluid_overload|appearance": {
+   "gt_area": 0.2851,
+   "predicted_area": 0.1776,
+   "dice": 0.655,
+   "precision": 0.853,
+   "recall": 0.531,
+   "core_recall": 0.74,
+   "rim_recall": 0.238,
+   "faint_fraction": 0.415,
+   "wrong_sign": 0.001,
+   "off_change": 0.146,
+   "gt_regions_found": 0.4,
+   "predicted_regions_on_change": 0.784,
+   "verdict": "partial overlap"
+  },
+  "dcama_mixed|fluid_overload|disappearance": {
+   "gt_area": 0.2976,
+   "predicted_area": 0.2389,
+   "dice": 0.712,
+   "precision": 0.8,
+   "recall": 0.642,
+   "core_recall": 0.798,
+   "rim_recall": 0.471,
+   "faint_fraction": 0.478,
+   "wrong_sign": 0.0,
+   "off_change": 0.2,
+   "gt_regions_found": 0.523,
+   "predicted_regions_on_change": 1.0,
+   "verdict": "partial overlap"
+  },
+  "dcama_mixed|pleural_effusion|appearance": {
+   "gt_area": 0.3059,
+   "predicted_area": 0.0327,
+   "dice": 0.164,
+   "precision": 0.85,
+   "recall": 0.091,
+   "core_recall": 0.17,
+   "rim_recall": 0.049,
+   "faint_fraction": 0.652,
+   "wrong_sign": 0.0,
+   "off_change": 0.15,
+   "gt_regions_found": 0.211,
+   "predicted_regions_on_change": 0.643,
+   "verdict": "too small"
+  },
+  "dcama_mixed|pleural_effusion|disappearance": {
+   "gt_area": 0.3367,
+   "predicted_area": 0.2127,
+   "dice": 0.486,
+   "precision": 0.628,
+   "recall": 0.397,
+   "core_recall": 0.597,
+   "rim_recall": 0.158,
+   "faint_fraction": 0.456,
+   "wrong_sign": 0.037,
+   "off_change": 0.335,
+   "gt_regions_found": 0.292,
+   "predicted_regions_on_change": 0.524,
+   "verdict": "partial overlap"
+  },
+  "dcama_mixed|pneumothorax|appearance": {
+   "gt_area": 0.2828,
+   "predicted_area": 0.0306,
+   "dice": 0.146,
+   "precision": 0.75,
+   "recall": 0.081,
+   "core_recall": 0.144,
+   "rim_recall": 0.065,
+   "faint_fraction": 0.793,
+   "wrong_sign": 0.133,
+   "off_change": 0.118,
+   "gt_regions_found": 0.182,
+   "predicted_regions_on_change": 0.69,
+   "verdict": "too small"
+  },
+  "dcama_mixed|pneumothorax|disappearance": {
+   "gt_area": 0.1938,
+   "predicted_area": 0.0437,
+   "dice": 0.227,
+   "precision": 0.616,
+   "recall": 0.139,
+   "core_recall": 0.199,
+   "rim_recall": 0.117,
+   "faint_fraction": 0.737,
+   "wrong_sign": 0.029,
+   "off_change": 0.355,
+   "gt_regions_found": 0.126,
+   "predicted_regions_on_change": 0.394,
+   "verdict": "too small"
+  },
+  "memory_continuous|consolidation|appearance": {
+   "gt_area": 0.068,
+   "predicted_area": 0.0644,
+   "dice": 0.646,
+   "precision": 0.665,
+   "recall": 0.629,
+   "core_recall": 0.844,
+   "rim_recall": 0.531,
+   "faint_fraction": 0.687,
+   "wrong_sign": 0.006,
+   "off_change": 0.329,
+   "gt_regions_found": 0.365,
+   "predicted_regions_on_change": 0.722,
+   "verdict": "partial overlap"
+  },
+  "memory_continuous|consolidation|disappearance": {
+   "gt_area": 0.1165,
+   "predicted_area": 0.0609,
+   "dice": 0.489,
+   "precision": 0.712,
+   "recall": 0.372,
+   "core_recall": 0.487,
+   "rim_recall": 0.251,
+   "faint_fraction": 0.486,
+   "wrong_sign": 0.021,
+   "off_change": 0.266,
+   "gt_regions_found": 0.278,
+   "predicted_regions_on_change": 0.833,
+   "verdict": "too small"
+  },
+  "memory_continuous|fluid_overload|appearance": {
+   "gt_area": 0.2851,
+   "predicted_area": 0.1433,
+   "dice": 0.61,
+   "precision": 0.912,
+   "recall": 0.458,
+   "core_recall": 0.664,
+   "rim_recall": 0.169,
+   "faint_fraction": 0.415,
+   "wrong_sign": 0.005,
+   "off_change": 0.083,
+   "gt_regions_found": 0.271,
+   "predicted_regions_on_change": 0.771,
+   "verdict": "too small"
+  },
+  "memory_continuous|fluid_overload|disappearance": {
+   "gt_area": 0.2976,
+   "predicted_area": 0.1215,
+   "dice": 0.47,
+   "precision": 0.81,
+   "recall": 0.331,
+   "core_recall": 0.462,
+   "rim_recall": 0.187,
+   "faint_fraction": 0.478,
+   "wrong_sign": 0.0,
+   "off_change": 0.19,
+   "gt_regions_found": 0.385,
+   "predicted_regions_on_change": 0.964,
+   "verdict": "too small"
+  },
+  "memory_continuous|pleural_effusion|appearance": {
+   "gt_area": 0.3059,
+   "predicted_area": 0.0244,
+   "dice": 0.132,
+   "precision": 0.895,
+   "recall": 0.071,
+   "core_recall": 0.142,
+   "rim_recall": 0.034,
+   "faint_fraction": 0.652,
+   "wrong_sign": 0.0,
+   "off_change": 0.105,
+   "gt_regions_found": 0.158,
+   "predicted_regions_on_change": 0.7,
+   "verdict": "too small"
+  },
+  "memory_continuous|pleural_effusion|disappearance": {
+   "gt_area": 0.3367,
+   "predicted_area": 0.0738,
+   "dice": 0.28,
+   "precision": 0.779,
+   "recall": 0.171,
+   "core_recall": 0.241,
+   "rim_recall": 0.087,
+   "faint_fraction": 0.456,
+   "wrong_sign": 0.051,
+   "off_change": 0.17,
+   "gt_regions_found": 0.25,
+   "predicted_regions_on_change": 0.714,
+   "verdict": "too small"
+  },
+  "memory_continuous|pneumothorax|appearance": {
+   "gt_area": 0.2828,
+   "predicted_area": 0.0329,
+   "dice": 0.098,
+   "precision": 0.47,
+   "recall": 0.055,
+   "core_recall": 0.079,
+   "rim_recall": 0.048,
+   "faint_fraction": 0.793,
+   "wrong_sign": 0.408,
+   "off_change": 0.123,
+   "gt_regions_found": 0.106,
+   "predicted_regions_on_change": 0.516,
+   "verdict": "wrong sign"
+  },
+  "memory_continuous|pneumothorax|disappearance": {
+   "gt_area": 0.1938,
+   "predicted_area": 0.0233,
+   "dice": 0.069,
+   "precision": 0.321,
+   "recall": 0.038,
+   "core_recall": 0.037,
+   "rim_recall": 0.039,
+   "faint_fraction": 0.737,
+   "wrong_sign": 0.196,
+   "off_change": 0.483,
+   "gt_regions_found": 0.103,
+   "predicted_regions_on_change": 0.5,
+   "verdict": "partial overlap"
+  },
+  "none_boolean|consolidation|appearance": {
+   "gt_area": 0.068,
+   "predicted_area": 0.0347,
+   "dice": 0.542,
+   "precision": 0.803,
+   "recall": 0.409,
+   "core_recall": 0.651,
+   "rim_recall": 0.299,
+   "faint_fraction": 0.687,
+   "wrong_sign": 0.032,
+   "off_change": 0.165,
+   "gt_regions_found": 0.222,
+   "predicted_regions_on_change": 0.684,
+   "verdict": "too small"
+  },
+  "none_boolean|consolidation|disappearance": {
+   "gt_area": 0.1165,
+   "predicted_area": 0.0372,
+   "dice": 0.374,
+   "precision": 0.771,
+   "recall": 0.246,
+   "core_recall": 0.355,
+   "rim_recall": 0.131,
+   "faint_fraction": 0.486,
+   "wrong_sign": 0.005,
+   "off_change": 0.223,
+   "gt_regions_found": 0.167,
+   "predicted_regions_on_change": 0.706,
+   "verdict": "too small"
+  },
+  "none_boolean|fluid_overload|appearance": {
+   "gt_area": 0.2851,
+   "predicted_area": 0.0928,
+   "dice": 0.474,
+   "precision": 0.966,
+   "recall": 0.314,
+   "core_recall": 0.486,
+   "rim_recall": 0.072,
+   "faint_fraction": 0.415,
+   "wrong_sign": 0.004,
+   "off_change": 0.03,
+   "gt_regions_found": 0.2,
+   "predicted_regions_on_change": 0.774,
+   "verdict": "too small"
+  },
+  "none_boolean|fluid_overload|disappearance": {
+   "gt_area": 0.2976,
+   "predicted_area": 0.0478,
+   "dice": 0.253,
+   "precision": 0.915,
+   "recall": 0.147,
+   "core_recall": 0.258,
+   "rim_recall": 0.026,
+   "faint_fraction": 0.478,
+   "wrong_sign": 0.0,
+   "off_change": 0.085,
+   "gt_regions_found": 0.193,
+   "predicted_regions_on_change": 1.0,
+   "verdict": "too small"
+  },
+  "none_boolean|pleural_effusion|appearance": {
+   "gt_area": 0.3059,
+   "predicted_area": 0.0135,
+   "dice": 0.083,
+   "precision": 0.978,
+   "recall": 0.043,
+   "core_recall": 0.095,
+   "rim_recall": 0.015,
+   "faint_fraction": 0.652,
+   "wrong_sign": 0.001,
+   "off_change": 0.021,
+   "gt_regions_found": 0.105,
+   "predicted_regions_on_change": 0.714,
+   "verdict": "too small"
+  },
+  "none_boolean|pleural_effusion|disappearance": {
+   "gt_area": 0.3367,
+   "predicted_area": 0.0202,
+   "dice": 0.087,
+   "precision": 0.767,
+   "recall": 0.046,
+   "core_recall": 0.073,
+   "rim_recall": 0.014,
+   "faint_fraction": 0.456,
+   "wrong_sign": 0.07,
+   "off_change": 0.163,
+   "gt_regions_found": 0.181,
+   "predicted_regions_on_change": 0.667,
+   "verdict": "too small"
+  },
+  "none_boolean|pneumothorax|appearance": {
+   "gt_area": 0.2828,
+   "predicted_area": 0.015,
+   "dice": 0.017,
+   "precision": 0.168,
+   "recall": 0.009,
+   "core_recall": 0.003,
+   "rim_recall": 0.01,
+   "faint_fraction": 0.793,
+   "wrong_sign": 0.648,
+   "off_change": 0.184,
+   "gt_regions_found": 0.091,
+   "predicted_regions_on_change": 0.364,
+   "verdict": "wrong sign"
+  },
+  "none_boolean|pneumothorax|disappearance": {
+   "gt_area": 0.1938,
+   "predicted_area": 0.0091,
+   "dice": 0.039,
+   "precision": 0.433,
+   "recall": 0.02,
+   "core_recall": 0.026,
+   "rim_recall": 0.018,
+   "faint_fraction": 0.737,
+   "wrong_sign": 0.082,
+   "off_change": 0.485,
+   "gt_regions_found": 0.069,
+   "predicted_regions_on_change": 0.333,
+   "verdict": "partial overlap"
+  }
+ },
+ "val_magnitude": {
+  "dcama_continuous": {
+   "l1": 0.0575,
+   "l1_on_change": 0.2281,
+   "correlation_on_change": 0.574
+  },
+  "dcama_mixed": {
+   "l1": 0.0606,
+   "l1_on_change": 0.242,
+   "correlation_on_change": 0.572
+  },
+  "memory_continuous": {
+   "l1": 0.0582,
+   "l1_on_change": 0.2515,
+   "correlation_on_change": 0.076
+  }
+ }
+}
