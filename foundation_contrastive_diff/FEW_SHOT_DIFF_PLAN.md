@@ -382,11 +382,16 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
   only): lobar collapse, fissural fluid, pleural thickening, pneumomediastinum, peribronchial cuffing
   (`bronchial_wall_thickening`) and vascular change. Labeled like every family under the pure rule (a new
   pneumomediastinum is an appearance, +, in a lucent mission). All were realized in the real-CT preview (bronchial wall thickening
-  3 of 4 samples). They are not the validation pathologies, but they resemble them (collapse ~
-  consolidation, fissural fluid / pleural thickening ~ effusion, pneumomediastinum ~ pneumothorax,
-  cuffing / vascular change ~ fluid overload). So for run 7 the synthetic validation is no longer a
-  fully unseen-task test, and its best-epoch selection is more optimistic than for runs 3-6. ICU-100
-  is unaffected: no ICU or validation pair is trained on.
+  3 of 4 samples). They are not the validation pathologies and come from a different generator; they share
+  the compartment, density direction and clinical family with them (collapse ~ consolidation, fissural fluid
+  / pleural thickening ~ effusion, pneumomediastinum ~ pneumothorax, cuffing / vascular change ~ fluid
+  overload), not the appearance. Side by side (real-CT preview vs validation panels, 2026-12-05): collapse is a
+  smooth uniform lobar wedge, validation consolidation mostly patchy and multifocal (a few are lobar wedges:
+  the only visual overlap); fissural fluid is a small fissure blob and pleural thickening a thin rim, validation
+  effusion a large density over most of a hemithorax or basal with a meniscus; pneumomediastinum is faint
+  mediastinal streaks (~0.7% of the image), validation pneumothorax a large lateral air crescent. So validation
+  stays mostly an unseen-task test for run 7, with a small optimism mainly for consolidation; the run without
+  T2near measures it. ICU-100 is unaffected: no ICU or validation pair is trained on.
 - Generation: a separate extra corpus folder (`fcd_fewshot_supervoxel_extra`), so the main corpus,
   its manifest and store (read by running trainings) are untouched. One pass over the 1,847 train CTs
   with `--like_corpus <main> --first_scene 16 --scene_plan T1wide:2 T2near:2 --empty_scene_prob 0
