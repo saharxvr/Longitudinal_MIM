@@ -1,0 +1,2813 @@
+{
+ "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+ "heads": {
+  "dcama": {
+   "sha256": "a44995c52326a4887aab8ca5ba495a4487ef1f6ea850f62878cc0bd367fdd026",
+   "epoch": 14,
+   "val_selection_score": 0.6153135091907326
+  },
+  "fsdiff": {
+   "sha256": "ce6343d085de68a66be98edc4560b38cb220ff15bc43de3b7c568c3239af6f82",
+   "epoch": 14,
+   "val_selection_score": 0.6005751548505165
+  },
+  "memory": {
+   "sha256": "e9d382727fd6975bf54e615bd1efb36acfa45db48d7092c9222431eb56b3cb28",
+   "epoch": 14,
+   "val_selection_score": 0.5670712976793286
+  },
+  "none": {
+   "sha256": "cb0cde6307c588a94182af3c1be5bcc02ab68ed7a8abc87a11b5fca22f5aaf8c",
+   "epoch": 14,
+   "val_selection_score": 0.20483108189366714
+  }
+ },
+ "arm_a": {
+  "sha256": "68c8733f9047ea4799a0835056c4513c48949f48b7db2bc2fe3ce481925cf8d1",
+  "epoch": 17
+ },
+ "calibration": {
+  "n": 16,
+  "cc_cutoff": 250,
+  "primary": 0.75,
+  "thresholds": [
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.75,
+   0.8,
+   0.9
+  ],
+  "tasks": [
+   "consolidation|appearance",
+   "consolidation|disappearance",
+   "fluid_overload|appearance",
+   "fluid_overload|disappearance",
+   "pleural_effusion|appearance",
+   "pleural_effusion|disappearance",
+   "pneumothorax|appearance",
+   "pneumothorax|disappearance"
+  ],
+  "predictors": {
+   "dcama": {
+    "threshold": 0.3,
+    "f1": 0.5601081794457083,
+    "f1_primary": 0.5302768225187044,
+    "f1_by_threshold": {
+     "0.3": 0.5601081794457083,
+     "0.4": 0.5481569647915574,
+     "0.5": 0.539288653517136,
+     "0.6": 0.5348482654043035,
+     "0.7": 0.5312891992245267,
+     "0.75": 0.5302768225187044,
+     "0.8": 0.525828456145615,
+     "0.9": 0.48958532013570005
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.48549323017408125,
+      "consolidation|disappearance": 0.5132325141776938,
+      "fluid_overload|appearance": 0.8420551855375833,
+      "fluid_overload|disappearance": 0.8114901256732495,
+      "pleural_effusion|appearance": 0.5318704284221526,
+      "pleural_effusion|disappearance": 0.4199864956110736,
+      "pneumothorax|appearance": 0.4981949458483754,
+      "pneumothorax|disappearance": 0.3785425101214575
+     },
+     "0.4": {
+      "consolidation|appearance": 0.48125633232016213,
+      "consolidation|disappearance": 0.49571836346336823,
+      "fluid_overload|appearance": 0.8164794007490637,
+      "fluid_overload|disappearance": 0.7833775419982316,
+      "pleural_effusion|appearance": 0.5364308342133052,
+      "pleural_effusion|disappearance": 0.4251748251748252,
+      "pneumothorax|appearance": 0.48800738007380073,
+      "pneumothorax|disappearance": 0.35881104033970274
+     },
+     "0.5": {
+      "consolidation|appearance": 0.4940021810250818,
+      "consolidation|disappearance": 0.478515625,
+      "fluid_overload|appearance": 0.7726051924798567,
+      "fluid_overload|disappearance": 0.7590149516270889,
+      "pleural_effusion|appearance": 0.5453527435610303,
+      "pleural_effusion|disappearance": 0.4246987951807229,
+      "pneumothorax|appearance": 0.47468958930276983,
+      "pneumothorax|disappearance": 0.3654301499605367
+     },
+     "0.6": {
+      "consolidation|appearance": 0.47756041426927504,
+      "consolidation|disappearance": 0.4746772591857001,
+      "fluid_overload|appearance": 0.726555652936021,
+      "fluid_overload|disappearance": 0.7541703248463565,
+      "pleural_effusion|appearance": 0.5448877805486284,
+      "pleural_effusion|disappearance": 0.4137096774193548,
+      "pneumothorax|appearance": 0.4840698869475848,
+      "pneumothorax|disappearance": 0.40315512708150747
+     },
+     "0.7": {
+      "consolidation|appearance": 0.46402877697841727,
+      "consolidation|disappearance": 0.4786150712830957,
+      "fluid_overload|appearance": 0.6956147893379192,
+      "fluid_overload|disappearance": 0.7436570428696413,
+      "pleural_effusion|appearance": 0.5823863636363636,
+      "pleural_effusion|disappearance": 0.400352733686067,
+      "pneumothorax|appearance": 0.4581005586592179,
+      "pneumothorax|disappearance": 0.4275582573454914
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4590964590964591,
+      "consolidation|disappearance": 0.4766734279918864,
+      "fluid_overload|appearance": 0.694300518134715,
+      "fluid_overload|disappearance": 0.7375328083989501,
+      "pleural_effusion|appearance": 0.5877976190476191,
+      "pleural_effusion|disappearance": 0.40148698884758366,
+      "pneumothorax|appearance": 0.4412442396313364,
+      "pneumothorax|disappearance": 0.44408251900108575
+     },
+     "0.8": {
+      "consolidation|appearance": 0.45977011494252873,
+      "consolidation|disappearance": 0.47706422018348627,
+      "fluid_overload|appearance": 0.6735930735930736,
+      "fluid_overload|disappearance": 0.7399103139013453,
+      "pleural_effusion|appearance": 0.588597842835131,
+      "pleural_effusion|disappearance": 0.3926805143422354,
+      "pneumothorax|appearance": 0.4347305389221557,
+      "pneumothorax|disappearance": 0.44028103044496486
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4573002754820937,
+      "consolidation|disappearance": 0.43722943722943725,
+      "fluid_overload|appearance": 0.6252236135957067,
+      "fluid_overload|disappearance": 0.7049180327868853,
+      "pleural_effusion|appearance": 0.5724020442930153,
+      "pleural_effusion|disappearance": 0.34192037470725994,
+      "pneumothorax|appearance": 0.4296774193548387,
+      "pneumothorax|disappearance": 0.34801136363636365
+     }
+    }
+   },
+   "fsdiff": {
+    "threshold": 0.4,
+    "f1": 0.5386232786878742,
+    "f1_primary": 0.525753566369264,
+    "f1_by_threshold": {
+     "0.3": 0.5365000706660812,
+     "0.4": 0.5386232786878742,
+     "0.5": 0.5340463384189333,
+     "0.6": 0.5302158307596548,
+     "0.7": 0.5274687231297999,
+     "0.75": 0.525753566369264,
+     "0.8": 0.5180765994115633,
+     "0.9": 0.4830351609963612
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.5277185501066098,
+      "consolidation|disappearance": 0.479557069846678,
+      "fluid_overload|appearance": 0.7755458515283843,
+      "fluid_overload|disappearance": 0.789279112754159,
+      "pleural_effusion|appearance": 0.4540682414698163,
+      "pleural_effusion|disappearance": 0.406186953597848,
+      "pneumothorax|appearance": 0.44084136722173534,
+      "pneumothorax|disappearance": 0.4188034188034188
+     },
+     "0.4": {
+      "consolidation|appearance": 0.5279299014238773,
+      "consolidation|disappearance": 0.4807692307692308,
+      "fluid_overload|appearance": 0.7356521739130435,
+      "fluid_overload|disappearance": 0.7767527675276753,
+      "pleural_effusion|appearance": 0.47347347347347346,
+      "pleural_effusion|disappearance": 0.4196816208393632,
+      "pneumothorax|appearance": 0.4504761904761905,
+      "pneumothorax|disappearance": 0.4442508710801394
+     },
+     "0.5": {
+      "consolidation|appearance": 0.5291428571428571,
+      "consolidation|disappearance": 0.47884788478847884,
+      "fluid_overload|appearance": 0.7003484320557491,
+      "fluid_overload|disappearance": 0.771559633027523,
+      "pleural_effusion|appearance": 0.48698481561822127,
+      "pleural_effusion|disappearance": 0.43152257077276207,
+      "pneumothorax|appearance": 0.4524053224155578,
+      "pneumothorax|disappearance": 0.4215591915303176
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5192532088681447,
+      "consolidation|disappearance": 0.4742268041237113,
+      "fluid_overload|appearance": 0.6721595836947094,
+      "fluid_overload|disappearance": 0.7640036730945822,
+      "pleural_effusion|appearance": 0.5208845208845209,
+      "pleural_effusion|disappearance": 0.42810457516339867,
+      "pneumothorax|appearance": 0.4585635359116022,
+      "pneumothorax|disappearance": 0.4045307443365696
+     },
+     "0.7": {
+      "consolidation|appearance": 0.5103785103785103,
+      "consolidation|disappearance": 0.47729468599033814,
+      "fluid_overload|appearance": 0.6459627329192547,
+      "fluid_overload|disappearance": 0.7546125461254612,
+      "pleural_effusion|appearance": 0.5394190871369294,
+      "pleural_effusion|disappearance": 0.42123893805309737,
+      "pneumothorax|appearance": 0.4770857814336075,
+      "pneumothorax|disappearance": 0.3937575030012005
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5056746532156369,
+      "consolidation|disappearance": 0.4792490118577075,
+      "fluid_overload|appearance": 0.6426666666666667,
+      "fluid_overload|disappearance": 0.7390084190832554,
+      "pleural_effusion|appearance": 0.5520361990950227,
+      "pleural_effusion|disappearance": 0.43486590038314177,
+      "pneumothorax|appearance": 0.4699519230769231,
+      "pneumothorax|disappearance": 0.38257575757575757
+     },
+     "0.8": {
+      "consolidation|appearance": 0.503209242618742,
+      "consolidation|disappearance": 0.4637096774193548,
+      "fluid_overload|appearance": 0.6278434940855323,
+      "fluid_overload|disappearance": 0.7241706161137441,
+      "pleural_effusion|appearance": 0.5691318327974276,
+      "pleural_effusion|disappearance": 0.4158415841584158,
+      "pneumothorax|appearance": 0.4601990049751244,
+      "pneumothorax|disappearance": 0.38050734312416556
+     },
+     "0.9": {
+      "consolidation|appearance": 0.47606019151846785,
+      "consolidation|disappearance": 0.4059080962800875,
+      "fluid_overload|appearance": 0.6024904214559387,
+      "fluid_overload|disappearance": 0.6972386587771203,
+      "pleural_effusion|appearance": 0.5626134301270418,
+      "pleural_effusion|disappearance": 0.3462414578587699,
+      "pneumothorax|appearance": 0.4144645340751043,
+      "pneumothorax|disappearance": 0.3592644978783593
+     }
+    }
+   },
+   "fsdiff_n0": {
+    "threshold": 0.3,
+    "f1": 0.3877824371808978,
+    "f1_primary": 0.3087346768774745,
+    "f1_by_threshold": {
+     "0.3": 0.3877824371808978,
+     "0.4": 0.37270663645038754,
+     "0.5": 0.36270390426476135,
+     "0.6": 0.35125487444864045,
+     "0.7": 0.32933137579694005,
+     "0.75": 0.3087346768774745,
+     "0.8": 0.2782780774496969,
+     "0.9": 0.18653001342693742
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.4468864468864469,
+      "consolidation|disappearance": 0.3888888888888889,
+      "fluid_overload|appearance": 0.4785100286532951,
+      "fluid_overload|disappearance": 0.5047318611987381,
+      "pleural_effusion|appearance": 0.5228215767634855,
+      "pleural_effusion|disappearance": 0.29245283018867924,
+      "pneumothorax|appearance": 0.2556390977443609,
+      "pneumothorax|disappearance": 0.21232876712328766
+     },
+     "0.4": {
+      "consolidation|appearance": 0.4542124542124542,
+      "consolidation|disappearance": 0.3761755485893417,
+      "fluid_overload|appearance": 0.46153846153846156,
+      "fluid_overload|disappearance": 0.5032051282051282,
+      "pleural_effusion|appearance": 0.5236051502145923,
+      "pleural_effusion|disappearance": 0.2631578947368421,
+      "pneumothorax|appearance": 0.2222222222222222,
+      "pneumothorax|disappearance": 0.17753623188405798
+     },
+     "0.5": {
+      "consolidation|appearance": 0.45387453874538747,
+      "consolidation|disappearance": 0.3821656050955414,
+      "fluid_overload|appearance": 0.47058823529411764,
+      "fluid_overload|disappearance": 0.47039473684210525,
+      "pleural_effusion|appearance": 0.5111111111111111,
+      "pleural_effusion|disappearance": 0.2483221476510067,
+      "pneumothorax|appearance": 0.20425531914893616,
+      "pneumothorax|disappearance": 0.16091954022988506
+     },
+     "0.6": {
+      "consolidation|appearance": 0.4552238805970149,
+      "consolidation|disappearance": 0.37540453074433655,
+      "fluid_overload|appearance": 0.4676470588235294,
+      "fluid_overload|disappearance": 0.45918367346938777,
+      "pleural_effusion|appearance": 0.5186915887850467,
+      "pleural_effusion|disappearance": 0.21052631578947367,
+      "pneumothorax|appearance": 0.18502202643171806,
+      "pneumothorax|disappearance": 0.1383399209486166
+     },
+     "0.7": {
+      "consolidation|appearance": 0.4618320610687023,
+      "consolidation|disappearance": 0.36721311475409835,
+      "fluid_overload|appearance": 0.4494047619047619,
+      "fluid_overload|disappearance": 0.4092526690391459,
+      "pleural_effusion|appearance": 0.5,
+      "pleural_effusion|disappearance": 0.1956521739130435,
+      "pneumothorax|appearance": 0.14883720930232558,
+      "pneumothorax|disappearance": 0.10245901639344263
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4609375,
+      "consolidation|disappearance": 0.3220338983050847,
+      "fluid_overload|appearance": 0.4491017964071856,
+      "fluid_overload|disappearance": 0.36059479553903345,
+      "pleural_effusion|appearance": 0.48704663212435234,
+      "pleural_effusion|disappearance": 0.1444866920152091,
+      "pneumothorax|appearance": 0.14150943396226415,
+      "pneumothorax|disappearance": 0.10416666666666667
+     },
+     "0.8": {
+      "consolidation|appearance": 0.46825396825396826,
+      "consolidation|disappearance": 0.30313588850174217,
+      "fluid_overload|appearance": 0.4106583072100313,
+      "fluid_overload|disappearance": 0.26666666666666666,
+      "pleural_effusion|appearance": 0.4789473684210526,
+      "pleural_effusion|disappearance": 0.112,
+      "pneumothorax|appearance": 0.12077294685990338,
+      "pneumothorax|disappearance": 0.06578947368421052
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4530612244897959,
+      "consolidation|disappearance": 0.1411764705882353,
+      "fluid_overload|appearance": 0.3116438356164384,
+      "fluid_overload|disappearance": 0.045871559633027525,
+      "pleural_effusion|appearance": 0.3869047619047619,
+      "pleural_effusion|disappearance": 0.04310344827586207,
+      "pneumothorax|appearance": 0.08163265306122448,
+      "pneumothorax|disappearance": 0.028846153846153848
+     }
+    }
+   },
+   "memory": {
+    "threshold": 0.3,
+    "f1": 0.5564973881760108,
+    "f1_primary": 0.5144980285843614,
+    "f1_by_threshold": {
+     "0.3": 0.5564973881760108,
+     "0.4": 0.5532834702681642,
+     "0.5": 0.5442715102524672,
+     "0.6": 0.5362753970601595,
+     "0.7": 0.5234496744796872,
+     "0.75": 0.5144980285843614,
+     "0.8": 0.5019984425271694,
+     "0.9": 0.41692686792222117
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.5034562211981567,
+      "consolidation|disappearance": 0.5244360902255639,
+      "fluid_overload|appearance": 0.7913117546848382,
+      "fluid_overload|disappearance": 0.7681660899653979,
+      "pleural_effusion|appearance": 0.5395763656633222,
+      "pleural_effusion|disappearance": 0.4211908931698774,
+      "pneumothorax|appearance": 0.4870259481037924,
+      "pneumothorax|disappearance": 0.41681574239713776
+     },
+     "0.4": {
+      "consolidation|appearance": 0.49702734839476814,
+      "consolidation|disappearance": 0.5229007633587787,
+      "fluid_overload|appearance": 0.7535624476110645,
+      "fluid_overload|disappearance": 0.7569686411149826,
+      "pleural_effusion|appearance": 0.560233918128655,
+      "pleural_effusion|disappearance": 0.4186046511627907,
+      "pneumothorax|appearance": 0.4933058702368692,
+      "pneumothorax|disappearance": 0.42366412213740456
+     },
+     "0.5": {
+      "consolidation|appearance": 0.4889705882352941,
+      "consolidation|disappearance": 0.5106382978723404,
+      "fluid_overload|appearance": 0.7087542087542088,
+      "fluid_overload|disappearance": 0.755120213713268,
+      "pleural_effusion|appearance": 0.5671267252195734,
+      "pleural_effusion|disappearance": 0.4090019569471624,
+      "pneumothorax|appearance": 0.490625,
+      "pneumothorax|disappearance": 0.4239350912778905
+     },
+     "0.6": {
+      "consolidation|appearance": 0.4795031055900621,
+      "consolidation|disappearance": 0.5079051383399209,
+      "fluid_overload|appearance": 0.6610878661087866,
+      "fluid_overload|disappearance": 0.7426739926739927,
+      "pleural_effusion|appearance": 0.5910326086956522,
+      "pleural_effusion|disappearance": 0.4186046511627907,
+      "pneumothorax|appearance": 0.4790547798066595,
+      "pneumothorax|disappearance": 0.41034103410341033
+     },
+     "0.7": {
+      "consolidation|appearance": 0.4652956298200514,
+      "consolidation|disappearance": 0.49748237663645517,
+      "fluid_overload|appearance": 0.6035242290748899,
+      "fluid_overload|disappearance": 0.7338858195211786,
+      "pleural_effusion|appearance": 0.6066066066066066,
+      "pleural_effusion|disappearance": 0.3938753959873284,
+      "pneumothorax|appearance": 0.4824462061155153,
+      "pneumothorax|disappearance": 0.4044811320754717
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4683377308707124,
+      "consolidation|disappearance": 0.48827726809378186,
+      "fluid_overload|appearance": 0.5768535262206148,
+      "fluid_overload|disappearance": 0.7178770949720671,
+      "pleural_effusion|appearance": 0.6130030959752322,
+      "pleural_effusion|disappearance": 0.37782561894510225,
+      "pneumothorax|appearance": 0.4735605170387779,
+      "pneumothorax|disappearance": 0.4002493765586035
+     },
+     "0.8": {
+      "consolidation|appearance": 0.45989304812834225,
+      "consolidation|disappearance": 0.48190279214064113,
+      "fluid_overload|appearance": 0.5475530932594644,
+      "fluid_overload|disappearance": 0.7035611164581328,
+      "pleural_effusion|appearance": 0.6136363636363636,
+      "pleural_effusion|disappearance": 0.3611111111111111,
+      "pneumothorax|appearance": 0.45742092457420924,
+      "pneumothorax|disappearance": 0.39090909090909093
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4360056258790436,
+      "consolidation|disappearance": 0.4033519553072626,
+      "fluid_overload|appearance": 0.47830374753451677,
+      "fluid_overload|disappearance": 0.566079295154185,
+      "pleural_effusion|appearance": 0.5272727272727272,
+      "pleural_effusion|disappearance": 0.25673940949935814,
+      "pneumothorax|appearance": 0.3958904109589041,
+      "pneumothorax|disappearance": 0.27177177177177175
+     }
+    }
+   },
+   "none": {
+    "threshold": 0.4,
+    "f1": 0.37677612205733946,
+    "f1_primary": 0.2686620693331754,
+    "f1_by_threshold": {
+     "0.3": 0.3761628979880043,
+     "0.4": 0.37677612205733946,
+     "0.5": 0.35839289079829284,
+     "0.6": 0.34047939896707435,
+     "0.7": 0.308549162420714,
+     "0.75": 0.2686620693331754,
+     "0.8": 0.22474420656752706,
+     "0.9": 0.06028542746476327
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.4626865671641791,
+      "consolidation|disappearance": 0.43597560975609756,
+      "fluid_overload|appearance": 0.4247787610619469,
+      "fluid_overload|disappearance": 0.5130718954248366,
+      "pleural_effusion|appearance": 0.2962962962962963,
+      "pleural_effusion|disappearance": 0.2255892255892256,
+      "pneumothorax|appearance": 0.38022813688212925,
+      "pneumothorax|disappearance": 0.2706766917293233
+     },
+     "0.4": {
+      "consolidation|appearance": 0.46360153256704983,
+      "consolidation|disappearance": 0.43302180685358255,
+      "fluid_overload|appearance": 0.4208955223880597,
+      "fluid_overload|disappearance": 0.5080906148867314,
+      "pleural_effusion|appearance": 0.3076923076923077,
+      "pleural_effusion|disappearance": 0.22145328719723184,
+      "pneumothorax|appearance": 0.38846153846153847,
+      "pneumothorax|disappearance": 0.27099236641221375
+     },
+     "0.5": {
+      "consolidation|appearance": 0.44881889763779526,
+      "consolidation|disappearance": 0.40894568690095845,
+      "fluid_overload|appearance": 0.41033434650455924,
+      "fluid_overload|disappearance": 0.5129032258064516,
+      "pleural_effusion|appearance": 0.288135593220339,
+      "pleural_effusion|disappearance": 0.20216606498194944,
+      "pneumothorax|appearance": 0.3803921568627451,
+      "pneumothorax|disappearance": 0.21544715447154472
+     },
+     "0.6": {
+      "consolidation|appearance": 0.4444444444444444,
+      "consolidation|disappearance": 0.3888888888888889,
+      "fluid_overload|appearance": 0.4153846153846154,
+      "fluid_overload|disappearance": 0.46779661016949153,
+      "pleural_effusion|appearance": 0.2647058823529412,
+      "pleural_effusion|disappearance": 0.17472118959107807,
+      "pneumothorax|appearance": 0.3562753036437247,
+      "pneumothorax|disappearance": 0.21161825726141079
+     },
+     "0.7": {
+      "consolidation|appearance": 0.4190871369294606,
+      "consolidation|disappearance": 0.36212624584717606,
+      "fluid_overload|appearance": 0.3867924528301887,
+      "fluid_overload|disappearance": 0.4136690647482014,
+      "pleural_effusion|appearance": 0.2375,
+      "pleural_effusion|disappearance": 0.16030534351145037,
+      "pneumothorax|appearance": 0.33472803347280333,
+      "pneumothorax|disappearance": 0.15418502202643172
+     },
+     "0.75": {
+      "consolidation|appearance": 0.41452991452991456,
+      "consolidation|disappearance": 0.3116438356164384,
+      "fluid_overload|appearance": 0.4,
+      "fluid_overload|disappearance": 0.30708661417322836,
+      "pleural_effusion|appearance": 0.1895424836601307,
+      "pleural_effusion|disappearance": 0.1328125,
+      "pneumothorax|appearance": 0.2636363636363636,
+      "pneumothorax|disappearance": 0.13004484304932734
+     },
+     "0.8": {
+      "consolidation|appearance": 0.41841004184100417,
+      "consolidation|disappearance": 0.26334519572953735,
+      "fluid_overload|appearance": 0.36977491961414793,
+      "fluid_overload|disappearance": 0.1906779661016949,
+      "pleural_effusion|appearance": 0.15753424657534246,
+      "pleural_effusion|disappearance": 0.11290322580645161,
+      "pneumothorax|appearance": 0.2,
+      "pneumothorax|disappearance": 0.08530805687203792
+     },
+     "0.9": {
+      "consolidation|appearance": 0.21568627450980393,
+      "consolidation|disappearance": 0.025,
+      "fluid_overload|appearance": 0.04583333333333333,
+      "fluid_overload|disappearance": 0.018691588785046728,
+      "pleural_effusion|appearance": 0.06153846153846154,
+      "pleural_effusion|disappearance": 0.02654867256637168,
+      "pneumothorax|appearance": 0.06878306878306878,
+      "pneumothorax|disappearance": 0.020202020202020204
+     }
+    }
+   },
+   "arm_a_supervised": {
+    "threshold": 0.3,
+    "f1": 0.6517115577584809,
+    "f1_primary": 0.6004951478976952,
+    "f1_by_threshold": {
+     "0.3": 0.6517115577584809,
+     "0.4": 0.6432468213303941,
+     "0.5": 0.6304149423249807,
+     "0.6": 0.6203822947668456,
+     "0.7": 0.6073773067410668,
+     "0.75": 0.6004951478976952,
+     "0.8": 0.5981213380673995,
+     "0.9": 0.5778607041434889
+    },
+    "per_task": {
+     "0.3": {
+      "consolidation|appearance": 0.6283704572098476,
+      "consolidation|disappearance": 0.536144578313253,
+      "fluid_overload|appearance": 0.6992084432717678,
+      "fluid_overload|disappearance": 0.8063583815028902,
+      "pleural_effusion|appearance": 0.680672268907563,
+      "pleural_effusion|disappearance": 0.5971830985915493,
+      "pneumothorax|appearance": 0.6387959866220736,
+      "pneumothorax|disappearance": 0.6269592476489029
+     },
+     "0.4": {
+      "consolidation|appearance": 0.608540925266904,
+      "consolidation|disappearance": 0.5201238390092879,
+      "fluid_overload|appearance": 0.694300518134715,
+      "fluid_overload|disappearance": 0.7720797720797721,
+      "pleural_effusion|appearance": 0.6929824561403509,
+      "pleural_effusion|disappearance": 0.5914285714285714,
+      "pneumothorax|appearance": 0.6394557823129252,
+      "pneumothorax|disappearance": 0.6270627062706271
+     },
+     "0.5": {
+      "consolidation|appearance": 0.6140350877192983,
+      "consolidation|disappearance": 0.5015384615384615,
+      "fluid_overload|appearance": 0.6578947368421053,
+      "fluid_overload|disappearance": 0.752906976744186,
+      "pleural_effusion|appearance": 0.6986899563318777,
+      "pleural_effusion|disappearance": 0.5780346820809249,
+      "pneumothorax|appearance": 0.6245733788395904,
+      "pneumothorax|disappearance": 0.6156462585034014
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5913978494623656,
+      "consolidation|disappearance": 0.48589341692789967,
+      "fluid_overload|appearance": 0.6402164111812444,
+      "fluid_overload|disappearance": 0.7125748502994012,
+      "pleural_effusion|appearance": 0.7123893805309734,
+      "pleural_effusion|disappearance": 0.5625,
+      "pneumothorax|appearance": 0.6408450704225352,
+      "pneumothorax|disappearance": 0.6172413793103448
+     },
+     "0.7": {
+      "consolidation|appearance": 0.5579710144927537,
+      "consolidation|disappearance": 0.46645367412140576,
+      "fluid_overload|appearance": 0.6243093922651933,
+      "fluid_overload|disappearance": 0.6951219512195121,
+      "pleural_effusion|appearance": 0.7162162162162162,
+      "pleural_effusion|disappearance": 0.5510835913312694,
+      "pneumothorax|appearance": 0.6408450704225352,
+      "pneumothorax|disappearance": 0.6070175438596491
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5413533834586466,
+      "consolidation|disappearance": 0.46325878594249204,
+      "fluid_overload|appearance": 0.6033519553072626,
+      "fluid_overload|disappearance": 0.6829268292682927,
+      "pleural_effusion|appearance": 0.7168949771689498,
+      "pleural_effusion|disappearance": 0.546875,
+      "pneumothorax|appearance": 0.6379928315412187,
+      "pneumothorax|disappearance": 0.6113074204946997
+     },
+     "0.8": {
+      "consolidation|appearance": 0.5457875457875457,
+      "consolidation|disappearance": 0.465625,
+      "fluid_overload|appearance": 0.5852272727272727,
+      "fluid_overload|disappearance": 0.6809815950920245,
+      "pleural_effusion|appearance": 0.7130044843049327,
+      "pleural_effusion|disappearance": 0.536741214057508,
+      "pneumothorax|appearance": 0.644927536231884,
+      "pneumothorax|disappearance": 0.6126760563380281
+     },
+     "0.9": {
+      "consolidation|appearance": 0.5239852398523985,
+      "consolidation|disappearance": 0.4340836012861736,
+      "fluid_overload|appearance": 0.5561959654178674,
+      "fluid_overload|disappearance": 0.6327160493827161,
+      "pleural_effusion|appearance": 0.7255813953488373,
+      "pleural_effusion|disappearance": 0.509493670886076,
+      "pneumothorax|appearance": 0.6379928315412187,
+      "pneumothorax|disappearance": 0.6028368794326241
+     }
+    }
+   }
+  }
+ },
+ "icu": {
+  "pairs": 100,
+  "support_pool": 100,
+  "manifest_sha256": "52db418f3813c9a2a7f91c798eaffda4c27893677ce5f032ef07a12451d73458",
+  "n_values": [
+   1,
+   4,
+   16,
+   64
+  ],
+  "panel_n": 16,
+  "draws": 10,
+  "groups": 10,
+  "threshold": 0.75,
+  "cc_cutoff": 250,
+  "summary": {
+   "dcama|n1": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.3214392113662883,
+      "sd": 0.022585124287340712,
+      "consensus": 0.36971318488233273,
+      "ci95": [
+       0.28149051638643297,
+       0.3624656361099669
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3029818979192406,
+      "sd": 0.02007988169235505,
+      "consensus": 0.3424742592660559,
+      "ci95": [
+       0.26532363952308224,
+       0.34216047283300255
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3029818979192406,
+      "sd": 0.02007988169235505,
+      "consensus": 0.3424742592660559,
+      "ci95": [
+       0.26532363952308224,
+       0.34216047283300255
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.13538996084606944,
+      "sd": 0.0,
+      "consensus": 0.0927536231884058,
+      "ci95": [
+       0.06568711204032725,
+       0.2152023657313907
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.12467642367078971,
+      "sd": 0.0,
+      "consensus": 0.08695652173913043,
+      "ci95": [
+       0.06323951297319429,
+       0.19585420955926003
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.12467642367078971,
+      "sd": 0.0,
+      "consensus": 0.08695652173913043,
+      "ci95": [
+       0.06323951297319429,
+       0.19585420955926003
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "dcama|n4": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.3647054019837145,
+      "sd": 0.017192780810771614,
+      "consensus": 0.39794793336324386,
+      "ci95": [
+       0.31316030914706505,
+       0.4176467608329791
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.34706871849616416,
+      "sd": 0.016912549926785286,
+      "consensus": 0.37504260603103834,
+      "ci95": [
+       0.2975621124596145,
+       0.3994468563750664
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.34706871849616416,
+      "sd": 0.016912549926785286,
+      "consensus": 0.37504260603103834,
+      "ci95": [
+       0.2975621124596145,
+       0.3994468563750664
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.3056997628245093,
+      "sd": 0.0,
+      "consensus": 0.3,
+      "ci95": [
+       0.23091240449646633,
+       0.37727137712881387
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.29276736565829325,
+      "sd": 0.0,
+      "consensus": 0.28,
+      "ci95": [
+       0.2194198579533378,
+       0.36373050073565877
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.29276736565829325,
+      "sd": 0.0,
+      "consensus": 0.28,
+      "ci95": [
+       0.2194198579533378,
+       0.36373050073565877
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "dcama|n16": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.40961209339776083,
+      "sd": 0.008479718717778792,
+      "consensus": 0.4316480043776645,
+      "ci95": [
+       0.3526141255880439,
+       0.4666928567648821
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.38845539309722654,
+      "sd": 0.009105441149491864,
+      "consensus": 0.4048775207741821,
+      "ci95": [
+       0.3342191878151902,
+       0.4431706310313198
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.38845539309722654,
+      "sd": 0.009105441149491864,
+      "consensus": 0.4048775207741821,
+      "ci95": [
+       0.3342191878151902,
+       0.4431706310313198
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.3974783545732875,
+      "sd": 0.0,
+      "consensus": 0.4040632054176072,
+      "ci95": [
+       0.33400714117215025,
+       0.45999049998141245
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3788722737786657,
+      "sd": 0.0,
+      "consensus": 0.3792325056433409,
+      "ci95": [
+       0.31684449120008185,
+       0.43955534540801955
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3788722737786657,
+      "sd": 0.0,
+      "consensus": 0.3792325056433409,
+      "ci95": [
+       0.31684449120008185,
+       0.43955534540801955
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "dcama|n64": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.41713961416056106,
+      "sd": 0.006183058566804075,
+      "consensus": 0.42653951715457106,
+      "ci95": [
+       0.35634224123004327,
+       0.4760081170551945
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3952518473089388,
+      "sd": 0.005745786194665986,
+      "consensus": 0.39714152820132714,
+      "ci95": [
+       0.33694368588118445,
+       0.452233881947131
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3952518473089388,
+      "sd": 0.005745786194665986,
+      "consensus": 0.39758205683568837,
+      "ci95": [
+       0.33694368588118445,
+       0.452233881947131
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.4140525413306655,
+      "sd": 0.0,
+      "consensus": 0.423841059602649,
+      "ci95": [
+       0.35151471679594903,
+       0.4755460846621631
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3947127145221784,
+      "sd": 0.0,
+      "consensus": 0.3973509933774834,
+      "ci95": [
+       0.33508648456855056,
+       0.4532858597811352
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3947127145221784,
+      "sd": 0.0,
+      "consensus": 0.3973509933774834,
+      "ci95": [
+       0.33508648456855056,
+       0.4532858597811352
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "fsdiff|n1": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.3462260856332696,
+      "sd": 0.031176652559715138,
+      "consensus": 0.37181791130021236,
+      "ci95": [
+       0.3001280040811443,
+       0.3911758703498136
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3289805655026309,
+      "sd": 0.028029698457907926,
+      "consensus": 0.3514204115116966,
+      "ci95": [
+       0.2834934465270495,
+       0.3724099980914726
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.32897942587984597,
+      "sd": 0.028223364290256164,
+      "consensus": 0.35231542735467836,
+      "ci95": [
+       0.2837030035511561,
+       0.3724761028370213
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.19430924028651125,
+      "sd": 0.0,
+      "consensus": 0.15083798882681565,
+      "ci95": [
+       0.12341055382704302,
+       0.2706111384234998
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.18638231853093717,
+      "sd": 0.0,
+      "consensus": 0.1452513966480447,
+      "ci95": [
+       0.11969999358329213,
+       0.2590471317756653
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.18638231853093717,
+      "sd": 0.0,
+      "consensus": 0.1452513966480447,
+      "ci95": [
+       0.11969999358329213,
+       0.2590471317756653
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "fsdiff|n4": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.4063800105522556,
+      "sd": 0.020127674417574716,
+      "consensus": 0.41816956556694096,
+      "ci95": [
+       0.3552367947512363,
+       0.45769998059092665
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.38918203127148604,
+      "sd": 0.019787280860172382,
+      "consensus": 0.4015339130088062,
+      "ci95": [
+       0.3400766146749029,
+       0.43838583876200027
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.38918203127148604,
+      "sd": 0.019787280860172382,
+      "consensus": 0.4015339130088062,
+      "ci95": [
+       0.3400766146749029,
+       0.43838583876200027
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.37353066981791355,
+      "sd": 0.0,
+      "consensus": 0.3399014778325123,
+      "ci95": [
+       0.3052080203420949,
+       0.4419807511446204
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3551456075979193,
+      "sd": 0.0,
+      "consensus": 0.33004926108374383,
+      "ci95": [
+       0.28907935097677945,
+       0.42023361347885485
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3551456075979193,
+      "sd": 0.0,
+      "consensus": 0.33004926108374383,
+      "ci95": [
+       0.28907935097677945,
+       0.42023361347885485
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "fsdiff|n16": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.4445030421284108,
+      "sd": 0.009786737133409442,
+      "consensus": 0.45849831632539423,
+      "ci95": [
+       0.3884903669652838,
+       0.49854467360888166
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.423162334198283,
+      "sd": 0.009648131916274786,
+      "consensus": 0.4384887022307658,
+      "ci95": [
+       0.3688830911982796,
+       0.4739229755884484
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.423162334198283,
+      "sd": 0.009648131916274786,
+      "consensus": 0.4384887022307658,
+      "ci95": [
+       0.3688830911982796,
+       0.4739229755884484
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.43889420888083397,
+      "sd": 0.0,
+      "consensus": 0.43805309734513276,
+      "ci95": [
+       0.37785139201141243,
+       0.497467567216612
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.4177769945808364,
+      "sd": 0.0,
+      "consensus": 0.42035398230088494,
+      "ci95": [
+       0.35845852412348517,
+       0.47461870115476273
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.4177769945808364,
+      "sd": 0.0,
+      "consensus": 0.42035398230088494,
+      "ci95": [
+       0.35845852412348517,
+       0.47461870115476273
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "fsdiff|n64": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.45779507034273836,
+      "sd": 0.0070226717189505565,
+      "consensus": 0.47876705147613274,
+      "ci95": [
+       0.4022141448863527,
+       0.5133157534262484
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.437883679038008,
+      "sd": 0.007271342527601516,
+      "consensus": 0.4591365747876079,
+      "ci95": [
+       0.384606852916393,
+       0.490793041684675
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.437883679038008,
+      "sd": 0.007271342527601516,
+      "consensus": 0.4591365747876079,
+      "ci95": [
+       0.384606852916393,
+       0.490793041684675
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.46104982458467364,
+      "sd": 0.0,
+      "consensus": 0.4796573875802998,
+      "ci95": [
+       0.4043173815282585,
+       0.5170676764362669
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.44233017335560554,
+      "sd": 0.0,
+      "consensus": 0.4625267665952891,
+      "ci95": [
+       0.3883125440026645,
+       0.49578683885793107
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.44233017335560554,
+      "sd": 0.0,
+      "consensus": 0.4625267665952891,
+      "ci95": [
+       0.3883125440026645,
+       0.49578683885793107
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "fsdiff_n0|n0": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.26582201866084637,
+      "sd": 0.0,
+      "consensus": 0.29086538461538464,
+      "ci95": [
+       0.20445861952142508,
+       0.325717456528237
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.25597738848616264,
+      "sd": 0.0,
+      "consensus": 0.27884615384615385,
+      "ci95": [
+       0.1988637165588685,
+       0.3121928301720864
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.25597738848616264,
+      "sd": 0.0,
+      "consensus": 0.27884615384615385,
+      "ci95": [
+       0.1988637165588685,
+       0.3121928301720864
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "memory|n1": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.31987825511065954,
+      "sd": 0.020038175005818604,
+      "consensus": 0.36447788107718243,
+      "ci95": [
+       0.27686521775933487,
+       0.3612177944279121
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3074815579716076,
+      "sd": 0.019915111005994326,
+      "consensus": 0.34393436137602856,
+      "ci95": [
+       0.26653307147485383,
+       0.3478995376969708
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3074815579716076,
+      "sd": 0.019915111005994326,
+      "consensus": 0.34393436137602856,
+      "ci95": [
+       0.26653307147485383,
+       0.3478995376969708
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.1913218996344912,
+      "sd": 0.0,
+      "consensus": 0.13068181818181818,
+      "ci95": [
+       0.11689596128025029,
+       0.26606913694208995
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.17989376906856014,
+      "sd": 0.0,
+      "consensus": 0.11931818181818182,
+      "ci95": [
+       0.10980795600621909,
+       0.2513719800971405
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.17989376906856014,
+      "sd": 0.0,
+      "consensus": 0.11931818181818182,
+      "ci95": [
+       0.10980795600621909,
+       0.2513719800971405
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "memory|n4": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.37209561491536103,
+      "sd": 0.0217400207995206,
+      "consensus": 0.3986790779810049,
+      "ci95": [
+       0.32223269119877906,
+       0.4229816800705057
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.35921562217802006,
+      "sd": 0.020517422212074667,
+      "consensus": 0.3793790298133382,
+      "ci95": [
+       0.3103980505693751,
+       0.4095837145782849
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.35933683429923213,
+      "sd": 0.020535594183965354,
+      "consensus": 0.3798166665748262,
+      "ci95": [
+       0.3103980505693751,
+       0.4095879639806756
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.31404496086861833,
+      "sd": 0.0,
+      "consensus": 0.2957393483709273,
+      "ci95": [
+       0.24318349552391189,
+       0.3859590518532746
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.30525751448537014,
+      "sd": 0.0,
+      "consensus": 0.2857142857142857,
+      "ci95": [
+       0.23592279513815503,
+       0.3760398698685004
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.30525751448537014,
+      "sd": 0.0,
+      "consensus": 0.2857142857142857,
+      "ci95": [
+       0.23592279513815503,
+       0.3760398698685004
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "memory|n16": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.40751467233671856,
+      "sd": 0.016684399145175374,
+      "consensus": 0.4294545113673215,
+      "ci95": [
+       0.3503581313295409,
+       0.4636840162437981
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.39165880221405197,
+      "sd": 0.016133939174447075,
+      "consensus": 0.40911585123856903,
+      "ci95": [
+       0.33602678792214147,
+       0.4457829496437836
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.39179125254517777,
+      "sd": 0.016230923145207004,
+      "consensus": 0.40911585123856903,
+      "ci95": [
+       0.33602678792214147,
+       0.4459227083164834
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.3847289939333741,
+      "sd": 0.0,
+      "consensus": 0.3949771689497717,
+      "ci95": [
+       0.319325334106066,
+       0.45152469738827616
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.3699537071444977,
+      "sd": 0.0,
+      "consensus": 0.3789954337899543,
+      "ci95": [
+       0.3072384321025589,
+       0.43400256001250487
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.3699537071444977,
+      "sd": 0.0,
+      "consensus": 0.3789954337899543,
+      "ci95": [
+       0.3072384321025589,
+       0.43400256001250487
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "memory|n64": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.4344802335031851,
+      "sd": 0.005327302892878357,
+      "consensus": 0.4474083705574909,
+      "ci95": [
+       0.37467603841259706,
+       0.49244257679291126
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.4173199197866556,
+      "sd": 0.005555933219573971,
+      "consensus": 0.4276358255068379,
+      "ci95": [
+       0.36072813012626775,
+       0.47268307859270087
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.41851114800476436,
+      "sd": 0.005757821381318849,
+      "consensus": 0.4276358255068379,
+      "ci95": [
+       0.3612396906776212,
+       0.47413029835447074
+      ]
+     },
+     "draws": 10
+    },
+    "ensemble": {
+     "one_to_many": {
+      "mean": 0.4273620036439709,
+      "sd": 0.0,
+      "consensus": 0.4420131291028446,
+      "ci95": [
+       0.3661691211846691,
+       0.4858128134371523
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.410247265239262,
+      "sd": 0.0,
+      "consensus": 0.4201312910284464,
+      "ci95": [
+       0.351786517158977,
+       0.4657236270150468
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.41158505788140254,
+      "sd": 0.0,
+      "consensus": 0.4201312910284464,
+      "ci95": [
+       0.35248037394842074,
+       0.4677305621529078
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "none|n0": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.15549912446249559,
+      "sd": 0.0,
+      "consensus": 0.14583333333333334,
+      "ci95": [
+       0.1011403657631501,
+       0.2122159957748468
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.14862703656506893,
+      "sd": 0.0,
+      "consensus": 0.13541666666666666,
+      "ci95": [
+       0.09694327376620407,
+       0.20272596760099013
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.14862703656506893,
+      "sd": 0.0,
+      "consensus": 0.13541666666666666,
+      "ci95": [
+       0.09694327376620407,
+       0.20272596760099013
+      ]
+     },
+     "draws": 1
+    }
+   },
+   "arm_a_supervised|n0": {
+    "draws": {
+     "one_to_many": {
+      "mean": 0.5059681795350538,
+      "sd": 0.0,
+      "consensus": 0.510593220338983,
+      "ci95": [
+       0.4454489936089002,
+       0.5632326908835726
+      ]
+     },
+     "one_to_one_presentation": {
+      "mean": 0.47091904503094995,
+      "sd": 0.0,
+      "consensus": 0.4576271186440678,
+      "ci95": [
+       0.4134365359360404,
+       0.5239153389984124
+      ]
+     },
+     "one_to_one_legacy": {
+      "mean": 0.46975962474109484,
+      "sd": 0.0,
+      "consensus": 0.4533898305084746,
+      "ci95": [
+       0.4122714046961279,
+       0.5225949343527126
+      ]
+     },
+     "draws": 1
+    }
+   }
+  },
+  "paired_differences": {
+   "dcama-arm_a_supervised|n1": {
+    "difference": -0.18452896816876552,
+    "ci95": [
+     -0.23710164630310063,
+     -0.1297576274436525
+    ]
+   },
+   "dcama-arm_a_supervised|n4": {
+    "difference": -0.1412627775513393,
+    "ci95": [
+     -0.19644670004429302,
+     -0.08314970804899638
+    ]
+   },
+   "dcama-arm_a_supervised|n16": {
+    "difference": -0.09635608613729296,
+    "ci95": [
+     -0.1558800391691256,
+     -0.03337610995682401
+    ]
+   },
+   "dcama-arm_a_supervised|n64": {
+    "difference": -0.08882856537449274,
+    "ci95": [
+     -0.1521194352185977,
+     -0.020643576795041925
+    ]
+   },
+   "fsdiff-arm_a_supervised|n1": {
+    "difference": -0.15974209390178418,
+    "ci95": [
+     -0.21085466203545453,
+     -0.10765000352063057
+    ]
+   },
+   "fsdiff-arm_a_supervised|n4": {
+    "difference": -0.09958816898279821,
+    "ci95": [
+     -0.1546625843606171,
+     -0.0436311922459823
+    ]
+   },
+   "fsdiff-arm_a_supervised|n16": {
+    "difference": -0.061465137406643,
+    "ci95": [
+     -0.12112143948518003,
+     -0.0018308195771689023
+    ]
+   },
+   "fsdiff-arm_a_supervised|n64": {
+    "difference": -0.04817310919231543,
+    "ci95": [
+     -0.10836736784953847,
+     0.014879741486844135
+    ]
+   },
+   "memory-arm_a_supervised|n1": {
+    "difference": -0.18608992442439426,
+    "ci95": [
+     -0.2382995210352782,
+     -0.13218191693046408
+    ]
+   },
+   "memory-arm_a_supervised|n4": {
+    "difference": -0.13387256461969277,
+    "ci95": [
+     -0.1888052609091825,
+     -0.07711941344822407
+    ]
+   },
+   "memory-arm_a_supervised|n16": {
+    "difference": -0.09845350719833523,
+    "ci95": [
+     -0.16034046412759628,
+     -0.03756060272333935
+    ]
+   },
+   "memory-arm_a_supervised|n64": {
+    "difference": -0.0714879460318687,
+    "ci95": [
+     -0.13486163694229236,
+     -0.007978236520781333
+    ]
+   }
+  },
+  "panels": [
+   "arm_a_supervised",
+   "fsdiff",
+   "memory",
+   "dcama",
+   "none"
+  ],
+  "per_pair": {
+   "dcama": {
+    "pair100": 0.26,
+    "pair12": 0.13333333333333333,
+    "pair20": 0.7,
+    "pair35": 0.0,
+    "pair46": 0.2,
+    "pair66": 0.0,
+    "pair84": 0.6333333333333333,
+    "pair91": 0.9199999999999999,
+    "pair92": 0.08571428571428572,
+    "pair94": 0.0,
+    "pair17": 0.2,
+    "pair27": 0.6666666666666666,
+    "pair29": 0.4666666666666666,
+    "pair49": 0.36,
+    "pair5": 0.0,
+    "pair53": 0.7499999999999999,
+    "pair61": 0.13333333333333333,
+    "pair63": 0.5599999999999999,
+    "pair80": 0.5333333333333333,
+    "pair81": 0.32,
+    "pair19": 0.6833333333333333,
+    "pair21": 0.0,
+    "pair34": 0.0,
+    "pair37": 0.2,
+    "pair40": 0.5333333333333333,
+    "pair51": 0.6333333333333333,
+    "pair60": 0.2,
+    "pair86": 0.0,
+    "pair95": 0.08,
+    "pair99": 0.0,
+    "pair11": 0.0,
+    "pair3": 0.0,
+    "pair30": 0.26666666666666666,
+    "pair33": 0.0,
+    "pair67": 0.53,
+    "pair72": 0.3333333333333333,
+    "pair8": 0.9333333333333332,
+    "pair85": 0.0,
+    "pair9": 0.8400000000000001,
+    "pair98": 0.0,
+    "pair14": 0.4,
+    "pair39": 0.5833333333333333,
+    "pair44": 0.0,
+    "pair47": 0.13333333333333333,
+    "pair6": 0.8666666666666666,
+    "pair64": 0.5333333333333333,
+    "pair74": 0.3,
+    "pair76": 0.0,
+    "pair78": 0.2,
+    "pair88": 0.8,
+    "pair18": 0.08,
+    "pair22": 0.6333333333333334,
+    "pair43": 0.5,
+    "pair45": 0.0,
+    "pair48": 0.0,
+    "pair59": 0.0,
+    "pair68": 0.2,
+    "pair75": 0.2333333333333333,
+    "pair77": 0.5,
+    "pair83": 0.9333333333333332,
+    "pair16": 0.5333333333333333,
+    "pair2": 0.08,
+    "pair23": 0.0,
+    "pair24": 1.0,
+    "pair42": 0.3666666666666666,
+    "pair52": 0.26666666666666666,
+    "pair62": 0.0,
+    "pair71": 0.3666666666666666,
+    "pair73": 0.4,
+    "pair90": 0.26666666666666666,
+    "pair1": 0.0,
+    "pair10": 0.6166666666666666,
+    "pair13": 0.6399999999999999,
+    "pair26": 0.6333333333333332,
+    "pair54": 0.0,
+    "pair57": 0.0,
+    "pair65": 0.2,
+    "pair79": 0.13333333333333333,
+    "pair82": 0.3,
+    "pair89": 0.26666666666666666,
+    "pair15": 0.9666666666666668,
+    "pair25": 0.1,
+    "pair31": 0.8166666666666667,
+    "pair38": 0.4666666666666666,
+    "pair4": 0.6033333333333333,
+    "pair69": 0.7,
+    "pair7": 0.6666666666666666,
+    "pair70": 0.7133333333333333,
+    "pair87": 0.4333333333333333,
+    "pair93": 0.5666666666666667,
+    "pair28": 1.0,
+    "pair32": 0.1,
+    "pair36": 0.0,
+    "pair41": 0.2333333333333333,
+    "pair50": 0.3,
+    "pair55": 0.4,
+    "pair56": 1.0,
+    "pair58": 0.5666666666666667,
+    "pair96": 1.0,
+    "pair97": 0.2
+   },
+   "fsdiff": {
+    "pair100": 0.27999999999999997,
+    "pair12": 0.4,
+    "pair20": 0.7,
+    "pair35": 0.2,
+    "pair46": 0.5333333333333333,
+    "pair66": 0.0,
+    "pair84": 0.0,
+    "pair91": 0.5999999999999999,
+    "pair92": 0.05714285714285714,
+    "pair94": 0.0,
+    "pair17": 0.0,
+    "pair27": 0.7666666666666666,
+    "pair29": 0.72,
+    "pair49": 0.36,
+    "pair5": 0.18,
+    "pair53": 0.7499999999999999,
+    "pair61": 0.13333333333333333,
+    "pair63": 0.7,
+    "pair80": 0.5333333333333333,
+    "pair81": 0.6666666666666666,
+    "pair19": 0.6833333333333333,
+    "pair21": 0.2704761904761904,
+    "pair34": 0.06666666666666667,
+    "pair37": 0.2,
+    "pair40": 0.36666666666666664,
+    "pair51": 0.6333333333333333,
+    "pair60": 0.2,
+    "pair86": 0.3333333333333333,
+    "pair95": 0.06666666666666667,
+    "pair99": 0.0,
+    "pair11": 0.0,
+    "pair3": 0.0,
+    "pair30": 0.26666666666666666,
+    "pair33": 0.6666666666666666,
+    "pair67": 0.3333333333333333,
+    "pair72": 0.3333333333333333,
+    "pair8": 0.9333333333333332,
+    "pair85": 0.6666666666666666,
+    "pair9": 0.8400000000000001,
+    "pair98": 0.12,
+    "pair14": 0.4,
+    "pair39": 0.5833333333333333,
+    "pair44": 0.0,
+    "pair47": 0.13333333333333333,
+    "pair6": 0.6666666666666666,
+    "pair64": 0.5333333333333333,
+    "pair74": 0.4,
+    "pair76": 0.3,
+    "pair78": 0.2,
+    "pair88": 0.8,
+    "pair18": 0.08,
+    "pair22": 0.4133333333333333,
+    "pair43": 0.5,
+    "pair45": 0.5666666666666667,
+    "pair48": 0.0,
+    "pair59": 0.0,
+    "pair68": 0.2,
+    "pair75": 0.4333333333333333,
+    "pair77": 0.5,
+    "pair83": 1.0,
+    "pair16": 0.5333333333333333,
+    "pair2": 0.5466666666666666,
+    "pair23": 0.4333333333333333,
+    "pair24": 1.0,
+    "pair42": 0.0,
+    "pair52": 0.7999999999999999,
+    "pair62": 0.0,
+    "pair71": 0.4933333333333333,
+    "pair73": 0.4,
+    "pair90": 0.2,
+    "pair1": 0.2333333333333333,
+    "pair10": 0.6166666666666666,
+    "pair13": 0.6399999999999999,
+    "pair26": 0.9333333333333332,
+    "pair54": 0.2,
+    "pair57": 0.0,
+    "pair65": 0.13333333333333333,
+    "pair79": 0.26666666666666666,
+    "pair82": 0.3,
+    "pair89": 0.2,
+    "pair15": 1.0,
+    "pair25": 0.6166666666666666,
+    "pair31": 0.7866666666666666,
+    "pair38": 0.3,
+    "pair4": 0.6033333333333333,
+    "pair69": 0.9333333333333332,
+    "pair7": 0.4666666666666666,
+    "pair70": 0.26666666666666666,
+    "pair87": 0.6166666666666666,
+    "pair93": 0.6666666666666666,
+    "pair28": 1.0,
+    "pair32": 0.1,
+    "pair36": 0.4333333333333333,
+    "pair41": 0.0,
+    "pair50": 0.1,
+    "pair55": 0.4,
+    "pair56": 1.0,
+    "pair58": 0.5666666666666667,
+    "pair96": 1.0,
+    "pair97": 0.44666666666666666
+   },
+   "fsdiff_n0": {
+    "pair100": 0.36666666666666664,
+    "pair12": 0.2,
+    "pair20": 0.0,
+    "pair35": 0.0,
+    "pair46": 0.2,
+    "pair66": 0.0,
+    "pair84": 0.0,
+    "pair91": 0.5999999999999999,
+    "pair92": 0.05,
+    "pair94": 0.0,
+    "pair17": 0.0,
+    "pair27": 0.7999999999999999,
+    "pair29": 0.4666666666666666,
+    "pair49": 0.0,
+    "pair5": 0.18,
+    "pair53": 0.6333333333333332,
+    "pair61": 0.13333333333333333,
+    "pair63": 0.5,
+    "pair80": 0.8,
+    "pair81": 0.0,
+    "pair19": 0.0,
+    "pair21": 0.0,
+    "pair34": 0.0,
+    "pair37": 0.13333333333333333,
+    "pair40": 0.0,
+    "pair51": 0.2,
+    "pair60": 0.13333333333333333,
+    "pair86": 0.3333333333333333,
+    "pair95": 0.0,
+    "pair99": 0.0,
+    "pair11": 0.0,
+    "pair3": 0.0,
+    "pair30": 0.26666666666666666,
+    "pair33": 0.27999999999999997,
+    "pair67": 0.0,
+    "pair72": 0.0,
+    "pair8": 0.6133333333333333,
+    "pair85": 0.0,
+    "pair9": 0.4999999999999999,
+    "pair98": 0.13333333333333333,
+    "pair14": 0.0,
+    "pair39": 0.4833333333333333,
+    "pair44": 0.0,
+    "pair47": 0.13333333333333333,
+    "pair6": 0.0,
+    "pair64": 0.5333333333333333,
+    "pair74": 0.5333333333333333,
+    "pair76": 0.0,
+    "pair78": 0.2,
+    "pair88": 0.8,
+    "pair18": 0.29333333333333333,
+    "pair22": 0.2,
+    "pair43": 0.4533333333333333,
+    "pair45": 0.0,
+    "pair48": 0.0,
+    "pair59": 0.0,
+    "pair68": 0.2,
+    "pair75": 0.2333333333333333,
+    "pair77": 0.0,
+    "pair83": 0.7999999999999999,
+    "pair16": 0.2,
+    "pair2": 0.0,
+    "pair23": 0.0,
+    "pair24": 0.6666666666666666,
+    "pair42": 0.5333333333333333,
+    "pair52": 0.26666666666666666,
+    "pair62": 0.0,
+    "pair71": 0.0,
+    "pair73": 0.4,
+    "pair90": 0.13333333333333333,
+    "pair1": 0.0,
+    "pair10": 0.6166666666666666,
+    "pair13": 0.5599999999999999,
+    "pair26": 0.9333333333333332,
+    "pair54": 0.0,
+    "pair57": 0.0,
+    "pair65": 0.2,
+    "pair79": 0.13333333333333333,
+    "pair82": 0.2,
+    "pair89": 0.13333333333333333,
+    "pair15": 0.5142857142857143,
+    "pair25": 0.0,
+    "pair31": 0.0,
+    "pair38": 0.42666666666666664,
+    "pair4": 0.3133333333333333,
+    "pair69": 0.9333333333333332,
+    "pair7": 0.0,
+    "pair70": 0.26666666666666666,
+    "pair87": 0.0,
+    "pair93": 0.8,
+    "pair28": 1.0,
+    "pair32": 0.1,
+    "pair36": 0.0,
+    "pair41": 0.0,
+    "pair50": 0.13333333333333333,
+    "pair55": 0.4,
+    "pair56": 0.0,
+    "pair58": 0.0,
+    "pair96": 0.96,
+    "pair97": 0.2
+   },
+   "memory": {
+    "pair100": 0.32,
+    "pair12": 0.13333333333333333,
+    "pair20": 0.0,
+    "pair35": 0.0,
+    "pair46": 0.2,
+    "pair66": 0.0,
+    "pair84": 0.6333333333333333,
+    "pair91": 0.9199999999999999,
+    "pair92": 0.05714285714285714,
+    "pair94": 0.0,
+    "pair17": 0.2,
+    "pair27": 0.6666666666666666,
+    "pair29": 0.4666666666666666,
+    "pair49": 0.0,
+    "pair5": 0.48,
+    "pair53": 0.5700000000000001,
+    "pair61": 0.13333333333333333,
+    "pair63": 0.5599999999999999,
+    "pair80": 0.5333333333333333,
+    "pair81": 0.0,
+    "pair19": 0.6833333333333333,
+    "pair21": 0.16,
+    "pair34": 0.0,
+    "pair37": 0.2,
+    "pair40": 0.5333333333333333,
+    "pair51": 0.8,
+    "pair60": 0.6,
+    "pair86": 0.13333333333333333,
+    "pair95": 0.08,
+    "pair99": 0.0,
+    "pair11": 0.0,
+    "pair3": 0.0,
+    "pair30": 0.26666666666666666,
+    "pair33": 0.0,
+    "pair67": 0.4666666666666666,
+    "pair72": 0.0,
+    "pair8": 0.9333333333333332,
+    "pair85": 0.0,
+    "pair9": 0.8400000000000001,
+    "pair98": 0.0,
+    "pair14": 0.2,
+    "pair39": 0.5833333333333333,
+    "pair44": 0.6333333333333332,
+    "pair47": 0.13333333333333333,
+    "pair6": 0.4666666666666666,
+    "pair64": 0.5333333333333333,
+    "pair74": 0.4,
+    "pair76": 0.0,
+    "pair78": 0.2,
+    "pair88": 0.8,
+    "pair18": 0.08,
+    "pair22": 0.7333333333333334,
+    "pair43": 0.5,
+    "pair45": 0.0,
+    "pair48": 0.3333333333333333,
+    "pair59": 0.0,
+    "pair68": 0.2,
+    "pair75": 0.18,
+    "pair77": 0.3466666666666667,
+    "pair83": 0.8666666666666666,
+    "pair16": 0.5333333333333333,
+    "pair2": 0.08,
+    "pair23": 0.4133333333333333,
+    "pair24": 0.3333333333333333,
+    "pair42": 0.3666666666666666,
+    "pair52": 0.7999999999999999,
+    "pair62": 0.0,
+    "pair71": 0.0,
+    "pair73": 0.4,
+    "pair90": 0.2,
+    "pair1": 0.0,
+    "pair10": 0.6166666666666666,
+    "pair13": 0.6399999999999999,
+    "pair26": 0.9333333333333332,
+    "pair54": 0.0,
+    "pair57": 0.4,
+    "pair65": 0.2,
+    "pair79": 0.13333333333333333,
+    "pair82": 0.3,
+    "pair89": 0.26666666666666666,
+    "pair15": 0.8914285714285715,
+    "pair25": 0.2833333333333333,
+    "pair31": 0.8166666666666667,
+    "pair38": 0.4666666666666666,
+    "pair4": 0.48,
+    "pair69": 0.6499999999999999,
+    "pair7": 0.6666666666666666,
+    "pair70": 0.0,
+    "pair87": 0.6166666666666666,
+    "pair93": 0.9333333333333332,
+    "pair28": 1.0,
+    "pair32": 0.1,
+    "pair36": 0.0,
+    "pair41": 0.2333333333333333,
+    "pair50": 0.2,
+    "pair55": 0.4666666666666666,
+    "pair56": 0.0,
+    "pair58": 0.0,
+    "pair96": 1.0,
+    "pair97": 0.2
+   },
+   "none": {
+    "pair100": 0.36666666666666664,
+    "pair12": 0.4,
+    "pair20": 0.0,
+    "pair35": 0.2,
+    "pair46": 0.2,
+    "pair66": 0.0,
+    "pair84": 0.6333333333333333,
+    "pair91": 0.37333333333333335,
+    "pair92": 0.2,
+    "pair94": 0.0,
+    "pair17": 0.0,
+    "pair27": 0.13333333333333333,
+    "pair29": 0.4666666666666666,
+    "pair49": 0.0,
+    "pair5": 0.0,
+    "pair53": 0.53,
+    "pair61": 0.0,
+    "pair63": 0.42666666666666664,
+    "pair80": 0.2,
+    "pair81": 0.0,
+    "pair19": 0.0,
+    "pair21": 0.0,
+    "pair34": 0.0,
+    "pair37": 0.2,
+    "pair40": 0.0,
+    "pair51": 0.0,
+    "pair60": 0.2,
+    "pair86": 0.0,
+    "pair95": 0.0,
+    "pair99": 0.0,
+    "pair11": 0.0,
+    "pair3": 0.0,
+    "pair30": 0.0,
+    "pair33": 0.0,
+    "pair67": 0.3333333333333333,
+    "pair72": 0.0,
+    "pair8": 0.0,
+    "pair85": 0.0,
+    "pair9": 0.38,
+    "pair98": 0.0,
+    "pair14": 0.2,
+    "pair39": 0.6833333333333333,
+    "pair44": 0.0,
+    "pair47": 0.0,
+    "pair6": 0.0,
+    "pair64": 0.0,
+    "pair74": 0.0,
+    "pair76": 0.0,
+    "pair78": 0.13333333333333333,
+    "pair88": 0.6,
+    "pair18": 0.0,
+    "pair22": 0.0,
+    "pair43": 0.2,
+    "pair45": 0.0,
+    "pair48": 0.0,
+    "pair59": 0.0,
+    "pair68": 0.2,
+    "pair75": 0.0,
+    "pair77": 0.0,
+    "pair83": 0.5666666666666667,
+    "pair16": 0.2,
+    "pair2": 0.0,
+    "pair23": 0.0,
+    "pair24": 0.0,
+    "pair42": 0.2,
+    "pair52": 0.26666666666666666,
+    "pair62": 0.0,
+    "pair71": 0.6666666666666666,
+    "pair73": 0.2,
+    "pair90": 0.26666666666666666,
+    "pair1": 0.0,
+    "pair10": 0.0,
+    "pair13": 0.0,
+    "pair26": 0.0,
+    "pair54": 0.2,
+    "pair57": 0.4,
+    "pair65": 0.2,
+    "pair79": 0.13333333333333333,
+    "pair82": 0.0,
+    "pair89": 0.0,
+    "pair15": 0.0,
+    "pair25": 0.0,
+    "pair31": 0.0,
+    "pair38": 0.3,
+    "pair4": 0.0,
+    "pair69": 0.9333333333333332,
+    "pair7": 0.2,
+    "pair70": 0.5999999999999999,
+    "pair87": 0.0,
+    "pair93": 0.0,
+    "pair28": 1.0,
+    "pair32": 0.0,
+    "pair36": 0.0,
+    "pair41": 0.0,
+    "pair50": 0.0,
+    "pair55": 0.4,
+    "pair56": 0.0,
+    "pair58": 0.0,
+    "pair96": 0.5,
+    "pair97": 0.2
+   },
+   "arm_a_supervised": {
+    "pair100": 0.8666666666666666,
+    "pair12": 0.4,
+    "pair20": 0.7499999999999999,
+    "pair35": 0.2,
+    "pair46": 0.2,
+    "pair66": 0.0,
+    "pair84": 0.6333333333333333,
+    "pair91": 0.96,
+    "pair92": 0.5416666666666666,
+    "pair94": 0.0,
+    "pair17": 0.4666666666666667,
+    "pair27": 0.7999999999999999,
+    "pair29": 0.29333333333333333,
+    "pair49": 0.3333333333333333,
+    "pair5": 0.5799999999999998,
+    "pair53": 0.67,
+    "pair61": 0.0,
+    "pair63": 0.7,
+    "pair80": 0.5333333333333333,
+    "pair81": 0.72,
+    "pair19": 0.21333333333333332,
+    "pair21": 0.6066666666666667,
+    "pair34": 0.0,
+    "pair37": 0.08,
+    "pair40": 0.0,
+    "pair51": 0.9333333333333333,
+    "pair60": 0.1,
+    "pair86": 0.5999999999999999,
+    "pair95": 0.9333333333333332,
+    "pair99": 0.12,
+    "pair11": 0.7999999999999999,
+    "pair3": 0.7666666666666667,
+    "pair30": 0.0,
+    "pair33": 0.5166666666666666,
+    "pair67": 0.4,
+    "pair72": 0.4333333333333333,
+    "pair8": 0.8742857142857143,
+    "pair85": 0.7666666666666666,
+    "pair9": 0.9199999999999999,
+    "pair98": 0.6333333333333333,
+    "pair14": 0.13333333333333333,
+    "pair39": 0.7166666666666666,
+    "pair44": 0.0,
+    "pair47": 0.67,
+    "pair6": 0.13333333333333333,
+    "pair64": 0.9333333333333332,
+    "pair74": 0.7,
+    "pair76": 0.31,
+    "pair78": 0.2,
+    "pair88": 0.8,
+    "pair18": 0.14666666666666667,
+    "pair22": 0.5561904761904761,
+    "pair43": 0.5,
+    "pair45": 1.0,
+    "pair48": 0.2333333333333333,
+    "pair59": 0.4,
+    "pair68": 0.2,
+    "pair75": 0.6333333333333333,
+    "pair77": 0.0,
+    "pair83": 1.0,
+    "pair16": 0.5833333333333333,
+    "pair2": 0.6466666666666666,
+    "pair23": 0.4533333333333333,
+    "pair24": 0.0,
+    "pair42": 0.0,
+    "pair52": 0.5066666666666666,
+    "pair62": 0.9333333333333332,
+    "pair71": 0.0,
+    "pair73": 0.5333333333333333,
+    "pair90": 0.4666666666666666,
+    "pair1": 0.0,
+    "pair10": 0.0,
+    "pair13": 0.9333333333333333,
+    "pair26": 0.6333333333333332,
+    "pair54": 0.4,
+    "pair57": 0.13333333333333333,
+    "pair65": 0.2,
+    "pair79": 0.3333333333333333,
+    "pair82": 0.3,
+    "pair89": 0.0,
+    "pair15": 1.0,
+    "pair25": 0.44523809523809527,
+    "pair31": 0.4333333333333333,
+    "pair38": 0.21333333333333332,
+    "pair4": 0.2788095238095238,
+    "pair69": 0.6499999999999999,
+    "pair7": 0.43999999999999995,
+    "pair70": 0.0,
+    "pair87": 0.0,
+    "pair93": 0.74,
+    "pair28": 1.0,
+    "pair32": 0.49333333333333335,
+    "pair36": 0.5366666666666667,
+    "pair41": 0.0,
+    "pair50": 0.4,
+    "pair55": 0.4666666666666666,
+    "pair56": 0.0,
+    "pair58": 0.4333333333333333,
+    "pair96": 1.0,
+    "pair97": 0.5266666666666666
+   }
+  },
+  "consensus_components": {
+   "pair100": 2,
+   "pair12": 5,
+   "pair20": 2,
+   "pair35": 4,
+   "pair46": 4,
+   "pair66": 4,
+   "pair84": 4,
+   "pair91": 3,
+   "pair92": 5,
+   "pair94": 3,
+   "pair17": 4,
+   "pair27": 3,
+   "pair29": 3,
+   "pair49": 3,
+   "pair5": 4,
+   "pair53": 2,
+   "pair61": 6,
+   "pair63": 4,
+   "pair80": 1,
+   "pair81": 3,
+   "pair19": 3,
+   "pair21": 4,
+   "pair34": 3,
+   "pair37": 6,
+   "pair40": 2,
+   "pair51": 2,
+   "pair60": 3,
+   "pair86": 2,
+   "pair95": 3,
+   "pair99": 3,
+   "pair11": 2,
+   "pair3": 5,
+   "pair30": 2,
+   "pair33": 2,
+   "pair67": 3,
+   "pair72": 3,
+   "pair8": 4,
+   "pair85": 3,
+   "pair9": 3,
+   "pair98": 5,
+   "pair14": 3,
+   "pair39": 4,
+   "pair44": 2,
+   "pair47": 3,
+   "pair6": 3,
+   "pair64": 2,
+   "pair74": 3,
+   "pair76": 6,
+   "pair78": 5,
+   "pair88": 4,
+   "pair18": 5,
+   "pair22": 4,
+   "pair43": 3,
+   "pair45": 2,
+   "pair48": 3,
+   "pair59": 4,
+   "pair68": 4,
+   "pair75": 3,
+   "pair77": 3,
+   "pair83": 1,
+   "pair16": 4,
+   "pair2": 4,
+   "pair23": 3,
+   "pair24": 1,
+   "pair42": 1,
+   "pair52": 2,
+   "pair62": 2,
+   "pair71": 4,
+   "pair73": 3,
+   "pair90": 3,
+   "pair1": 5,
+   "pair10": 4,
+   "pair13": 5,
+   "pair26": 2,
+   "pair54": 2,
+   "pair57": 4,
+   "pair65": 4,
+   "pair79": 3,
+   "pair82": 5,
+   "pair89": 2,
+   "pair15": 2,
+   "pair25": 5,
+   "pair31": 3,
+   "pair38": 4,
+   "pair4": 7,
+   "pair69": 1,
+   "pair7": 5,
+   "pair70": 3,
+   "pair87": 3,
+   "pair93": 2,
+   "pair28": 2,
+   "pair32": 3,
+   "pair36": 3,
+   "pair41": 3,
+   "pair50": 5,
+   "pair55": 3,
+   "pair56": 1,
+   "pair58": 2,
+   "pair96": 2,
+   "pair97": 3
+  },
+  "calibrated": {
+   "thresholds": {
+    "dcama": 0.3,
+    "fsdiff": 0.4,
+    "fsdiff_n0": 0.3,
+    "memory": 0.3,
+    "none": 0.4,
+    "arm_a_supervised": 0.3
+   },
+   "n_values": [
+    16
+   ],
+   "summary": {
+    "dcama|n16": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.461224313714534,
+       "sd": 0.009222879847427083,
+       "consensus": 0.5708531397300558,
+       "ci95": [
+        0.417184591721238,
+        0.5083871370569677
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.43045925873588065,
+       "sd": 0.008110862171903812,
+       "consensus": 0.5201378547279434,
+       "ci95": [
+        0.38934346325660063,
+        0.47560103503858264
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.4305559298527264,
+       "sd": 0.007998480891896467,
+       "consensus": 0.519774218364307,
+       "ci95": [
+        0.38935988198179866,
+        0.4756020249701666
+       ]
+      },
+      "draws": 10
+     }
+    },
+    "fsdiff_n0|n0": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.3066618499003617,
+       "sd": 0.0,
+       "consensus": 0.3642241379310345,
+       "ci95": [
+        0.249438350148884,
+        0.3663818281552699
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.2918830136106229,
+       "sd": 0.0,
+       "consensus": 0.3448275862068966,
+       "ci95": [
+        0.23745980255163399,
+        0.3491062896113961
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.2918830136106229,
+       "sd": 0.0,
+       "consensus": 0.3448275862068966,
+       "ci95": [
+        0.23745980255163399,
+        0.3491062896113961
+       ]
+      },
+      "draws": 1
+     }
+    },
+    "memory|n16": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.4671710928953924,
+       "sd": 0.014531003316756759,
+       "consensus": 0.5464520254729927,
+       "ci95": [
+        0.4183147904013511,
+        0.5142580853081449
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.4444285749671466,
+       "sd": 0.012756706630655073,
+       "consensus": 0.5124479530468186,
+       "ci95": [
+        0.3986178036045181,
+        0.4899824906354273
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.44453439507296666,
+       "sd": 0.012825669765172599,
+       "consensus": 0.5124479530468186,
+       "ci95": [
+        0.3987241936754402,
+        0.4901964837153059
+       ]
+      },
+      "draws": 10
+     }
+    },
+    "arm_a_supervised|n0": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.48168430878512414,
+       "sd": 0.0,
+       "consensus": 0.5471698113207547,
+       "ci95": [
+        0.42953054505027277,
+        0.5359984216553684
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.42921114983049796,
+       "sd": 0.0,
+       "consensus": 0.4716981132075472,
+       "ci95": [
+        0.3825337049409834,
+        0.4782994729240313
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.4282185939992325,
+       "sd": 0.0,
+       "consensus": 0.4679245283018868,
+       "ci95": [
+        0.38189102172193534,
+        0.47738493837009466
+       ]
+      },
+      "draws": 1
+     }
+    },
+    "fsdiff|n16": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.4945146208006134,
+       "sd": 0.006293822800778505,
+       "consensus": 0.5876832563565739,
+       "ci95": [
+        0.451447212013224,
+        0.5363288684177651
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.4692109636487027,
+       "sd": 0.006974706837152186,
+       "consensus": 0.5497790581058918,
+       "ci95": [
+        0.42788430360113583,
+        0.5088561260166103
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.4693012737900119,
+       "sd": 0.006903033488239043,
+       "consensus": 0.5504928075411774,
+       "ci95": [
+        0.4281099237462056,
+        0.5088563558258254
+       ]
+      },
+      "draws": 10
+     }
+    },
+    "none|n0": {
+     "draws": {
+      "one_to_many": {
+       "mean": 0.2259002434952333,
+       "sd": 0.0,
+       "consensus": 0.2278177458033573,
+       "ci95": [
+        0.16630987485788187,
+        0.28905791707883266
+       ]
+      },
+      "one_to_one_presentation": {
+       "mean": 0.2164428895666491,
+       "sd": 0.0,
+       "consensus": 0.2158273381294964,
+       "ci95": [
+        0.15851646288308835,
+        0.27841842005534734
+       ]
+      },
+      "one_to_one_legacy": {
+       "mean": 0.2164428895666491,
+       "sd": 0.0,
+       "consensus": 0.2158273381294964,
+       "ci95": [
+        0.15851646288308835,
+        0.27841842005534734
+       ]
+      },
+      "draws": 1
+     }
+    }
+   },
+   "paired_differences": {
+    "dcama-arm_a_supervised|n16": {
+     "difference": -0.020459995070590153,
+     "ci95": [
+      -0.07196597739151887,
+      0.03885669815874701
+     ]
+    },
+    "fsdiff-arm_a_supervised|n16": {
+     "difference": 0.012830312015489287,
+     "ci95": [
+      -0.037707676382706355,
+      0.06787981566395163
+     ]
+    },
+    "memory-arm_a_supervised|n16": {
+     "difference": -0.014513215889731756,
+     "ci95": [
+      -0.07081193812088249,
+      0.04424680507752172
+     ]
+    }
+   }
+  }
+ },
+ "val": {
+  "n": 16,
+  "queries_per_task": 4,
+  "tasks": {
+   "consolidation|appearance": {
+    "file": "val/consolidation_appearance.png",
+    "queries": [
+     "train_10390_a_2/pair1/variant0",
+     "train_10353_a_2/pair1/variant2",
+     "train_10353_a_2/pair2/variant1",
+     "train_11157_a_2/pair1/variant0"
+    ],
+    "support": [
+     "train_11110_a_2/pair0/variant2",
+     "ABD_LYMPH_041/pair2/variant1",
+     "train_11530_a_2/pair1/variant1",
+     "train_11290_a_2/pair0/variant2",
+     "train_11034_a_2/pair1/variant0",
+     "train_10061_a_2/pair2/variant0",
+     "train_11530_a_2/pair1/variant0",
+     "train_11339_a_2/pair2/variant2",
+     "train_11303_a_1/pair2/variant1",
+     "train_10014_a_2/pair0/variant2",
+     "train_11530_a_2/pair1/variant2",
+     "train_11339_a_2/pair2/variant0",
+     "train_11034_a_2/pair1/variant1",
+     "train_10520_a_2/pair1/variant2",
+     "train_10346_a_2/pair2/variant0",
+     "train_10466_a_1/pair1/variant0"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.3743594538464612,
+     "fsdiff": 0.5192870391800746,
+     "memory": 0.45571336960679454,
+     "dcama": 0.41706317096364837,
+     "none": 0.22492101976342663
+    }
+   },
+   "consolidation|disappearance": {
+    "file": "val/consolidation_disappearance.png",
+    "queries": [
+     "train_10520_a_1/pair0/variant0",
+     "train_10353_a_2/pair2/variant2",
+     "train_11479_a_2/pair0/variant0",
+     "train_11479_a_2/pair0/variant1"
+    ],
+    "support": [
+     "train_10716_a_2/pair2/variant0",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.311476128731958142981941696518/pair0/variant2",
+     "train_11445_a_2/pair0/variant2",
+     "train_10729_a_2/pair0/variant2",
+     "train_10247_b_1/pair2/variant2",
+     "train_1159_a_2/pair0/variant1",
+     "train_10584_a_1/pair0/variant1",
+     "train_11073_b_2/pair1/variant0",
+     "train_10247_b_1/pair1/variant0",
+     "volume-51/pair1/variant0",
+     "train_11073_b_2/pair1/variant1",
+     "train_11752_a_2/pair2/variant1",
+     "train_10716_a_2/pair2/variant2",
+     "train_10335_a_2/pair0/variant2",
+     "train_1121_b_2/pair2/variant0",
+     "train_10016_d_2/pair0/variant2"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.4869034267699143,
+     "fsdiff": 0.6228889197186143,
+     "memory": 0.62665234728133,
+     "dcama": 0.6270214753803933,
+     "none": 0.2554589841447353
+    }
+   },
+   "fluid_overload|appearance": {
+    "file": "val/fluid_overload_appearance.png",
+    "queries": [
+     "train_10335_a_1/pair1/variant1",
+     "train_10335_a_1/pair1/variant2",
+     "train_10813_a_2/pair0/variant0",
+     "train_10813_a_2/pair0/variant1"
+    ],
+    "support": [
+     "train_11593_a_1/pair0/variant1",
+     "train_1159_a_2/pair2/variant2",
+     "train_11530_b_3/pair2/variant1",
+     "train_10854_a_1/pair2/variant1",
+     "train_10536_a_2/pair2/variant0",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.328695385904874796172316226975/pair0/variant2",
+     "train_11530_b_3/pair2/variant2",
+     "train_10935_a_2/pair1/variant0",
+     "train_10016_d_2/pair2/variant0",
+     "train_10385_a_1/pair0/variant2",
+     "train_1031_a_2/pair1/variant2",
+     "train_10897_a_2/pair1/variant0",
+     "train_11303_a_2/pair2/variant1",
+     "train_11240_a_2/pair1/variant1",
+     "train_11056_a_2/pair0/variant0",
+     "train_10404_a_2/pair1/variant2"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.4309776104166102,
+     "fsdiff": 0.37769655219687226,
+     "memory": 0.3999243655130576,
+     "dcama": 0.4898565251872581,
+     "none": 0.010951184997259016
+    }
+   },
+   "fluid_overload|disappearance": {
+    "file": "val/fluid_overload_disappearance.png",
+    "queries": [
+     "train_106_a_1/pair0/variant0",
+     "train_106_a_1/pair0/variant2",
+     "train_11572_a_2/pair1/variant0",
+     "train_11572_a_2/pair1/variant1"
+    ],
+    "support": [
+     "train_11073_e_2/pair0/variant2",
+     "train_11143_b_2/pair1/variant0",
+     "train_10199_a_2/pair1/variant1",
+     "train_11101_a_1/pair1/variant2",
+     "train_10633_a_2/pair2/variant1",
+     "train_10633_a_2/pair2/variant2",
+     "train_1022_a_5/pair1/variant1",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.187966156856911682643615997798/pair1/variant2",
+     "train_1143_a_2/pair1/variant2",
+     "train_10188_a_2/pair0/variant0",
+     "train_10649_a_2/pair1/variant1",
+     "train_10711_a_2/pair2/variant1",
+     "train_11101_a_1/pair2/variant2",
+     "train_10446_a_1/pair1/variant1",
+     "train_1022_a_6/pair1/variant1",
+     "train_10649_a_2/pair1/variant0"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.9030273535998345,
+     "fsdiff": 0.8225475534320282,
+     "memory": 0.7760715288966291,
+     "dcama": 0.7672675010897667,
+     "none": 0.1308586653498772
+    }
+   },
+   "pleural_effusion|appearance": {
+    "file": "val/pleural_effusion_appearance.png",
+    "queries": [
+     "train_1022_a_4/pair2/variant0",
+     "train_1022_a_4/pair2/variant1",
+     "train_10072_a_1/pair1/variant0",
+     "train_10792_a_2/pair1/variant0"
+    ],
+    "support": [
+     "train_10997_b_2/pair2/variant2",
+     "train_1163_d_2/pair1/variant2",
+     "train_11073_g_1/pair1/variant0",
+     "train_10711_a_1/pair2/variant1",
+     "train_10547_a_2/pair1/variant1",
+     "train_10641_e_1/pair1/variant2",
+     "train_1163_d_2/pair1/variant1",
+     "train_10997_b_2/pair2/variant0",
+     "train_10238_a_1/pair0/variant0",
+     "train_1163_d_2/pair1/variant0",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.328695385904874796172316226975/pair2/variant0",
+     "train_11073_b_2/pair2/variant1",
+     "train_11073_g_1/pair1/variant1",
+     "train_11101_a_2/pair1/variant1",
+     "train_11101_a_1/pair0/variant0",
+     "train_10997_b_2/pair2/variant1"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.37108783681119567,
+     "fsdiff": 0.42214264198436247,
+     "memory": 0.4466919586660023,
+     "dcama": 0.49949237016912645,
+     "none": 0.0
+    }
+   },
+   "pleural_effusion|disappearance": {
+    "file": "val/pleural_effusion_disappearance.png",
+    "queries": [
+     "train_10813_a_2/pair1/variant2",
+     "train_10883_a_2/pair0/variant0",
+     "train_10883_a_2/pair0/variant2",
+     "train_10682_a_2/pair2/variant1"
+    ],
+    "support": [
+     "train_10072_a_2/pair1/variant1",
+     "train_1075_a_2/pair1/variant2",
+     "train_10959_a_2/pair0/variant0",
+     "train_10986_a_2/pair0/variant2",
+     "train_1176_a_1/pair2/variant1",
+     "train_10570_a_2/pair2/variant0",
+     "train_10353_a_2/pair0/variant0",
+     "train_11752_a_2/pair1/variant2",
+     "train_10247_a_2/pair0/variant0",
+     "train_1163_a_2/pair1/variant0",
+     "train_10458_a_2/pair1/variant2",
+     "train_11618_a_2/pair1/variant2",
+     "train_10709_a_2/pair1/variant0",
+     "train_1110_a_2/pair0/variant1",
+     "train_10201_a_2/pair1/variant2",
+     "train_11602_a_1/pair0/variant1"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.8753624754072591,
+     "fsdiff": 0.573228769694516,
+     "memory": 0.3700488070835839,
+     "dcama": 0.6853926542604645,
+     "none": 0.014697489318161953
+    }
+   },
+   "pneumothorax|appearance": {
+    "file": "val/pneumothorax_appearance.png",
+    "queries": [
+     "train_1143_a_2/pair2/variant0",
+     "train_10346_a_2/pair1/variant0",
+     "train_10346_a_2/pair1/variant2",
+     "train_11110_a_2/pair2/variant0"
+    ],
+    "support": [
+     "train_10061_a_2/pair1/variant1",
+     "train_11290_b_2/pair0/variant0",
+     "train_11530_a_2/pair2/variant1",
+     "train_11235_a_2/pair2/variant1",
+     "train_1038_a_2/pair2/variant2",
+     "train_11087_a_2/pair1/variant0",
+     "train_1022_a_1/pair0/variant0",
+     "train_11593_a_2/pair2/variant2",
+     "train_11593_a_2/pair2/variant0",
+     "train_10493_b_1/pair0/variant0",
+     "train_10493_b_2/pair0/variant1",
+     "train_10091_a_2/pair2/variant2",
+     "train_10885_a_2/pair2/variant0",
+     "train_10091_a_2/pair2/variant1",
+     "train_106_a_1/pair1/variant0",
+     "train_10883_a_2/pair2/variant0"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.6210410902771187,
+     "fsdiff": 0.31299138122729886,
+     "memory": 0.27147103123323757,
+     "dcama": 0.4057732256200579,
+     "none": 0.04392959676673501
+    }
+   },
+   "pneumothorax|disappearance": {
+    "file": "val/pneumothorax_disappearance.png",
+    "queries": [
+     "train_1143_a_2/pair0/variant0",
+     "train_1143_a_2/pair0/variant1",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.139577698050713461261415990027/pair1/variant1",
+     "train_10913_a_2/pair2/variant0"
+    ],
+    "support": [
+     "train_10014_a_2/pair1/variant2",
+     "train_10897_a_2/pair2/variant0",
+     "train_10641_d_2/pair0/variant1",
+     "train_10641_e_2/pair1/variant0",
+     "train_11445_a_2/pair2/variant0",
+     "train_11073_g_2/pair2/variant2",
+     "train_1163_b_2/pair2/variant1",
+     "train_1075_a_2/pair2/variant0",
+     "train_10704_a_2/pair1/variant0",
+     "1.3.6.1.4.1.14519.5.2.1.6279.6001.117040183261056772902616195387/pair1/variant2",
+     "train_10247_b_1/pair0/variant2",
+     "train_11145_a_2/pair0/variant1",
+     "train_10014_a_2/pair2/variant2",
+     "train_10897_a_2/pair0/variant1",
+     "train_10641_d_2/pair0/variant0",
+     "train_11240_b_2/pair1/variant2"
+    ],
+    "dice_mean": {
+     "arm_a_supervised": 0.8249715369613536,
+     "fsdiff": 0.5740891409445837,
+     "memory": 0.5749318270990184,
+     "dcama": 0.5343671850795042,
+     "none": 0.05065942110774594
+    }
+   }
+  }
+ }
+}
