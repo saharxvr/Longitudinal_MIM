@@ -466,7 +466,8 @@ class FewShotTrainingTests(unittest.TestCase):
                                     "--draws", "2", "--groups", "3", "--bootstrap", "20", "--device", "cpu",
                                     "--precision", "fp32"])
         study = json.loads((study_output / "summary.json").read_text())
-        self.assertEqual(study["modes"], ["consensus", "consensus_1", "votes", "reader:r1", "reader:r2"])
+        self.assertEqual(study["modes"], ["consensus", "consensus_1", "votes", "majority_1", "split_1", "reader:r1",
+                                          "reader:r2"])
         wrapped = icu_support_study.SupportModes(FakeICU())
         direct = few_shot_eval.summarize_icu(few_shot_eval.run_icu(
             few_shot_manifests.icu_manifest(sorted(wrapped.cases), sorted(wrapped.cases), n_values=(1, 2), draws=2,
@@ -482,9 +483,9 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(len(adaptation["own_vs_consensus"]["ci95"]), 2)
         self.assertIn("supports from one clinician", (study_output / "index.md").read_text())
         selected = study["selection"]["fsdiff"]
-        # 5 support modes x n {1, 2}; n = 16 is not run here, so the support-free outputs are the comparators.
+        # 7 support modes x n {1, 2}; n = 16 is not run here, so the support-free outputs are the comparators.
         self.assertEqual((selected["candidates"], len(selected["choices"]), set(selected["vs"])),
-                         (10, 3, {"none", "fsdiff_n0"}))
+                         (14, 3, {"none", "fsdiff_n0"}))
         self.assertTrue(0.0 <= selected["f1"] <= 1.0 and len(selected["ci95"]) == 2)
         self.assertIn("cross-validated over the 3 query groups", (study_output / "index.md").read_text())
         self.assertTrue((study_output / "study.png").is_file())
@@ -668,6 +669,39 @@ class FewShotTrainingTests(unittest.TestCase):
                                                    seed=0)
         for entry in manifest["entries"]:
             self.assertFalse({patients[key] for key in entry["support"]} & {patients[key] for key in entry["queries"]})
+
+    def test_union_supports_give_both_signs_where_clinicians_disagree(self):
+        from evaluation import icu_support_study
+        from models.few_shot_head import grid_labels
+
+        class Disagreeing:
+            readers, rotation_k, flip, consensus_k, cases = ("r1", "r2", "r3"), 0, False, 3, {"pair0": 0}
+
+            def load(self, key):
+                masks = {reader: (np.zeros((256, 256), bool), np.zeros((256, 256), bool)) for reader in self.readers}
+                masks["r1"][0][20:80, 20:236] = masks["r2"][1][20:80, 20:236] = True  # tie: 1 vs 1
+                masks["r1"][0][140:220, 20:236] = masks["r2"][0][140:220, 20:236] = True  # 2 appearance
+                masks["r3"][1][140:220, 20:236] = True  # vs 1 disappearance
+                image = torch.zeros(1, 512, 512)
+                return dict(images=(image, image), annotations=masks, shape=(256, 256))
+
+        source = icu_support_study.SupportModes(Disagreeing())
+
+        def cells(mode):
+            _, _, signed, ignore = source.item("pair0", mode)
+            labels = grid_labels(signed[None], ignore[None], grid=37)[0].reshape(37, 37, 3)
+            return labels[5:10, 5:32], labels[22:31, 5:32]  # cells inside the tie / majority regions
+
+        tie, majority = cells("consensus_1")
+        self.assertTrue(torch.all(tie[..., 0] == 1) and torch.all(majority[..., 0] == 1))  # the holes
+        tie, majority = cells("majority_1")
+        self.assertAlmostEqual(tie[..., 1].mean().item(), 0.5, delta=0.03)
+        self.assertAlmostEqual(tie[..., 2].mean().item(), 0.5, delta=0.03)
+        self.assertTrue(torch.all(majority[..., 1] == 1))
+        tie, majority = cells("split_1")
+        self.assertAlmostEqual(tie[..., 1].mean().item(), 0.5, delta=0.03)
+        self.assertAlmostEqual(majority[..., 1].mean().item(), 2 / 3, delta=0.03)
+        self.assertTrue(torch.all(tie[..., 0] == 0) and torch.all(majority[..., 0] == 0))
 
     def test_synthetic_runner_scores_training_free_and_zero_shot(self):
         manifest = few_shot_manifests.synthetic_manifest(str(self.root / "val"), "val", selection=True, seed=0,

@@ -7,6 +7,11 @@ one-to-many F1 against each clinician); only the way the clinicians' labels are 
     votes        every label, each clinician adding 1/5 (signed vote fraction, pool = every labelled pair):
                  3-class heads read vote-weighted cell fractions (a cell inside one clinician's ellipse reads as
                  20% changed), label-value heads read continuous strength = vote fraction
+    majority_1   union extent (>= 1 clinician, like consensus_1); where clinicians disagree on the sign, the
+                 majority sign, and a tie gives both signs half each (consensus_1 leaves such pixels out, so a grid
+                 cell fully inside them reads as unchanged)
+    split_1      union extent; every pixel gives both signs in the share of the clinicians voting each (3 appearance
+                 and 1 disappearance votes -> 75% / 25%)
     reader:X     one clinician's ellipses only, scored against X (does the head adapt to X?) and the others;
                  supports come from every pair (a pair X left empty is a no-change support; --reader_pool)
 
@@ -36,6 +41,10 @@ from models import signed_change_map
 from models.few_shot_head import LABEL_CHANNELS, support_labels
 
 PRIMARY_N = 16
+UNION_SIGN_MODES = ("majority_1", "split_1")
+# 4 x 4 ordered-dither thresholds: a pixel is appearance where its appearance share exceeds the threshold, so
+# every support grid cell (~14 px) carries the mixed share (the heads only read per-cell sign fractions).
+BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) + 0.5) / 16
 
 
 class SupportModes:
@@ -62,7 +71,7 @@ class SupportModes:
             return self.consensus(key)
         if mode.startswith("consensus_"):
             return self.consensus(key, int(mode.rsplit("_", 1)[1]))
-        if mode == "votes":
+        if mode == "votes" or mode in UNION_SIGN_MODES:
             return self.consensus(key, 1)
         if mode.startswith("reader:"):
             return tuple(self.load(key)["annotations"][mode.split(":", 1)[1]])
@@ -74,8 +83,29 @@ class SupportModes:
     def _frame(self, array):
         return orient_tensor(_to_chw(np.asarray(array, np.float32), few_shot_eval.SIZE), self.rotation_k, self.flip)
 
+    def union_signed(self, key, mode):
+        """Signed +-0.5 support GT over the union of the clinicians' marks; disagreeing pixels are split between
+        the signs by ordered dithering in the model frame (majority_1: 1 / 0 / 0.5 for a majority of appearance /
+        disappearance / a tie; split_1: the appearance vote share). Nothing is ignored."""
+        positive, negative = self.votes(key)
+        marked = (positive + negative) > 0
+        if mode == "majority_1":
+            share = np.where(positive > negative, 1.0, np.where(positive < negative, 0.0, 0.5))
+        else:
+            share = positive / np.maximum(positive + negative, 1)
+        coverage = self._frame(marked)
+        share = self._frame(np.where(marked, share, 0.0)) / coverage.clamp_min(1e-6)
+        rows, cols = share.shape[-2:]
+        threshold = torch.from_numpy(np.tile(BAYER, (-(-rows // 4), -(-cols // 4)))[:rows, :cols])
+        union = coverage > 0.5
+        appearance = union & (share > threshold)
+        return appearance.float() * 0.5 - (union & ~appearance).float() * 0.5
+
     def item(self, key, mode="consensus"):
         images = self.load(key)["images"]
+        if mode in UNION_SIGN_MODES:
+            signed = self.union_signed(key, mode)
+            return images[0], images[1], signed, torch.zeros_like(signed, dtype=torch.bool)
         if mode == "votes":
             positive, negative = self.votes(key)
             signed = self._frame((positive - negative) / len(self.readers))
@@ -118,7 +148,7 @@ class VotePredictor:
 
 def default_modes(readers, consensus_k=3):
     others = [f"consensus_{k}" for k in range(1, len(readers) + 1) if k != consensus_k]
-    return ["consensus", *others, "votes", *[f"reader:{reader}" for reader in readers]]
+    return ["consensus", *others, "votes", *UNION_SIGN_MODES, *[f"reader:{reader}" for reader in readers]]
 
 
 def support_pool(source, pairs, mode, reader_pool="all"):
@@ -389,7 +419,9 @@ def write_outputs(report, output, title, heads):
              "|---|---|---|---|---|"]
     count = len([name for name in report["references"] if name != "consensus"])
     describe = dict(consensus=f"pixels marked by >= {report['consensus_k']} of {count} (reference format)",
-                    votes=f"every label, {100 / count:.0f}% per clinician")
+                    votes=f"every label, {100 / count:.0f}% per clinician",
+                    majority_1="union; sign disagreements: majority sign, a tie half each",
+                    split_1="union; every pixel split between the signs by the clinicians' votes")
     for mode in modes:
         text = describe.get(mode) or (f"pixels marked by >= {mode.rsplit('_', 1)[1]} of {count}" if mode.startswith(
             "consensus_") else f"{mode.split(':', 1)[1]}'s ellipses only")

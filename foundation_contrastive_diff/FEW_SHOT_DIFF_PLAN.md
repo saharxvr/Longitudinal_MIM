@@ -455,6 +455,10 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
   (`evaluate_clinical.icu_patient`), so a patient's pairs never support each other. ICU results
   before 2026-12-06 used groups of pairs: at n = 16, 8% of support sets held one pair of the
   query's patient (rerun with patient groups).
+- Union supports (>= 1 of 5) leave out the pixels clinicians marked with both signs (59 pairs, 6.2% of the
+  marked area); a support grid cell fully inside them reads as unchanged (828 cells). Support formats
+  `majority_1` (majority sign, a tie half each) and `split_1` (both signs in the vote share) keep the union
+  extent without holes (2026-12-06, compared in the support study).
 - Postprocessing and matching are unchanged: |score| > 0.75, sign-specific CC > 250
   (512²-equivalent), and the presentation one-to-many / one-to-one and legacy one-to-one terms
   from `rescore_subset_clinical_many`.

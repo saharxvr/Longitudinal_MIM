@@ -184,7 +184,8 @@ case "$stage" in
     publish "$out" "Few-shot review of $(basename "$RUN"): ICU-100 and synthetic validation panels" ;;
   support_study)
     # ICU support-format study (exploratory): the clinicians' labels given to the supports as >= k of 5
-    # (k = 1..5), as votes (every label, 20% per clinician) and as one clinician's labels (scored against that
+    # (k = 1..5), as votes (every label, 20% per clinician), as the union with both signs where clinicians disagree
+    # (majority_1, split_1) and as one clinician's labels (scored against that
     # clinician vs the others). Default every head of the run, n 4/16/64, 5 draws; same publishing as review.
     review_inputs
     out="review_outputs/few_shot_support_study_$(basename "$RUN")_$(date +%Y%m%d_%H%M)"
