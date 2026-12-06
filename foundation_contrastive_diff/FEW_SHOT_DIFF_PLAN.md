@@ -31,6 +31,14 @@ Next: run 7 with "pure missions" labels (every change by appearance / disappeara
 appearance direction, two-sided changes as distractors) on run 2's recipe (exact labels, boolean heads) with EMA,
 empty supports from no-change pairs, larger generic changes and the near-pathology T2near families (section
 4.7), optionally run 7 without T2near; few-shot heads reported at their cross-validated threshold.
+Run 7 (finished 2026-12-05, best epoch 14 for every head; `review_outputs/few_shot_icu_breakdown_20261205_1904`,
+union supports, n = 16, threshold chosen on ICU and cross-validated, paired with arm A choosing the same way):
+dcama 0.521 (+0.002 vs arm A, CI -0.057 to +0.076), fsdiff 0.493 (-0.026, CI -0.098 to +0.054), memory 0.488
+(-0.031, CI -0.084 to +0.052): every head matches arm A (the "good" band of section 6), +0.05 to +0.13 over
+run 2. F1 on resolving findings kept (0.37-0.41), sign agreement in the marks 0.83-0.87 (run 2 0.77-0.79).
+dcama's chosen threshold (0.05) scores 29% of the image, like the fixed both-lungs map (0.447 at 28%); fsdiff
+reaches 0.50 at 10.5% (arm A 0.519 at 12.5%). Validation: pneumothorax 0.52-0.57 (run 2 0.06-0.19), the
+other tasks unchanged. Not covered by the cross-validation: run 7's design used ICU results (section 4.6).
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
