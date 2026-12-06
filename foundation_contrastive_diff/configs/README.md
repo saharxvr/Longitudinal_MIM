@@ -40,6 +40,10 @@ CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml bash training/run_few_shot
 #    predicted area, confidence inside / outside the clinicians' marks, sign agreement, pairs that differ most
 bash training/run_few_shot.sh icu_breakdown --heads r2=run_few_shot_6_9_12:dcama \
   comb=run_few_shot_6_9_12_combined:dcama_boolean --compare r2 comb
+#    ICU support-kind study (plan section 6): heads of several runs, every support kind, thresholds chosen by
+#    cross-validation over patient groups; WORKERS scoring processes, resumable from <runs>/support_kinds_work
+bash training/run_few_shot.sh support_kinds --heads r7=run_few_shot_6_9_12_run7_wide_empty:dcama \
+  r7n=run_few_shot_6_9_12_run7_no_t2near:dcama --compare r7 r7n
 # 6) Run 6 (episodes toward the ICU mission, plan 4.6): compare its episodes with the combined run's (CPU),
 #    then train it like step 3 with CONFIG=configs/few_shot_6_9_12_run6_coarse_union.yaml
 CONFIG=configs/few_shot_6_9_12_combined.yaml bash training/run_few_shot.sh episode_stats \

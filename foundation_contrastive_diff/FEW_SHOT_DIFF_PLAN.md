@@ -477,6 +477,28 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
   - FSDiff with n = 0.
 - A threshold sweep is not automated; rerun with `--threshold` to get one.
 
+### Support-kind study (declared 2026-12-06, [icu_support_kinds.py](evaluation/icu_support_kinds.py))
+
+Question: how the kind of clinician labels given to the supports changes the ICU result. Run 2's support
+study (one threshold, 0.75) ranked the kinds almost exactly by the area their labels mark (union 15.6% of
+the image, Nitzan alone 12.5%, the other clinicians 2.9-4.7%, consensus >= 3 2.8%), and a clinician's own
+labels added +0.002 to +0.009 against that clinician. So this study separates "larger labels" from "better
+labels":
+
+- Kinds: consensus >= k (k = 1..5), votes (continuous, 1/5 per clinician), majority_1 and split_1, mixed
+  (every support pair labelled by one clinician, drawn per support set), reader:X (one clinician for every
+  support), without:X (union of the other four, scored against X only).
+- Heads: run 7 and the run without T2near (fsdiff, memory, dcama; none, FSDiff n = 0 and arm A as
+  support-free comparators), paired per head (`--compare`).
+- n 1/4/16/64, 5 draws, all 100 queries, supports from other patients.
+- Every map scored on a threshold grid (0.02-0.9); every F1 at a threshold chosen by cross-validation over
+  the patient groups, so a kind is not favoured by the strength of its maps. Reported with the scored area
+  and a pixel-level signed Dice per clinician (does not reward large regions). Bootstrap over patients.
+- Own labels: scored against each clinician X (threshold chosen against X): X's labels vs another
+  clinician's, the union, the union without X, a majority consensus, mixed clinicians.
+- The (kind, n, threshold) chosen on ICU and the cross-validated F1 to expect from that choice.
+- Later phase: which pairs become supports (most similar pairs; the same patient's earlier pair).
+
 ### Success criteria (recorded 2026-11-30, run 2 at epoch 3, before any ICU result)
 
 No fixed primary result (decided 2026-12-02). ICU-100 serves as development and test set at once:
@@ -679,6 +701,9 @@ Not yet implemented:
      `CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml ... nochange_store`;
    - `episode_stats`, copy `benchmark.json` and `val_selection_manifest.json` into the run root, `train`,
      `review`; optionally the run without T2near the same way with its config.
+10. Support-kind study (section 6) after the run without T2near: `bash training/run_few_shot.sh support_kinds
+    --heads <label>=<run>:<head> ... --compare <run 7 head> <same head without T2near>` (GPU for the heads,
+    `WORKERS` CPU processes for the scoring; resumable from `<runs>/support_kinds_work`).
 
 ## 10. Tests and limitations
 

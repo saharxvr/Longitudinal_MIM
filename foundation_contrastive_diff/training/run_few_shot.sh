@@ -3,7 +3,7 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | curves | icu_breakdown | val_sweep | sign_audit
+#   | eval_synthetic | eval_icu | review | support_study | support_kinds | curves | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -192,5 +192,17 @@ case "$stage" in
     python -u -m evaluation.icu_support_study --run_root "$RUN" --clinical_root "$CLINICAL" \
       --arm_a_checkpoint "$ARM_A" --output "$out" "$@"
     publish "$out" "Few-shot ICU support-format study of $(basename "$RUN")" ;;
+  support_kinds)
+    # ICU support-kind study, heads of several runs (--heads label=<run name>:<head> ...): consensus >= k of 5,
+    # votes, union with both signs, mixed clinicians, one clinician, union without one clinician; n 1/4/16/64,
+    # 5 draws; every map scored on a threshold grid, thresholds chosen by cross-validation over patient groups,
+    # patient bootstrap. Scoring in WORKERS processes (default 16); finished kinds are kept in KINDS_WORK
+    # (default <runs>/support_kinds_work), so a rerun resumes. Published like review.
+    review_inputs
+    out="review_outputs/few_shot_support_kinds_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_support_kinds --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
+      --arm_a_checkpoint "$ARM_A" --work_dir "${KINDS_WORK:-$(dirname "$RUN")/support_kinds_work}" \
+      --workers "${WORKERS:-16}" --output "$out" "$@"
+    publish "$out" "Few-shot ICU support-kind study" ;;
   *) echo "Unknown stage $stage"; exit 2 ;;
 esac

@@ -67,14 +67,24 @@ class SupportModes:
         return tuple(votes >= (k or self.consensus_k) for votes in self.votes(key))
 
     def native_masks(self, key, mode):
+        if "@" in key:  # one clinician's labels of one support pair (icu_support_kinds "mixed")
+            key, reader = key.split("@", 1)
+            return tuple(self.load(key)["annotations"][reader])
         if mode == "consensus":
             return self.consensus(key)
         if mode.startswith("consensus_"):
             return self.consensus(key, int(mode.rsplit("_", 1)[1]))
-        if mode == "votes" or mode in UNION_SIGN_MODES:
+        if mode in ("votes", "mixed") or mode in UNION_SIGN_MODES:
             return self.consensus(key, 1)
         if mode.startswith("reader:"):
             return tuple(self.load(key)["annotations"][mode.split(":", 1)[1]])
+        if mode.startswith("without:"):  # union of the other clinicians
+            left = mode.split(":", 1)[1]
+            annotations = self.load(key)["annotations"]
+            if left not in annotations:
+                raise ValueError(f"Unknown clinician in {mode}")
+            return tuple(np.any([masks[sign] for reader, masks in annotations.items() if reader != left], 0)
+                         for sign in (0, 1))
         raise ValueError(f"Unknown support mode {mode}")
 
     def nonempty(self, key, mode):
@@ -102,7 +112,7 @@ class SupportModes:
         return appearance.float() * 0.5 - (union & ~appearance).float() * 0.5
 
     def item(self, key, mode="consensus"):
-        images = self.load(key)["images"]
+        images = self.load(key.split("@", 1)[0])["images"]
         if mode in UNION_SIGN_MODES:
             signed = self.union_signed(key, mode)
             return images[0], images[1], signed, torch.zeros_like(signed, dtype=torch.bool)

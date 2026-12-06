@@ -514,6 +514,61 @@ class FewShotTrainingTests(unittest.TestCase):
         torch.testing.assert_close(icu_support_study.soft_grid_labels(mask * 0.2, grid=8)[0, 0],
                                    torch.tensor([0.8, 0.2, 0.0]))
 
+        # Support-kind study: every kind, a threshold grid, the same head under two labels (two "runs").
+        from collections import Counter
+
+        from evaluation import icu_support_kinds
+
+        work = self.root / "kinds_work"
+        arguments = ["--heads", f"a={self.root / 'eval_run'}:fsdiff", f"b={self.root / 'eval_run'}:fsdiff",
+                     f"z={self.root / 'eval_run'}:none", "--clinical_root", "unused", "--n_values", "1", "2",
+                     "--draws", "2", "--groups", "3", "--bootstrap", "20", "--thresholds", "0.5", "0.75",
+                     "--compare", "a", "b", "--workers", "0", "--work_dir", str(work), "--device", "cpu",
+                     "--precision", "fp32"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_kinds.main(arguments + ["--output", str(self.root / "kinds")])
+        kinds = json.loads((self.root / "kinds" / "summary.json").read_text())
+        self.assertEqual(kinds["kinds"], ["consensus_1", "consensus_2", "votes", "majority_1", "split_1", "mixed",
+                                          "reader:r1", "reader:r2", "without:r1", "without:r2"])
+        union = icu_support_study.SupportModes(FakeICU())
+        direct = few_shot_eval.summarize_icu(few_shot_eval.run_icu(
+            few_shot_manifests.icu_manifest(sorted(union.cases), sorted(union.cases), n_values=(1, 2), draws=2,
+                                            groups=3, seed=20261127),
+            union, extractor, {"fsdiff": predictors["fsdiff"]}, "consensus_1", ensemble=False), bootstrap=0)
+        row = kinds["table"]["a"]["consensus_1"]["n2"]
+        self.assertAlmostEqual(row["by_threshold"]["0.75"], direct["fsdiff|n2"]["draws"]["one_to_many"]["mean"],
+                               places=12)  # the grid scorer reproduces run_icu
+        self.assertEqual(sum(row["thresholds"].values()), 3)  # one threshold choice per patient group
+        self.assertTrue(0.0 <= row["dice"] <= 1.0 and len(row["ci95"]) == 2)
+        self.assertIn("vs_union", kinds["table"]["a"]["votes"]["n2"])
+        self.assertNotIn("vs_union", kinds["table"]["a"]["without:r1"]["n2"])
+        self.assertEqual(set(kinds["table"]["z"]), {"support-free"})
+        # Identical clinicians: own = others and union = union without one; identical heads: difference 0.
+        adaptation = kinds["adaptation"]["a"]["n2"]["differences"]
+        self.assertAlmostEqual(adaptation["own - others"]["difference"], 0.0)
+        self.assertAlmostEqual(adaptation["union - without"]["difference"], 0.0)
+        self.assertEqual(kinds["comparisons"][0]["kinds"]["consensus_1"]["n2"]["difference"], 0.0)
+        selected = kinds["selection"]["a"]["any n"]
+        self.assertEqual(selected["candidates"], 8 * 2 * 2)  # kinds other than without:X x n x thresholds
+        self.assertLessEqual({"z", "a_n0"}, set(selected["vs"]))
+        for name in ("index.md", "kinds.png", "n_curves.png", "adaptation.png", "area_f1.png"):
+            self.assertTrue((self.root / "kinds" / name).is_file())
+        # A rerun with the same work folder rescores nothing.
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()), \
+                patch.object(icu_support_kinds, "run_kind", side_effect=AssertionError("rescored")), \
+                patch.object(icu_support_kinds, "run_free", side_effect=AssertionError("rescored")):
+            icu_support_kinds.main(arguments + ["--output", str(self.root / "kinds_resumed")])
+        self.assertEqual(json.loads((self.root / "kinds_resumed" / "summary.json").read_text())["table"],
+                         kinds["table"])
+        pairs = sorted(FakeICU().cases)
+        plain = few_shot_manifests.icu_manifest(pairs, pairs, n_values=(4,), draws=3, groups=2, seed=0)
+        for entry, original in zip(icu_support_kinds.mixed_manifest(plain, ["r1", "r2"], 0)["entries"],
+                                   plain["entries"]):
+            self.assertEqual([key.split("@")[0] for key in entry["support"]], original["support"])
+            self.assertEqual(sorted(Counter(key.split("@")[1] for key in entry["support"]).values()), [2, 2])
+
     def test_extra_corpus_and_no_change_pairs_train_end_to_end(self):
         import copy as copy_module
 
