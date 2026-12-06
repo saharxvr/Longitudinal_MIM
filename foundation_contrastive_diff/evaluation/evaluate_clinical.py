@@ -70,6 +70,13 @@ def icu_patient(case):
     return codes.pop()
 
 
+def icu_patients(cases):
+    """{pair: patient} for discover_cases-style cases (scan paths); None for sources without scan paths."""
+    if not all(isinstance(case, dict) and "prior" in case for case in cases.values()):
+        return None
+    return {key: icu_patient(case) for key, case in cases.items()}
+
+
 def prepare_image(array, size, rotation_k, flip_horizontal=False):
     array = np.asarray(array, dtype=np.float32).squeeze()
     if array.ndim != 2 or not np.isfinite(array).all():

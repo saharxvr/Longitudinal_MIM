@@ -31,6 +31,7 @@ import torch.nn.functional as F
 
 from datasets.pair_dataset import _to_chw, orient_tensor
 from evaluation import evaluate_few_shot, few_shot_eval, few_shot_manifests
+from evaluation.evaluate_clinical import icu_patients
 from models import signed_change_map
 from models.few_shot_head import LABEL_CHANNELS, support_labels
 
@@ -42,7 +43,6 @@ class SupportModes:
 
     def __init__(self, source):
         self.source, self.cases, self.readers = source, source.cases, tuple(source.readers)
-        self.patients = getattr(source, "patients", None)
         self.rotation_k, self.flip = source.rotation_k, source.flip
         self.consensus_k = getattr(source, "consensus_k", 3)
 
@@ -245,7 +245,7 @@ def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, g
     for index, mode in enumerate(modes):
         pool = support_pool(source, pairs, mode, reader_pool)
         empty = sum(not source.nonempty(key, mode) for key in pool)
-        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=icu_patients(source.cases),
                                                    n_values=tuple(n_values), draws=draws, groups=groups, seed=seed)
         assigned = {key: entry["group"] for entry in manifest["entries"] for key in entry["queries"]}
         if groups_of is not None and assigned != groups_of:

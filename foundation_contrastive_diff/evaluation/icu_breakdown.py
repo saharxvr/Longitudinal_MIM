@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from evaluation import evaluate_few_shot, few_shot_eval, few_shot_manifests
+from evaluation.evaluate_clinical import icu_patients
 
 PRIMARY = 0.75
 ARM_A = "arm_a_supervised"
@@ -345,7 +346,7 @@ def main(argv=None):
                                          args.support_k)
     pairs = sorted(source.cases)
     pool = [key for key in pairs if source.nonempty(key, "consensus")]
-    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=icu_patients(source.cases),
                                                n_values=(args.n,), draws=args.draws, groups=args.groups, seed=args.seed)
     group_of = {key: entry["group"] for entry in manifest["entries"] for key in entry["queries"]}
     maps = ensemble_maps(manifest, source, extractor, predictors, args.n, args.query_chunk)

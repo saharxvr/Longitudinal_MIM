@@ -24,6 +24,7 @@ import numpy as np
 import torch
 
 from evaluation import calibrate_threshold, few_shot_eval, few_shot_manifests
+from evaluation.evaluate_clinical import icu_patients
 from evaluation.training_free_baselines import build_baselines
 from models import build_change_head
 from models.few_shot_head import build_few_shot_head
@@ -219,7 +220,7 @@ def run_icu_mode(args, heads, config, provenance):
         calibrated = {name: row["threshold"] for name, row in report["calibration"]["predictors"].items()}
     for mode in args.support_modes:
         pool = [key for key in pairs if icu.nonempty(key, mode)] if args.pool == "nonempty" else pairs
-        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(icu, "patients", None),
+        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=icu_patients(icu.cases),
                                                    n_values=tuple(args.n_values), draws=args.draws, groups=args.groups,
                                                    seed=args.seed)
         name = mode.replace(":", "_")
@@ -255,7 +256,7 @@ def run_icu_mode(args, heads, config, provenance):
         pool = [f"syn:{record['pair_id']}" for record in records
                 if record.get("realized_change") and record.get("effective_anomaly_type", "none") != "none"]
         manifest = few_shot_manifests.icu_manifest(pairs, pool, patients={**{key: key for key in pairs},
-                                                                         **(getattr(icu, "patients", None) or {}),
+                                                                         **(icu_patients(icu.cases) or {}),
                                                                          **{key: key for key in pool}},
                                                    n_values=tuple(args.n_values), draws=args.draws,
                                                    groups=args.groups, seed=args.seed)

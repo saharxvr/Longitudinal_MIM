@@ -651,13 +651,14 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(len({key[3] for key in seen}), 12)
 
     def test_icu_manifest_keeps_a_patients_pairs_out_of_each_others_supports(self):
-        from evaluation.evaluate_clinical import icu_patient
+        from evaluation.evaluate_clinical import icu_patient, icu_patients
 
+        self.assertIsNone(icu_patients(FakeICU().cases))
         names = {"pair1": ("26A", "26B"), "pair2": ("26B", "26C"), "pair3": ("C_E1", "C_E2"), "pair4": ("AA1", "AA2"),
                  "pair5": ("A5", "A6"), "pair6": ("A6", "A7"), "pair7": ("p2_1", "p2_3"), "pair8": ("p2_3", "p2_4"),
                  "pair9": ("P99_1", "P99_2"), "pair10": ("9A", "9B"), "pair11": ("A1", "A2"), "pair12": ("E1", "E2")}
-        patients = {key: icu_patient(dict(pair_id=key, prior=f"/d/{a}.nii.gz", current=f"/d/{b}.nii.gz"))
-                    for key, (a, b) in names.items()}
+        patients = icu_patients({key: dict(pair_id=key, prior=f"/d/{a}.nii.gz", current=f"/d/{b}.nii.gz")
+                                 for key, (a, b) in names.items()})
         self.assertEqual([patients[key] for key in ("pair2", "pair3", "pair4", "pair6", "pair8", "pair9", "pair11")],
                          ["26", "C_E", "AA", "A", "p2", "P99", "A"])
         with self.assertRaises(ValueError):

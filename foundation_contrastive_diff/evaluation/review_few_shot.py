@@ -30,6 +30,7 @@ import numpy as np
 import torch
 
 from evaluation import calibrate_threshold, evaluate_few_shot, few_shot_eval, few_shot_manifests
+from evaluation.evaluate_clinical import icu_patients
 
 ARM_A = "arm_a_supervised"
 
@@ -165,7 +166,7 @@ def review_icu(source, extractor, predictors, output, panel_names, n_values=(1, 
     {predictor: threshold chosen on synthetic validation} -> also a secondary scoring at n = panel_n."""
     pairs = sorted(source.cases)
     pool = [key for key in pairs if source.nonempty(key, "consensus")]
-    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=icu_patients(source.cases),
                                                n_values=tuple(n_values), draws=draws, groups=groups, seed=seed)
     run = few_shot_eval.run_icu(manifest, source, extractor, predictors, "consensus", threshold, cc_cutoff,
                                 query_chunk=query_chunk, ensemble=True)
