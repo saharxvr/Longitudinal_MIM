@@ -51,11 +51,12 @@ class ICUPairSource:
     """ICU-100 pairs with consensus or per-reader support GT (ellipses) in the model frame."""
 
     def __init__(self, clinical_root, rotation_k=3, flip_horizontal=True, consensus_k=3, count=100):
-        from evaluation.evaluate_clinical import (PHYSICIANS, clinical_tools, discover_cases,
+        from evaluation.evaluate_clinical import (PHYSICIANS, clinical_tools, discover_cases, icu_patient,
                                                   load_case, prepare_image)
 
         self.tools = clinical_tools()
         self.cases = {case["pair_id"]: case for case in discover_cases(clinical_root, count)}
+        self.patients = {key: icu_patient(case) for key, case in self.cases.items()}
         self.rotation_k, self.flip, self.consensus_k = rotation_k, flip_horizontal, consensus_k
         self._load_case, self._prepare, self.readers = load_case, prepare_image, tuple(PHYSICIANS)
         self.cache = {}

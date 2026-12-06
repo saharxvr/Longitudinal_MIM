@@ -235,7 +235,8 @@ def write_index(report, output):
     fixed = [label for label in first["f1"] if not label.startswith("peak")]
     peaks = [label for label in first["f1"] if label.startswith("peak")]
     lines = ["# ICU-100 breakdown: thresholds, and why the runs differ", "",
-             f"Supports: clinicians' marks of >= {report['support_k']} of 5 from the other query groups, n = "
+             f"Supports: clinicians' marks of >= {report['support_k']} of 5 from the other query groups (groups of "
+             f"patients: a patient's pairs never support each other), n = "
              f"{report['n']}, mean map of {report['draws']} draws (the maps of the review panels). F1 = the review's "
              "one-to-many F1: region counts pooled over the 100 pairs, mean of the five clinicians, components > "
              f"{report['cc_cutoff']} px. 'Marks' = union of all clinicians' marks of the pair (mean "
@@ -344,8 +345,8 @@ def main(argv=None):
                                          args.support_k)
     pairs = sorted(source.cases)
     pool = [key for key in pairs if source.nonempty(key, "consensus")]
-    manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=(args.n,), draws=args.draws, groups=args.groups,
-                                               seed=args.seed)
+    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+                                               n_values=(args.n,), draws=args.draws, groups=args.groups, seed=args.seed)
     group_of = {key: entry["group"] for entry in manifest["entries"] for key in entry["queries"]}
     maps = ensemble_maps(manifest, source, extractor, predictors, args.n, args.query_chunk)
     rows, samples, marked = defaultdict(dict), {}, []

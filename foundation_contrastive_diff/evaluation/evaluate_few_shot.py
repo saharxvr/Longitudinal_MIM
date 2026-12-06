@@ -219,8 +219,9 @@ def run_icu_mode(args, heads, config, provenance):
         calibrated = {name: row["threshold"] for name, row in report["calibration"]["predictors"].items()}
     for mode in args.support_modes:
         pool = [key for key in pairs if icu.nonempty(key, mode)] if args.pool == "nonempty" else pairs
-        manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(args.n_values), draws=args.draws,
-                                                   groups=args.groups, seed=args.seed)
+        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(icu, "patients", None),
+                                                   n_values=tuple(args.n_values), draws=args.draws, groups=args.groups,
+                                                   seed=args.seed)
         name = mode.replace(":", "_")
         few_shot_manifests.write_manifest(manifest, output / f"manifest_{name}.json")
         run = few_shot_eval.run_icu(manifest, icu, extractor, predictors, mode, args.threshold, args.cc_cutoff,
@@ -254,6 +255,7 @@ def run_icu_mode(args, heads, config, provenance):
         pool = [f"syn:{record['pair_id']}" for record in records
                 if record.get("realized_change") and record.get("effective_anomaly_type", "none") != "none"]
         manifest = few_shot_manifests.icu_manifest(pairs, pool, patients={**{key: key for key in pairs},
+                                                                         **(getattr(icu, "patients", None) or {}),
                                                                          **{key: key for key in pool}},
                                                    n_values=tuple(args.n_values), draws=args.draws,
                                                    groups=args.groups, seed=args.seed)

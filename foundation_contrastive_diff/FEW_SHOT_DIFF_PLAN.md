@@ -450,6 +450,11 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
 ### ICU ([evaluate_few_shot.py](evaluation/evaluate_few_shot.py))
 
 - Supports are drawn from the other pairs, in 10 groups; pool = non-empty consensus by default.
+- ICU-100 has 77 patients: the scan names carry a patient code and study number (A5>A6, A6>A7; 15
+  scans appear in two pairs), and 16 patients have 2-4 pairs. The groups are made of patients
+  (`evaluate_clinical.icu_patient`), so a patient's pairs never support each other. ICU results
+  before 2026-12-06 used groups of pairs: at n = 16, 8% of support sets held one pair of the
+  query's patient (rerun with patient groups).
 - Postprocessing and matching are unchanged: |score| > 0.75, sign-specific CC > 250
   (512²-equivalent), and the presentation one-to-many / one-to-one and legacy one-to-one terms
   from `rescore_subset_clinical_many`.

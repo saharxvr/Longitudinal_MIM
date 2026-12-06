@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import warnings
 from pathlib import Path
 
@@ -49,6 +50,24 @@ def discover_cases(clinical_root, count=100):
         cases.append(dict(pair_id=f"pair{number}", prior=str(scans[0]),
                           current=str(scans[1]), annotations=annotations))
     return cases
+
+
+# Scan names are <patient><study>: 26B, C_E1, AA2, p2_3 (16 patients have 2-4 pairs; some pairs share a scan).
+PATIENT_PATTERNS = (r"(\d+)[A-Z]", r"(C_[A-Z])\d+", r"([A-Z]+)\d+", r"([pP]\d+)_\d+")
+
+
+def icu_patient(case):
+    """Patient code of an ICU pair from its two scan names; they must name the same patient."""
+    codes = set()
+    for role in ("prior", "current"):
+        stem = Path(case[role]).name.split(".")[0]
+        match = next(filter(None, (re.fullmatch(pattern, stem) for pattern in PATIENT_PATTERNS)), None)
+        if match is None:
+            raise ValueError(f"{case['pair_id']}: no patient code in scan name {stem}")
+        codes.add(match.group(1))
+    if len(codes) != 1:
+        raise ValueError(f"{case['pair_id']}: prior and current name different patients {sorted(codes)}")
+    return codes.pop()
 
 
 def prepare_image(array, size, rotation_k, flip_horizontal=False):

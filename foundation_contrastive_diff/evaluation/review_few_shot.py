@@ -165,8 +165,8 @@ def review_icu(source, extractor, predictors, output, panel_names, n_values=(1, 
     {predictor: threshold chosen on synthetic validation} -> also a secondary scoring at n = panel_n."""
     pairs = sorted(source.cases)
     pool = [key for key in pairs if source.nonempty(key, "consensus")]
-    manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(n_values), draws=draws, groups=groups,
-                                               seed=seed)
+    manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+                                               n_values=tuple(n_values), draws=draws, groups=groups, seed=seed)
     run = few_shot_eval.run_icu(manifest, source, extractor, predictors, "consensus", threshold, cc_cutoff,
                                 query_chunk=query_chunk, ensemble=True)
     summary = few_shot_eval.summarize_icu(run, bootstrap=bootstrap, seed=seed)
@@ -313,7 +313,8 @@ def write_index(report, output, title):
     if icu:
         order = icu["panels"] + sorted({key.rsplit("|n", 1)[0] for key in icu["summary"]} - set(icu["panels"]))
         lines += ["", "## ICU-100: mean clinician F1", "",
-                  f"Supports: clinician consensus masks of other pairs (leave-group-out, {icu['groups']} groups), "
+                  f"Supports: clinician consensus masks of other patients' pairs (leave-group-out, {icu['groups']} "
+                  "groups of patients), "
                   f"{icu['draws']} draws per n, pool {icu['support_pool']} non-empty pairs. Scoring: |score| > "
                   f"{icu['threshold']}, components > {icu['cc_cutoff']} px (512 scale), F1 averaged over the "
                   "five clinicians. Arm A reference (earlier evaluation): one-to-many 0.510, one-to-one 0.475.", "",

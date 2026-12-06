@@ -650,6 +650,24 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual(set(seen.values()), {1})
         self.assertEqual(len({key[3] for key in seen}), 12)
 
+    def test_icu_manifest_keeps_a_patients_pairs_out_of_each_others_supports(self):
+        from evaluation.evaluate_clinical import icu_patient
+
+        names = {"pair1": ("26A", "26B"), "pair2": ("26B", "26C"), "pair3": ("C_E1", "C_E2"), "pair4": ("AA1", "AA2"),
+                 "pair5": ("A5", "A6"), "pair6": ("A6", "A7"), "pair7": ("p2_1", "p2_3"), "pair8": ("p2_3", "p2_4"),
+                 "pair9": ("P99_1", "P99_2"), "pair10": ("9A", "9B"), "pair11": ("A1", "A2"), "pair12": ("E1", "E2")}
+        patients = {key: icu_patient(dict(pair_id=key, prior=f"/d/{a}.nii.gz", current=f"/d/{b}.nii.gz"))
+                    for key, (a, b) in names.items()}
+        self.assertEqual([patients[key] for key in ("pair2", "pair3", "pair4", "pair6", "pair8", "pair9", "pair11")],
+                         ["26", "C_E", "AA", "A", "p2", "P99", "A"])
+        with self.assertRaises(ValueError):
+            icu_patient(dict(pair_id="pairX", prior="/d/A1.nii.gz", current="/d/AA2.nii.gz"))
+        pairs = sorted(names)
+        manifest = few_shot_manifests.icu_manifest(pairs, pairs, patients=patients, n_values=(4,), draws=6, groups=3,
+                                                   seed=0)
+        for entry in manifest["entries"]:
+            self.assertFalse({patients[key] for key in entry["support"]} & {patients[key] for key in entry["queries"]})
+
     def test_synthetic_runner_scores_training_free_and_zero_shot(self):
         manifest = few_shot_manifests.synthetic_manifest(str(self.root / "val"), "val", selection=True, seed=0,
                                                          n_values=(1, 2), draws=2, groups=2, max_queries=4,

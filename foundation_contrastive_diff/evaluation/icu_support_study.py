@@ -1,6 +1,6 @@
 """ICU support-format study (exploratory, FEW_SHOT_DIFF_PLAN.md section 6). Same heads, same queries (every ICU
-pair, leave-group-out supports) and same scoring (|score| > threshold, components > cc_cutoff, one-to-many F1
-against each clinician); only the way the clinicians' labels are given to the supports changes:
+pair, leave-group-out supports over groups of patients) and same scoring (|score| > threshold, components > cc_cutoff,
+one-to-many F1 against each clinician); only the way the clinicians' labels are given to the supports changes:
 
     consensus_k  pixels inside the ellipses of >= k clinicians (consensus_1 = every label, no consensus; the
                  reference format is k = 3, mode "consensus")
@@ -42,6 +42,7 @@ class SupportModes:
 
     def __init__(self, source):
         self.source, self.cases, self.readers = source, source.cases, tuple(source.readers)
+        self.patients = getattr(source, "patients", None)
         self.rotation_k, self.flip = source.rotation_k, source.flip
         self.consensus_k = getattr(source, "consensus_k", 3)
 
@@ -244,8 +245,8 @@ def study(source, extractor, predictors, modes, n_values=(4, 16, 64), draws=5, g
     for index, mode in enumerate(modes):
         pool = support_pool(source, pairs, mode, reader_pool)
         empty = sum(not source.nonempty(key, mode) for key in pool)
-        manifest = few_shot_manifests.icu_manifest(pairs, pool, n_values=tuple(n_values), draws=draws, groups=groups,
-                                                   seed=seed)
+        manifest = few_shot_manifests.icu_manifest(pairs, pool, patients=getattr(source, "patients", None),
+                                                   n_values=tuple(n_values), draws=draws, groups=groups, seed=seed)
         assigned = {key: entry["group"] for entry in manifest["entries"] for key in entry["queries"]}
         if groups_of is not None and assigned != groups_of:
             raise ValueError(f"Query groups of {mode} differ from those of {modes[0]}")
@@ -375,7 +376,8 @@ def write_outputs(report, output, title, heads):
              "ICU-100 is a reused cohort and also serves for development (FEW_SHOT_DIFF_PLAN.md section 6, no fixed "
              "primary result): the support format and n may be chosen here, and the cross-validated table gives the "
              "F1 to expect from that choice. Heads and their epochs are chosen on synthetic validation.",
-             f"Queries: all {report['pairs']} pairs; supports from the other query groups ({report['groups']} groups), "
+             f"Queries: all {report['pairs']} pairs; supports from the other query groups ({report['groups']} groups "
+             "of patients), "
              f"{report['draws']} draws per n. Scoring: |score| > {report['threshold']}, components > "
              f"{report['cc_cutoff']} px, one-to-many F1 averaged over the clinicians; 95% pair-bootstrap CI "
              f"({report['bootstrap']} samples). Differences are paired against the `{modes[0]}` supports "
