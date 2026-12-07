@@ -39,6 +39,11 @@ run 2. F1 on resolving findings kept (0.37-0.41), sign agreement in the marks 0.
 dcama's chosen threshold (0.05) scores 29% of the image, like the fixed both-lungs map (0.447 at 28%); fsdiff
 reaches 0.50 at 10.5% (arm A 0.519 at 12.5%). Validation: pneumothorax 0.52-0.57 (run 2 0.06-0.19), the
 other tasks unchanged. Not covered by the cross-validation: run 7's design used ICU results (section 4.6).
+Rerun with patient-separated supports (2026-12-06, `review_outputs/few_shot_icu_breakdown_20261206_1814`): run 7
+dcama 0.518 (-0.002 vs arm A, CI -0.071 to +0.062), memory 0.499, fsdiff 0.476; thresholds chosen on synthetic
+validation: fsdiff 0.488 vs arm A 0.482. Without T2near (same recipe): ICU 0.443-0.478, synthetic validation the
+same as run 7; T2near adds +0.03 to +0.06 per pair on ICU (paired, patient bootstrap, every CI above 0). Union
+supports with both signs (majority_1, split_1): +0.001 to +0.007 at 0.75; consensus supports -0.11 to -0.14.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
