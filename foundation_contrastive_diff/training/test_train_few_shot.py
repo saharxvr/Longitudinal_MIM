@@ -589,6 +589,11 @@ class FewShotTrainingTests(unittest.TestCase):
         epoch = json.loads((run / "heldout_epoch001.json").read_text())
         self.assertEqual(set(epoch), {"fsdiff", "none"})
         self.assertEqual(set(epoch["fsdiff"]["by_n"]), {"n1", "n2"})
+        from evaluation import plot_few_shot_curves
+
+        plot_few_shot_curves.main(["--runs", str(run), "--output", str(self.root / "heldout_curves")])
+        curves = json.loads((self.root / "heldout_curves" / "summary.json").read_text())["heldout_run"]["fsdiff"]
+        self.assertEqual(curves["heldout_at_best"], context["branches"]["fsdiff"]["history"][-1]["heldout_dice"])
 
         extractor = few_shot_eval.TokenExtractor(FakeBackbone(), "cpu", "fp32", 8, 64)
         output = self.root / "heldout_review"
