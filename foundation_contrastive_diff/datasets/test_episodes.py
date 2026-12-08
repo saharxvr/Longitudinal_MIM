@@ -22,7 +22,7 @@ def square(row, column, value, size=40):
     return signed
 
 
-def build_corpus(root, scenes=18, patients=6, seed=0, first_scene=0, tiers=("T1", "T2")):
+def build_corpus(root, scenes=18, patients=6, seed=0, first_scene=0, tiers=("T1", "T2"), split="train"):
     rng = np.random.default_rng(seed)
     lines = []
     for index in range(scenes):
@@ -46,7 +46,7 @@ def build_corpus(root, scenes=18, patients=6, seed=0, first_scene=0, tiers=("T1"
         (folder / "ellipses.json").write_text(json.dumps([fit_ellipses(item) for item in maps]))
         lines.append(json.dumps(dict(
             scene_id=f"case{index}/{scene}", scene_dir=f"case{index}/{scene}", case=f"case{index}",
-            patient_key=patient, split="train", corpus_tiers=list(tiers), changes=changes,
+            patient_key=patient, split=split, corpus_tiers=list(tiers), changes=changes,
             num_changes=count, realized_changes=count,
             files=dict(prior="prior.nii.gz", current="current.nii.gz", changes="changes.npz",
                        ellipses="ellipses.json"))))
@@ -84,6 +84,29 @@ class EpisodeTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.folder.cleanup()
+
+    def test_held_out_scenes_and_fixed_episodes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            build_corpus(root, scenes=12, patients=6, seed=3, split="val")
+            with self.assertRaises(ValueError):
+                episodes.SceneCorpus(root)  # a held-out corpus has no training scenes
+            held = episodes.SceneCorpus(root, split="val")
+            config = episodes.EpisodeConfig(max_support=4, queries=2)
+
+            def described(seed):
+                return [episodes.describe_episode(held, item)
+                        for item in episodes.fixed_episodes(held, config, (1, 4), per_n=6, seed=seed)]
+
+            items = episodes.fixed_episodes(held, config, (1, 4), per_n=6, seed=1)
+            self.assertEqual(described(1), [episodes.describe_episode(held, item) for item in items])
+            self.assertNotEqual(described(1), described(2))
+            self.assertEqual([item["n"] for item in items], [1] * 6 + [4] * 6)
+            for item in items:
+                episode = item["episode"]
+                self.assertLessEqual(len(episode["supports"]), item["n"])
+                self.assertFalse({held.patients[row] for row in episode["supports"]}
+                                 & {held.patients[row] for row in episode["queries"]})
 
     def test_task_target_marks_only_tau_and_ignores_opposite_overlap(self):
         maps = torch.from_numpy(np.stack([square(10, 10, 0.3), square(30, 30, -0.4), square(200, 200, 0.2)]))

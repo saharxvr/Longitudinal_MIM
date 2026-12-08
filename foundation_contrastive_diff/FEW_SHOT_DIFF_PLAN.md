@@ -504,6 +504,26 @@ labels":
 - The (kind, n, threshold) chosen on ICU and the cross-validated F1 to expect from that choice.
 - Later phase: which pairs become supports (most similar pairs; the same patient's earlier pair).
 
+### Held-out training missions (declared 2026-12-08, [heldout_missions.py](evaluation/heldout_missions.py))
+
+The training curves show the fit (training Dice on training scenes, seen again every epoch, with augmentation
+and the non-EMA weights) and the pathology validation, which peaks at epoch 14 and then declines a little. That
+decline is either memorization of scenes / CTs or specialization away from the pathology tasks. Held-out
+training missions separate the two:
+
+- Data: a held-out corpus from validation-split CTs (`generate_supervoxel_corpus --split val`, patients never
+  in a training corpus): `--scene_plan base:4 T1wide:1 T2near:1` (T1 / T2 scenes like the main corpus, one
+  T1wide and one T2near scene per CT).
+- Episodes: fixed, seeded, drawn by the training sampler with the run's tiers, label rule and mission weights;
+  tight labels, real supports only; n 1/4/16.
+- Score: signed pixel Dice pooled over the queries per n, mean over n, at several thresholds; per level, tier,
+  family and appearance direction.
+- Evaluation of finished runs (`heldout` stage): seen (the run's own training scenes, same protocol) vs held-out,
+  next to the training Dice and the pathology validation at the head's best epoch. seen - held-out =
+  memorization; held-out - pathology validation = new missions.
+- Training (future runs): `heldout_root` adds the held-out score per epoch (`heldout_dice`, per level) to
+  metrics.csv, `heldout_epochNNN.json` and the curves; epochs are still selected on the pathology validation.
+
 ### Success criteria (recorded 2026-11-30, run 2 at epoch 3, before any ICU result)
 
 No fixed primary result (decided 2026-12-02). ICU-100 serves as development and test set at once:
@@ -709,6 +729,11 @@ Not yet implemented:
 10. Support-kind study (section 6) after the run without T2near: `bash training/run_few_shot.sh support_kinds
     --heads <label>=<run>:<head> ... --compare <run 7 head> <same head without T2near>` (GPU for the heads,
     `WORKERS` CPU processes for the scoring; resumable from `<runs>/support_kinds_work`).
+11. Held-out training missions (section 6), when the GPU is free:
+    `GEN_OUT=<heldout> bash training/run_few_shot.sh generate_check --like_corpus <main corpus> --split val`, then
+    `GEN_OUT=<heldout> ... generate_launch 5 --like_corpus <main corpus> --split val --scene_plan base:4 T1wide:1
+    T2near:1`, `GEN_OUT=<heldout> ... manifest` and `scene_store`; then `HELDOUT=<heldout> ... heldout --heads
+    <label>=<run>:<head> ...`. Future runs set `heldout_root: <heldout>` for the per-epoch curve.
 
 ## 10. Tests and limitations
 
@@ -732,9 +757,11 @@ Local CPU tests:
   - patient-disjoint supports;
   - coarse labels;
   - store parity;
-  - determinism.
+  - determinism;
+  - held-out (val-split) scenes and fixed, seeded validation episodes.
 - [training/test_train_few_shot.py](training/test_train_few_shot.py), using a fake frozen backbone:
   - training, validation, checkpoints;
+  - held-out training missions per epoch and the `heldout` evaluation (seen vs held-out);
   - exact resume;
   - benchmark;
   - manifests;

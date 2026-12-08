@@ -1,4 +1,5 @@
-"""Generate the supervoxel few-shot training corpus from TRAIN-split CTs only.
+"""Generate the supervoxel few-shot training corpus from TRAIN-split CTs only (``--split val``: a held-out
+corpus from VALIDATION-split CTs, whose patients no training run sees, for validating the training missions).
 
 Output layout (one directory per scene):
     <out>/<case>/scene0007/prior.nii.gz      raw projection, same convention as fcd_train
@@ -79,8 +80,8 @@ def code_hashes():
         "supervoxel_tasks.py", "supervoxel_render.py", "generate_supervoxel_corpus.py")}
 
 
-def train_cases(source_manifest):
-    """Unique (case, ct path, patient) from the TRAIN split of the existing pair manifest."""
+def train_cases(source_manifest, split="train"):
+    """Unique (case, ct path, patient) of one split (default TRAIN) of the existing pair manifest."""
     cases, splits = {}, {}
     with open(source_manifest, encoding="utf-8") as stream:
         for line in stream:
@@ -89,7 +90,7 @@ def train_cases(source_manifest):
             record = json.loads(line)
             case, patient = record.get("case"), record.get("patient_key") or record.get("case")
             splits.setdefault(patient, set()).add(record.get("split"))
-            if record.get("split") == "train" and case and record.get("ct_source_path"):
+            if record.get("split") == split and case and record.get("ct_source_path"):
                 cases.setdefault(case, (record["ct_source_path"], patient))
     leaked = sorted(patient for patient, values in splits.items() if len(values) > 1)
     if leaked:
@@ -361,7 +362,8 @@ def generate_scene(ctx, case, patient, index, args, affine, devices_hook, donors
     (out_dir / "ellipses.json").write_text(json.dumps(ellipses) + "\n", encoding="utf-8")
     record = dict(schema="fewshot_scene_v2", generator_version=GENERATOR_VERSION,
                   scene_id=f"{case}/scene{index:04d}", case=case, patient_key=patient,
-                  split="train", corpus_tiers=list(tiers), lead_tier=lead_tier, seed=scene_seed(case, index),
+                  split=getattr(args, "split", "train"), corpus_tiers=list(tiers), lead_tier=lead_tier,
+                  seed=scene_seed(case, index),
                   changes=records, num_changes=len(records),
                   realized_changes=sum(item["realized"] for item in records),
                   nuisance=dict(inspiration=nuisance_params, devices=scene["device_names"],
@@ -423,7 +425,8 @@ def bundle_cases(root):
 
 def all_cases(args):
     cases_root = getattr(args, "cases_root", None)
-    cases = bundle_cases(cases_root) if cases_root else train_cases(args.source_manifest)
+    cases = (bundle_cases(cases_root) if cases_root
+             else train_cases(args.source_manifest, getattr(args, "split", "train")))
     remap = [item.split("=", 1) for item in (getattr(args, "ct_path_map", None) or [])]
     roots = [Path(root) for root in (getattr(args, "ct_search_roots", None) or [])]
     if getattr(args, "ctrate_fetch_root", None):
@@ -717,12 +720,13 @@ LIKE_CORPUS_KEYS = ("source_manifest", "cases_root", "ct_path_map", "ct_search_r
                     "seg_root", "n_supervoxels", "changes_per_scene", "inspiration_prob", "devices_prob",
                     "gpu_slots", "device_threads")
 PLAN_TIERS = ("T1wide", "T2near")
+BASE_PLAN = "base"  # --scene_plan base:COUNT: scenes from --tiers only, no lead tier (like the main corpus)
 
 
 def parse_plan_item(item):
     tier, _, count = str(item).partition(":")
-    if tier not in PLAN_TIERS or not count.isdigit() or int(count) < 1:
-        raise SystemExit(f"--scene_plan items are TIER:COUNT with TIER in {PLAN_TIERS}, got {item!r}")
+    if tier not in (BASE_PLAN, *PLAN_TIERS) or not count.isdigit() or int(count) < 1:
+        raise SystemExit(f"--scene_plan items are TIER:COUNT with TIER in {(BASE_PLAN, *PLAN_TIERS)}, got {item!r}")
     return tier, int(count)
 
 
@@ -734,9 +738,10 @@ def scene_specs(args):
         return [(first + offset, tuple(args.tiers), None) for offset in range(args.scenes_per_ct)]
     specs, index = [], args.first_scene
     for tier, count in args.scene_plan:
-        tiers = tuple(dict.fromkeys((*args.tiers, tier)))
+        base = tier == BASE_PLAN
+        tiers = tuple(args.tiers) if base else tuple(dict.fromkeys((*args.tiers, tier)))
         for _ in range(count):
-            specs.append((index, tiers, tier))
+            specs.append((index, tiers, None if base else tier))
             index += 1
     return specs
 
@@ -767,7 +772,11 @@ def parse_args(argv=None):
                              "so their scene seeds differ)")
     parser.add_argument("--scene_plan", nargs="+", metavar="TIER:COUNT",
                         help="Extra-corpus scenes per CT, e.g. T1wide:2 T2near:2: COUNT scenes whose changes come "
-                             "from --tiers plus TIER, the first change always from TIER; replaces --scenes_per_ct")
+                             "from --tiers plus TIER, the first change always from TIER; base:COUNT = scenes from "
+                             "--tiers only; replaces --scenes_per_ct")
+    parser.add_argument("--split", choices=("train", "val"), default="train",
+                        help="CTs of this split of --source_manifest: val = a held-out corpus (patients no training "
+                             "run sees) for validating the training missions")
     parser.add_argument("--like_corpus", metavar="DIR",
                         help="Copy the data and nuisance settings (source manifest, CT paths and downloads, "
                              "segmentations, supervoxels, changes per scene, inspiration and devices) of the corpus "

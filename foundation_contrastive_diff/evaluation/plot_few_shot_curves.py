@@ -2,6 +2,8 @@
 
   - training loss (total and its components) and training Dice (pooled over the training queries);
   - validation selection score with the exact supports, shuffled supports (support use) and ellipse supports;
+  - the held-out training missions (heldout_dice, runs with heldout_root: the training missions on CTs no run
+    trains on), next to the training Dice;
   - validation Dice per support size (n = 1, 4, 16; task macro, GT > 0.001);
   - the learning rate.
 
@@ -68,6 +70,7 @@ def head_summary(epochs):
                 last_epoch=last, last_val=at(last, "val_selection_score"),
                 train_dice_at_best=at(best, "train_pooled_signed_dice"),
                 train_dice_last=at(last, "train_pooled_signed_dice"),
+                heldout_at_best=at(best, "heldout_dice"), heldout_last=at(last, "heldout_dice"),
                 shuffled_at_best=at(best, "val_shuffled_selection_score"),
                 ellipse_at_best=at(best, "val_ellipse_selection_score"),
                 val_n1_at_best=at(best, "val_n1"), val_n16_at_best=at(best, "val_n16"),
@@ -83,12 +86,15 @@ def plot_run(name, heads, path):
     colors = {head: plt.get_cmap("tab10")(index % 10) for index, head in enumerate(heads)}
     components = sorted({key for epochs in heads.values() for values in epochs.values() for key in values
                          if key.startswith("train_") and key not in SKIPPED})
+    held = any(values.get("heldout_dice") is not None for epochs in heads.values() for values in epochs.values())
     styles = ("-", "--", ":", "-.")
     figure, axes = plt.subplots(2, 3, figsize=(18, 9))
     panels = (
         (axes[0, 0], "training loss (total)", [("train_total", "-", None)]),
-        (axes[0, 1], "Dice: validation (solid) vs training (dashed)",
-         [("val_selection_score", "-", "val"), ("train_pooled_signed_dice", "--", "train")]),
+        (axes[0, 1], "Dice: validation (solid) vs training (dashed)"
+         + (" vs held-out training missions (dash-dot)" if held else ""),
+         [("val_selection_score", "-", "val"), ("train_pooled_signed_dice", "--", "train"),
+          ("heldout_dice", "-.", "held-out")]),
         (axes[0, 2], "validation: exact (solid), shuffled (dotted), ellipse supports (dash-dot)",
          [("val_selection_score", "-", "exact"), ("val_shuffled_selection_score", ":", "shuffled"),
           ("val_ellipse_selection_score", "-.", "ellipse")]),
@@ -152,12 +158,13 @@ def write_index(output, runs, summary):
              "shuffled supports).", "", "![overview](overview.png)", ""]
     for name in runs:
         lines += [f"## {name}", "", f"![{name}]({name}.png)", "",
-                  "| head | epochs | best val (epoch) | last val | train Dice at best / last | shuffled at best "
-                  "| ellipse at best | val n=1 / n=16 at best | train loss first / last |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "| head | epochs | best val (epoch) | last val | train Dice at best / last | held-out at best / last "
+                  "| shuffled at best | ellipse at best | val n=1 / n=16 at best | train loss first / last |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
         for head, row in summary[name].items():
             lines.append(f"| {head} | {row['epochs']} | {f(row['best_val'])} ({row['best_epoch']}) | {f(row['last_val'])} "
-                         f"| {f(row['train_dice_at_best'])} / {f(row['train_dice_last'])} | {f(row['shuffled_at_best'])} "
+                         f"| {f(row['train_dice_at_best'])} / {f(row['train_dice_last'])} "
+                         f"| {f(row['heldout_at_best'])} / {f(row['heldout_last'])} | {f(row['shuffled_at_best'])} "
                          f"| {f(row['ellipse_at_best'])} | {f(row['val_n1_at_best'])} / {f(row['val_n16_at_best'])} "
                          f"| {f(row['train_loss_first'])} / {f(row['train_loss_last'])} |")
         lines.append("")

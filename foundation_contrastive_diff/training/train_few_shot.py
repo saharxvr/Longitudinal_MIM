@@ -27,7 +27,8 @@ import numpy as np
 import torch
 
 from datasets.augmentations import augment_cxr
-from datasets.episodes import LABEL_RULES, EpisodeConfig, EpisodeDataset, NoChangePairs, SceneCorpus, materialize
+from datasets.episodes import (LABEL_RULES, EpisodeConfig, EpisodeDataset, NoChangePairs, SceneCorpus,
+                               describe_episode, fixed_episodes, materialize)
 from evaluation import few_shot_eval, few_shot_manifests
 from losses.few_shot_losses import masked_three_class_loss, soft_grid_loss
 from models.few_shot_head import (LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, VALUE_LABEL_CHANNELS,
@@ -56,7 +57,7 @@ DEFAULTS = dict(
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
     benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0,
     extra_corpus_roots=[], nochange_root=None, nochange_store=None, empty_support_prob=0.0, nochange_query_share=0.0,
-    label_rule="semantic")
+    label_rule="semantic", heldout_root=None, heldout_episodes=48, heldout_n=[1, 4, 16])
 
 
 def sha256(path):
@@ -95,6 +96,8 @@ def validate(cfg):
         raise ValueError("empty_support_prob / nochange_query_share need nochange_root (the pathology pair set)")
     if cfg.label_rule not in LABEL_RULES or (cfg.label_rule == "pure" and cfg.semantic_families):
         raise ValueError(f"label_rule must be one of {LABEL_RULES}; 'pure' needs semantic_families: []")
+    if cfg.heldout_root and (not cfg.heldout_n or min(cfg.heldout_n) < 1 or cfg.heldout_episodes < 1):
+        raise ValueError("heldout_n must be positive support sizes and heldout_episodes positive")
     branches = branch_list(cfg)
     if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
             or len({name for name, _, _ in branches}) != len(branches)):
@@ -241,6 +244,22 @@ def make_nochange(cfg):
     return NoChangePairs(cfg.nochange_root, cfg.nochange_store) if cfg.nochange_root else None
 
 
+def heldout_corpus(cfg, root=None, tiers=None):
+    """Scenes of validation-split CTs (generate_supervoxel_corpus --split val) with the run's tiers and labels."""
+    return SceneCorpus(root or cfg.heldout_root, tuple(tiers or cfg.corpus_tiers), None, cfg.semantic_families, (),
+                       cfg.label_rule, split="val")
+
+
+def mission_episodes(cfg, corpus, n_values, per_n, seed):
+    """Fixed episodes of the training missions on a corpus: the run's sampler settings (mission levels, queries,
+    distractors) with tight labels and real supports only."""
+    config = episode_config(cfg, label_mode="tight", label_values="boolean", empty_support_prob=0.0,
+                            nochange_query_share=0.0, max_support=max(n_values))
+    items = fixed_episodes(corpus, config, tuple(n_values), per_n, seed)
+    return dict(corpus=corpus, config=config, items=items,
+                sha256=json_hash([describe_episode(corpus, item) for item in items]))
+
+
 def episode_tokens(batch, extractor, augment):
     """One frozen extraction for supports and queries; photometric augmentation per image."""
     n, queries = batch["n"], batch["query_prior"].shape[0]
@@ -376,11 +395,16 @@ def validation_setup(cfg, run_root):
     return manifest, source
 
 
+def eval_predictors(branches, cfg):
+    """The evaluated (EMA) weights of every branch as predictors."""
+    return {name: few_shot_eval.HeadPredictor(evaluated(branch), branch["arm"] != "none", cfg.device,
+                                              support_style=eval_support_style(branch["label_values"]),
+                                              threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
+            for name, branch in branches.items()}
+
+
 def validate_branches(branches, manifest, source, extractor, cfg):
-    predictors = {name: few_shot_eval.HeadPredictor(evaluated(branch), branch["arm"] != "none", cfg.device,
-                                                    support_style=eval_support_style(branch["label_values"]),
-                                                    threshold=cfg.target_threshold, scale=cfg.magnitude_scale)
-                  for name, branch in branches.items()}
+    predictors = eval_predictors(branches, cfg)
     result = few_shot_eval.run_synthetic(manifest, source, extractor, predictors, cfg.eval_threshold,
                                          query_chunk=8, shuffle_check=cfg.val_shuffle_check, seed=cfg.seed,
                                          ellipse_check=cfg.val_ellipse_check)
@@ -389,7 +413,17 @@ def validate_branches(branches, manifest, source, extractor, cfg):
     return result
 
 
-def provenance(cfg, corpus, manifest, nochange=None):
+def validate_heldout(branches, heldout, extractor, cfg):
+    """Held-out training missions: the fixed episodes on validation-split CTs, pooled signed Dice per branch."""
+    rows = few_shot_eval.run_episodes(heldout["items"], heldout["corpus"], heldout["config"], extractor,
+                                      eval_predictors(branches, cfg), (cfg.eval_threshold,), cfg.target_threshold,
+                                      tag="heldout")
+    for branch in branches.values():
+        branch["head"].train()
+    return few_shot_eval.summarize_episodes(rows, (cfg.eval_threshold,))
+
+
+def provenance(cfg, corpus, manifest, nochange=None, heldout=None):
     hashed = {key: value for key, value in vars(cfg).items()
               if key not in ("device", "num_workers", "val_cache_pairs", "extract_chunk")}
     identity = dict(code_sha256={name: sha256(ROOT / name) for name in SOURCES},
@@ -402,6 +436,9 @@ def provenance(cfg, corpus, manifest, nochange=None):
                                                      for root in cfg.extra_corpus_roots]
     if nochange is not None:
         identity["nochange_pairs"] = dict(count=len(nochange), keys_sha256=json_hash(nochange.keys))
+    if heldout is not None:
+        identity["heldout"] = dict(corpus_manifest_sha256=sha256(Path(cfg.heldout_root) / "manifest_scenes.jsonl"),
+                                   scenes=len(heldout["corpus"].records), episodes_sha256=heldout["sha256"])
     return identity
 
 
@@ -458,11 +495,13 @@ def prepare(cfg, backbone=None):
     extractor = few_shot_eval.TokenExtractor(backbone, cfg.device, cfg.precision, cfg.extract_chunk,
                                              cache_items=cfg.val_cache_pairs)
     manifest, source = validation_setup(cfg, run_root) if cfg.val_dataset_root else (None, None)
+    heldout = (mission_episodes(cfg, heldout_corpus(cfg), cfg.heldout_n, cfg.heldout_episodes, cfg.seed)
+               if cfg.heldout_root else None)
     updates = cfg.episodes_per_epoch // cfg.accum
     branches = build_branches(cfg, updates)
-    identity = provenance(cfg, corpus, manifest, nochange)
+    identity = provenance(cfg, corpus, manifest, nochange, heldout)
     return dict(run_root=run_root, corpus=corpus, nochange=nochange, dataset=dataset, extractor=extractor,
-                manifest=manifest, source=source, branches=branches, identity=identity)
+                manifest=manifest, source=source, branches=branches, identity=identity, heldout=heldout)
 
 
 def train(cfg, context, resume=False):
@@ -478,6 +517,8 @@ def train(cfg, context, resume=False):
         train_metrics = run_epoch(branches, context["dataset"], context["extractor"], cfg, epoch)
         validation = (validate_branches(branches, context["manifest"], context["source"], context["extractor"], cfg)
                       if context["manifest"] else None)
+        heldout = (validate_heldout(branches, context["heldout"], context["extractor"], cfg)
+                   if context.get("heldout") else None)
         for arm, branch in branches.items():
             record = dict(epoch=epoch + 1, lr=branch["optimizer"].param_groups[0]["lr"], **train_metrics[arm])
             if validation:
@@ -494,17 +535,26 @@ def train(cfg, context, resume=False):
                                     score=score, ema=branch.get("ema") is not None, config=vars(cfg),
                                     identity=context["identity"]),
                                run_root / f"best_{arm}.pt")
+            if heldout:
+                label, result = f"{cfg.eval_threshold:g}", heldout.get(arm, {})
+                record["heldout_dice"] = result.get("score", {}).get(label)
+                for level, entry in result.get("by_level", {}).items():
+                    record[f"heldout_dice_{level}"] = (entry["dice"] or {}).get(label)
             branch["history"].append(record)
         if validation:
             (run_root / f"validation_epoch{epoch + 1:03d}.json").write_text(
                 json.dumps(dict(summary=validation["summary"], nuisance_fp_area=validation["nuisance_fp_area"]),
                            indent=1) + "\n", encoding="utf-8")
+        if heldout:
+            (run_root / f"heldout_epoch{epoch + 1:03d}.json").write_text(json.dumps(heldout, indent=1) + "\n",
+                                                                          encoding="utf-8")
         save_state(last, branches, epoch + 1, cfg, context["identity"])
         write_metrics(run_root, branches)
         print(f"[epoch {epoch + 1}] " + " ".join(
             f"{arm}: train_dice={branch['history'][-1]['train_pooled_signed_dice']} "
             f"val={branch['history'][-1].get('val_selection_score')} "
             f"val_ellipse={branch['history'][-1].get('val_ellipse_selection_score')}"
+            + (f" heldout={branch['history'][-1].get('heldout_dice')}" if heldout else "")
             for arm, branch in branches.items()), flush=True)
     summary = {arm: dict(best_epoch=branch["best_epoch"], best_score=branch["best_score"],
                          parameters=branch["parameters"]) for arm, branch in branches.items()}

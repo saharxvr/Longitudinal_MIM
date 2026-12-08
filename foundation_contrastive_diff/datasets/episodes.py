@@ -145,10 +145,13 @@ class SceneCorpus:
     change and gets the image direction of its appearance ("dense": appearing brightens, "lucent": appearing
     darkens); every mission carries that direction, so no mission mixes the two (pure_label). Two-sided changes
     (density "mixed": a shift brightens one side and darkens the other) are never a mission, only distractors.
+
+    split: the scenes loaded, "train" (training corpora) or "val" (a held-out corpus of validation-split CTs,
+    generate_supervoxel_corpus --split val, for validating the training missions).
     """
 
     def __init__(self, root, allowed_tiers=("T1", "T2"), store=None, semantic_families=(), extra_roots=(),
-                 label_rule="semantic"):
+                 label_rule="semantic", split="train"):
         if label_rule not in LABEL_RULES:
             raise ValueError(f"label_rule must be one of {LABEL_RULES}")
         if label_rule == "pure" and semantic_families:
@@ -161,13 +164,13 @@ class SceneCorpus:
         for index, (folder, store_path) in enumerate(sources):
             lines = (folder / "manifest_scenes.jsonl").read_text(encoding="utf-8").splitlines()
             selected = [record for record in (json.loads(line) for line in lines if line.strip())
-                        if set(record["corpus_tiers"]) <= allowed and record.get("split") == "train"]
+                        if set(record["corpus_tiers"]) <= allowed and record.get("split") == split]
             self.records += selected
             self._source += [index] * len(selected)
             self._roots.append(folder)
             self._stores.append(ArrayStore(store_path) if Path(store_path).is_dir() else None)
         if not self.records:
-            raise ValueError("No scenes for the allowed tiers")
+            raise ValueError(f"No {split} scenes for the allowed tiers")
         if len({record["scene_id"] for record in self.records}) != len(self.records):
             raise ValueError("Scene ids repeat across corpora (generate extra corpora with --first_scene)")
         self.store = self._stores[0]
@@ -391,6 +394,7 @@ class EpisodeSampler:
 
     def sample(self, rng, support_size=None, _depth=0):
         corpus, config = self.corpus, self.config
+        requested = support_size  # a forced size survives a resample (fixed_episodes); training passes None
         weights = np.array([w if self.eligible[level] else 0 for w, level in zip(config.level_weights, LEVELS)])
         level = LEVELS[int(rng.choice(len(LEVELS), p=weights / weights.sum()))]
         key = self.eligible[level][int(rng.integers(len(self.eligible[level])))]
@@ -428,7 +432,7 @@ class EpisodeSampler:
         if support_size == 0 and level != "any":
             if _depth > 50:
                 raise ValueError("Could not sample supports from patients disjoint from the queries")
-            return self.sample(rng, None, _depth + 1)
+            return self.sample(rng, requested, _depth + 1)
         supports = [pool[index] for index in rng.permutation(len(pool))[:support_size]]
         if config.empty_support_prob and len(supports) > 1:  # >= 1 real support keeps the mission defined
             empty = rng.random(len(supports)) < config.empty_support_prob
@@ -529,3 +533,23 @@ class EpisodeDataset(torch.utils.data.Dataset):
     def __getitem__(self, index):
         rng = np.random.default_rng([self.seed, self.epoch, int(index)])
         return materialize(self.corpus, self.sampler.sample(rng), self.config, rng, self.nochange)
+
+
+def fixed_episodes(corpus, config, n_values=(1, 4, 16), per_n=64, seed=0, nochange=None):
+    """Fixed validation episodes drawn by the training sampler (missions, queries, distractors as in training):
+    per support size n, per_n episodes with n supports (fewer when a task has fewer scenes of other patients).
+    Deterministic in (seed, n, index); items dict(n, index, episode)."""
+    sampler = EpisodeSampler(corpus, config, nochange)
+    return [dict(n=n, index=index, episode=sampler.sample(np.random.default_rng([seed, n, index]), support_size=n))
+            for n in n_values for index in range(per_n)]
+
+
+def describe_episode(corpus, item):
+    """A fixed episode by its task and scene ids (for hashes and reports)."""
+    def identifier(row):
+        return f"{NO_CHANGE}:{row[1]}" if isinstance(row, tuple) else corpus.records[row]["scene_id"]
+
+    episode = item["episode"]
+    return dict(n=item["n"], index=item["index"], task=episode["task"].key,
+                supports=[identifier(row) for row in episode["supports"]],
+                queries=[identifier(row) for row in episode["queries"]])

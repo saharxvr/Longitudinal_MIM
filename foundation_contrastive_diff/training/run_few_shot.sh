@@ -3,7 +3,8 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | support_kinds | curves | icu_breakdown | val_sweep | sign_audit
+#   | eval_synthetic | eval_icu | review | support_study | support_kinds | heldout | curves | icu_breakdown | val_sweep
+#   | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -204,5 +205,14 @@ case "$stage" in
       --arm_a_checkpoint "$ARM_A" --work_dir "${KINDS_WORK:-$(dirname "$RUN")/support_kinds_work}" \
       --workers "${WORKERS:-16}" --output "$out" "$@"
     publish "$out" "Few-shot ICU support-kind study" ;;
+  heldout)
+    # Held-out training missions (plan section 6): heads of several runs (--heads label=<run name>:<head> ...) on
+    # fixed episodes of their own training missions, drawn from their training scenes (seen) and from scenes of
+    # validation-split CTs (HELDOUT; made with GEN_OUT=$HELDOUT ... generate_launch ... --split val, then
+    # GEN_OUT=$HELDOUT ... manifest and scene_store). Published like review.
+    out="review_outputs/few_shot_heldout_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.heldout_missions --runs_root "$(dirname "$RUN")" \
+      --heldout_root "${HELDOUT:-/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_heldout}" --output "$out" "$@"
+    publish "$out" "Few-shot held-out training missions" ;;
   *) echo "Unknown stage $stage"; exit 2 ;;
 esac

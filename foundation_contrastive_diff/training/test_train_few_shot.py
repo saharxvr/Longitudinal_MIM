@@ -569,6 +569,46 @@ class FewShotTrainingTests(unittest.TestCase):
             self.assertEqual([key.split("@")[0] for key in entry["support"]], original["support"])
             self.assertEqual(sorted(Counter(key.split("@")[1] for key in entry["support"]).values()), [2, 2])
 
+    def test_heldout_missions_per_epoch_and_evaluation(self):
+        import copy as copy_module
+
+        from evaluation import evaluate_few_shot, heldout_missions
+
+        heldout = self.root / "heldout"
+        heldout.mkdir()
+        build_corpus(heldout, scenes=8, patients=4, seed=7, first_scene=40, split="val")
+        cfg = copy_module.copy(self.cfg)
+        cfg.arms, cfg.epochs = ["fsdiff", "none"], 1
+        cfg.heldout_root, cfg.heldout_episodes, cfg.heldout_n = str(heldout), 2, [1, 2]
+        trainer.validate(cfg)
+        context = self._context(cfg, run="heldout_run")
+        self.assertEqual(context["identity"]["heldout"]["scenes"], 8)
+        trainer.train(cfg, context)
+        run = self.root / "heldout_run"
+        self.assertIn("heldout_dice", context["branches"]["fsdiff"]["history"][-1])
+        epoch = json.loads((run / "heldout_epoch001.json").read_text())
+        self.assertEqual(set(epoch), {"fsdiff", "none"})
+        self.assertEqual(set(epoch["fsdiff"]["by_n"]), {"n1", "n2"})
+
+        extractor = few_shot_eval.TokenExtractor(FakeBackbone(), "cpu", "fp32", 8, 64)
+        output = self.root / "heldout_review"
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor):
+            heldout_missions.main(["--heads", f"a={run}:fsdiff", f"b={run}:none", "--heldout_root", str(heldout),
+                                   "--output", str(output), "--n_values", "1", "2", "--episodes", "3",
+                                   "--thresholds", "0.3", "0.5", "--bootstrap", "20", "--device", "cpu",
+                                   "--precision", "fp32"])
+        result = json.loads((output / "summary.json").read_text())
+        self.assertEqual(set(result["ladder"]), {"a", "a_n0", "b"})
+        self.assertEqual({item["set"] for item in result["sets"].values()}, {"seen", "heldout"})
+        row = result["ladder"]["a"]
+        for key in ("seen", "heldout", "train_dice", "pathology_val", "seen_by_n", "heldout_by_n"):
+            self.assertIn(key, row)
+        self.assertTrue(result["ladder"]["a_n0"]["support_free"])
+        self.assertEqual(result["sets"]["heldout_run|heldout"]["scenes"], 8)
+        self.assertEqual(result["sets"]["heldout_run|seen"]["scenes"], 12)
+        for name in ("index.md", "ladder.png"):
+            self.assertTrue((output / name).is_file())
+
     def test_extra_corpus_and_no_change_pairs_train_end_to_end(self):
         import copy as copy_module
 

@@ -330,6 +330,87 @@ def summarize_synthetic(totals, nuisance_area, cutoffs, selection_n=(1, 4, 16)):
     return dict(rows=rows, summary=summary, nuisance_fp_area=nuisance)
 
 
+# ---------------------------------------------------------------------------- fixed episodes (training missions)
+def run_episodes(items, corpus, config, extractor, predictors, thresholds=(0.5,), target_threshold=0.001,
+                 tag="scene", nochange=None):
+    """Fixed episodes (datasets.episodes.fixed_episodes) scored like the training queries, without augmentation:
+    one row per (predictor, episode) with the signed pixel counts of its queries at every threshold [T, 6].
+    Tokens are cached under '<tag>:<scene id>' (a scene's images do not depend on the task)."""
+    from datasets.episodes import materialize
+
+    rows = []
+    for item in items:
+        episode = item["episode"]
+        batch = materialize(corpus, episode, config, np.random.default_rng([item["n"], item["index"]]), nochange)
+
+        def tokens(role):
+            keys = [f"{tag}:{key}" for key in batch[f"{role}_ids"]]
+            images = {key: (batch[f"{role}_prior"][index], batch[f"{role}_curr"][index])
+                      for index, key in enumerate(keys)}
+            return extractor.pairs(keys, images.__getitem__)
+
+        query = tokens("query")
+        support = labels = targets = None
+        if batch["n"]:
+            support = tokens("support")
+            grid = int(round(support[0].shape[1] ** 0.5))
+            labels = grid_labels(batch["support_gt"], batch["support_ignore"], target_threshold, grid).to(
+                extractor.device)
+            targets = (batch["support_gt"].to(extractor.device), batch["support_ignore"].to(extractor.device))
+        task = episode["task"]
+        for name, predictor in predictors.items():
+            if support is None or not predictor.uses_support:
+                prediction = predictor(query).cpu()
+            else:
+                prediction = predict(predictor, query, support, labels, targets)
+            counts = np.zeros((len(thresholds), 6), np.int64)
+            for index in range(prediction.shape[0]):
+                for position, threshold in enumerate(thresholds):
+                    counts[position] += signed_counts(prediction[index], batch["query_gt"][index],
+                                                      batch["query_ignore"][index], threshold, target_threshold)
+            rows.append(dict(predictor=name, n=item["n"], index=item["index"], supports=batch["n"], task=task.key,
+                             level=task.level, family=task.family, direction=task.direction, counts=counts))
+    return rows
+
+
+def summarize_episodes(rows, thresholds, tiers=None):
+    """Per predictor: signed Dice pooled over the queries per n and threshold; score = mean over n; by level,
+    family (fine / family missions), tier (tiers = {family: tier}) and appearance direction, pooled over n."""
+    labels = [f"{threshold:g}" for threshold in thresholds]
+
+    def pooled(selected):
+        if not selected:
+            return None
+        total = np.sum([row["counts"] for row in selected], 0)
+        values = [pooled_dice(total[position]) for position in range(len(labels))]
+        return {label: None if value is None else float(value) for label, value in zip(labels, values)}
+
+    output = {}
+    for name in sorted({row["predictor"] for row in rows}):
+        mine = [row for row in rows if row["predictor"] == name]
+
+        def grouped(key):
+            groups = defaultdict(list)
+            for row in mine:
+                value = key(row)
+                if value is not None:
+                    groups[value].append(row)
+            return {value: dict(dice=pooled(selected), episodes=len(selected))
+                    for value, selected in sorted(groups.items())}
+
+        by_n = {f"n{n}": pooled([row for row in mine if row["n"] == n]) for n in sorted({row["n"] for row in mine})}
+        score = {}
+        for label in labels:
+            values = [entry[label] for entry in by_n.values() if entry and entry[label] is not None]
+            score[label] = float(np.mean(values)) if values else None
+        output[name] = dict(score=score, by_n=by_n, episodes=len(mine),
+                            by_level=grouped(lambda row: row["level"]),
+                            by_family=grouped(lambda row: row["family"]),
+                            by_tier=grouped(lambda row: (tiers or {}).get(row["family"]) if row["family"] else None),
+                            by_direction=grouped(lambda row: row["direction"]))
+    return output
+
+
 # ---------------------------------------------------------------------------- ICU scoring
 def icu_terms(scores, references, threshold=0.75, cc_cutoff=250):
     """[refs, 2 signs, 6] presentation/legacy component terms (see rescore_subset_clinical_many)."""

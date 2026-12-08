@@ -410,6 +410,7 @@ class GeneratorTests(unittest.TestCase):
             again = corpus.generate_scene(self.ctx, "caseA", "patientA", 3, args, np.eye(4), None,
                                           donors, root / "caseA" / "scene0003")
             self.assertEqual(record["changes"], again["changes"])
+            self.assertEqual(record["split"], "train")
             maps = np.load(root / "caseA" / "scene0003" / "changes.npz")["maps"]
             prior = np.squeeze(nib.load(root / "caseA" / "scene0003" / "prior.nii.gz").get_fdata())
             self.assertEqual(maps.shape, (record["num_changes"], 512, 512))
@@ -426,6 +427,12 @@ class GeneratorTests(unittest.TestCase):
                 dict(case="a", ct_source_path="a.nii.gz", split="train", patient_key="p1"),
                 dict(case="b", ct_source_path="b.nii.gz", split="val", patient_key="p2"))) + "\n")
             self.assertEqual(corpus.train_cases(source), [("a", "a.nii.gz", "p1")])
+            self.assertEqual(corpus.train_cases(source, "val"), [("b", "b.nii.gz", "p2")])
+            held_out = corpus.parse_args(["--source_manifest", str(source), "--output", folder, "--split", "val",
+                                          "--scene_plan", "base:2", "T2near:1"])
+            self.assertEqual(corpus.all_cases(held_out), [("b", "b.nii.gz", "p2")])
+            self.assertEqual(corpus.scene_specs(held_out), [(0, ("T1", "T2"), None), (1, ("T1", "T2"), None),
+                                                            (2, ("T1", "T2", "T2near"), "T2near")])
             moved = corpus.all_cases(corpus.parse_args(["--source_manifest", str(source), "--output", folder,
                                                         "--ct_path_map", "a.nii=new/a.nii"]))
             self.assertEqual(moved, [("a", "new/a.nii.gz", "p1")])
