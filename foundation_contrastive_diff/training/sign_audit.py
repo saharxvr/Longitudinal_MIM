@@ -37,6 +37,7 @@ from pathlib import Path
 
 import numpy as np
 
+from data_generation.supervoxel_tasks import tier_name
 from datasets.episodes import LEVELS, Task, _semantic_sign, pure_label
 
 RULES = ("density", "meaning", "meaning_all", "pure")
@@ -181,12 +182,12 @@ def write_index(report, output):
               "Brighter = share of the change's area that brightens in the current image. Under **density** the "
               "appearance conflict is the share labeled against the change's appearance; under **meaning** (semantic "
               "families) the image conflict is the share labeled against the density change.", "",
-              "| tier | family | mode | changes | brighter | density: appearance conflict | meaning: image conflict |",
+              "| change type | family | mode | changes | brighter | density: appearance conflict | meaning: image conflict |",
               "|---|---|---|---|---|---|---|"]
     for key, row in density.items():
         tier, family, mode = key.split("|")
         other = meaning.get(key, {})
-        lines.append(f"| {tier} | {family} | {mode} | {row['changes']} | {_pct(row['brighter'])} "
+        lines.append(f"| {tier_name(tier, code=True)} | {family} | {mode} | {row['changes']} | {_pct(row['brighter'])} "
                      f"| {_pct(row['appearance_conflict'])} | {_pct(other.get('image_conflict'))} |")
     for rule, result in report["rules"].items():
         ranked = sorted(result["missions"].items(), key=lambda item: -item[1]["weight"] * max(

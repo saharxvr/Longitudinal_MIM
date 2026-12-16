@@ -101,6 +101,8 @@ class GeneratorTests(unittest.TestCase):
                        "t1_replace@mediastinum", "t1_grow@lungs", "t1_displace@heart"):
             self.assertIn(family, produced)
         self.assertGreater(len(produced), 0.75 * (len(tasks.FAMILIES) - len(tasks.T1_COMPARTMENTS)))
+        # Reports and figures show display names, never bare tier codes: every tier needs one.
+        self.assertLessEqual({spec["tier"] for spec in tasks.FAMILIES.values()}, set(tasks.TIER_NAMES))
         for family, change in produced.items():
             with self.subTest(family=family):
                 modified = self.ctx.ct[change.delta.box] + change.delta.values

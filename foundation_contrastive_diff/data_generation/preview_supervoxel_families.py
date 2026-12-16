@@ -116,7 +116,8 @@ def family_panel(ctx, change, current_image, prior_image, base_projection, gt, e
         axis.axis("off")
     params = {key: (round(value, 2) if isinstance(value, float) else value)
               for key, value in change.params.items() if not isinstance(value, (list, dict))}
-    figure.suptitle(f"{change.family} | {change.tier} | {change.compartment} | effect={change.effect} | "
+    figure.suptitle(f"{change.family} | {tasks.tier_name(change.tier, code=True)} | {change.compartment} | "
+                    f"effect={change.effect} | "
                     f"GT sign={render.gt_sign(stats)} | realized={stats['area_001'] > render.MIN_COMPONENT} | "
                     f"max|GT|={stats['max_abs']:.3f} | {params}", fontsize=9)
     figure.tight_layout()
@@ -259,7 +260,7 @@ def modes_sheets(examples, output, case, rows_per_sheet=12):
     import matplotlib.pyplot as plt
 
     names, written = list(tasks.TIMEPOINT_MODES), []
-    for tier in ("T1", "T2", "T2near"):
+    for tier in tasks.TIER_NAMES:
         tier_examples = [example for example in examples if example["tier"] == tier]
         for start in range(0, len(tier_examples), rows_per_sheet):
             chunk = tier_examples[start:start + rows_per_sheet]
@@ -455,11 +456,12 @@ def write_index(output, infos, rows, scenes, references):
                   f"{np.round(info['prior_angles'], 1).tolist()}"]
     lines += ["", "Contact sheets: " + ", ".join(f"[{path.name}]({path.name})"
                                                 for path in sorted(output.glob("contact_*.png"))), ""]
-    for tier in ("T1", "T2", "T2near"):
+    for tier in tasks.TIER_NAMES:
         tier_rows = [row for row in rows if row["tier"] == tier]
         if not tier_rows:
             continue
-        lines += [f"## {tier}", "", "| family | case | sample | realized | GT sign | area>0.001 | area>0.05 | max|GT| | s | panel |",
+        lines += [f"## {tasks.tier_name(tier, code=True)}", "",
+                  "| family | case | sample | realized | GT sign | area>0.001 | area>0.05 | max|GT| | s | panel |",
                   "|---|---|---|---|---|---|---|---|---|---|"]
         for row in tier_rows:
             if not row["produced"]:

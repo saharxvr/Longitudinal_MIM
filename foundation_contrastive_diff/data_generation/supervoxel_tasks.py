@@ -12,11 +12,11 @@ Compartments come only from the existing segmentations (lungs, five lobes, heart
 lung vessels) plus HU rules (body, bone, subcutaneous fat, mediastinum, sub-diaphragm,
 chest wall, pleural rim, fissures, hila). No TotalSegmentator.
 
-Tiers (see FEW_SHOT_DIFF_PLAN.md section 4.1):
-    T1      generic supervoxel/noise regions x generic mechanisms, per compartment
-    T1wide  larger generic lung regions / haze (extra corpus, run 7)
-    T2      anatomy-specific families that are not validation pathologies
-    T2near  families that resemble validation pathologies (extra corpus; trained on from run 7)
+Tiers (see FEW_SHOT_DIFF_PLAN.md section 4.1; display names in TIER_NAMES):
+    T1      Generic edits: generic supervoxel/noise regions x generic mechanisms, per compartment
+    T1wide  Wide generic edits: larger generic lung regions / haze (extra corpus, run 7)
+    T2      Finding mimics: anatomy-specific families that are not validation pathologies
+    T2near  Near-validation mimics: families that resemble validation pathologies (extra corpus; from run 7)
 Validation pathologies (consolidation, effusion, pneumothorax, fluid overload) are never
 generated here. Nuisance (inspiration depth) never enters any GT map.
 """
@@ -38,6 +38,16 @@ T1_COMPARTMENTS = ("lungs", "mediastinum", "heart", "chest_wall", "sub_diaphragm
 T1_MECHANISMS = ("density", "replace", "grow", "shrink", "displace", "texture", "cutpaste")
 VALIDATION_FAMILIES = ("consolidation", "pleural_effusion", "pneumothorax", "fluid_overload")
 ISOTROPIC = np.ones(3)
+# Names shown in reports, figures and text. The tier codes stay in code, configs and generated corpora (scene records,
+# scene plans and run identities store them); in a medical text "T1" / "T2" read as MRI weightings.
+TIER_NAMES = {"T1": "Generic edits", "T1wide": "Wide generic edits", "T2": "Finding mimics",
+              "T2near": "Near-validation mimics"}
+
+
+def tier_name(tier, code=False):
+    """Display name of a tier code (unknown codes unchanged); code=True appends the code: 'Finding mimics (T2)'."""
+    name = TIER_NAMES.get(tier, tier)
+    return f"{name} ({tier})" if code and name != tier else name
 
 
 # ---------------------------------------------------------------------------- geometry (mm)

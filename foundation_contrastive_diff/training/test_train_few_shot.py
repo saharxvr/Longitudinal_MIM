@@ -569,6 +569,49 @@ class FewShotTrainingTests(unittest.TestCase):
             self.assertEqual([key.split("@")[0] for key in entry["support"]], original["support"])
             self.assertEqual(sorted(Counter(key.split("@")[1] for key in entry["support"]).values()), [2, 2])
 
+        # Support-retrieval study: union labels for every strategy, supports chosen per query.
+        from evaluation import icu_support_retrieval
+
+        retrieval_arguments = ["--heads", f"a={self.root / 'eval_run'}:fsdiff", f"z={self.root / 'eval_run'}:none",
+                               "--clinical_root", "unused", "--n_values", "1", "2", "--draws", "2", "--groups", "3",
+                               "--bootstrap", "20", "--thresholds", "0.5", "0.75", "--workers", "0", "--work_dir",
+                               str(self.root / "retrieval_work"), "--device", "cpu", "--precision", "fp32"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_retrieval.main(retrieval_arguments + ["--output", str(self.root / "retrieval")])
+        retrieved = json.loads((self.root / "retrieval" / "summary.json").read_text())
+        self.assertEqual(retrieved["strategies"], list(icu_support_retrieval.STRATEGIES))
+        self.assertEqual(retrieved["table"]["a"]["random"], kinds["table"]["a"]["consensus_1"])  # = union supports
+        self.assertEqual(set(retrieved["table"]["a"]), set(icu_support_retrieval.STRATEGIES))
+        self.assertEqual(set(retrieved["table"]["z"]), {"support-free"})
+        self.assertIn("vs_random", retrieved["table"]["a"]["nearest:combined"]["n2"])
+        self.assertNotIn("vs_random", retrieved["table"]["a"]["random"]["n2"])
+        match = retrieved["info"]
+        for size in ("n1", "n2"):  # the upper bound picks the best label match by construction
+            others = [match[s]["label_match"][size] for s in icu_support_retrieval.STRATEGIES
+                      if s not in ("guided", "upper_bound")] + [match["guided"]["label_match"]["a"][size]]
+            self.assertGreaterEqual(match["upper_bound"]["label_match"][size] + 1e-9, max(others))
+        self.assertEqual(retrieved["selection"]["a"]["candidates"], 5 * 2 * 2)  # selectable strategies x n x t
+        self.assertIn("random n2", retrieved["selection"]["a"]["vs"])
+        for name in ("index.md", "n_curves.png"):
+            self.assertTrue((self.root / "retrieval" / name).is_file())
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()), \
+                patch.object(icu_support_retrieval, "run_kind", side_effect=AssertionError("rescored")), \
+                patch.object(icu_support_retrieval, "run_free", side_effect=AssertionError("rescored")):
+            icu_support_retrieval.main(retrieval_arguments + ["--output", str(self.root / "retrieval_resumed")])
+        self.assertEqual(json.loads((self.root / "retrieval_resumed" / "summary.json").read_text())["table"],
+                         retrieved["table"])
+        # Ranking keeps to the allowed candidates (other patient groups) and orders them by score.
+        scores = np.array([[0, 3, 2, 1], [3, 0, 1, 2], [2, 1, 0, 3], [1, 2, 3, 0]], float)
+        allowed = np.array([[0, 0, 1, 1], [0, 0, 1, 1], [1, 1, 0, 0], [1, 1, 0, 0]], bool)
+        ranked = icu_support_retrieval.ranked_manifest(["p0", "p1", "p2", "p3"], scores, allowed,
+                                                       dict(p0=0, p1=0, p2=1, p3=1), (1, 2), "test")
+        self.assertEqual([entry["support"] for entry in ranked["entries"] if entry["queries"] == ["p0"]],
+                         [["p2"], ["p2", "p3"]])
+        self.assertEqual([entry["support"] for entry in ranked["entries"] if entry["queries"] == ["p3"]],
+                         [["p1"], ["p1", "p0"]])
+
     def test_heldout_missions_per_epoch_and_evaluation(self):
         import copy as copy_module
 
@@ -914,7 +957,13 @@ class FewShotLossTests(unittest.TestCase):
         self.assertEqual(ablation.corpus_tiers, ["T1", "T2", "T1wide"])
         for key in ("empty_support_prob", "nochange_query_share", "extra_corpus_roots", "epochs", "arms"):
             self.assertEqual(getattr(ablation, key), getattr(run7, key))
-        self.assertEqual(len({run2.run_root, run6.run_root, run7.run_root, ablation.run_root}), 4)
+        ellipse = trainer.load_config(root / "few_shot_6_9_12_run7_ellipse.yaml")
+        self.assertEqual((ellipse.label_mode, ellipse.coarse_prob), ("coarse_both", 0.5))
+        self.assertEqual(trainer.episode_config(ellipse).label_mode, "coarse_both")
+        for key in ("label_rule", "corpus_tiers", "level_weights", "label_values", "empty_support_prob",
+                    "nochange_query_share", "extra_corpus_roots", "epochs", "arms", "ema_decay", "w_dice"):
+            self.assertEqual(getattr(ellipse, key), getattr(run7, key))  # only the labels differ from run 7
+        self.assertEqual(len({run2.run_root, run6.run_root, run7.run_root, ablation.run_root, ellipse.run_root}), 5)
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",

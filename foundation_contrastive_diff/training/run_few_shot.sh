@@ -3,8 +3,8 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | support_kinds | heldout | curves | icu_breakdown | val_sweep
-#   | sign_audit
+#   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | heldout | curves
+#   | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -205,6 +205,18 @@ case "$stage" in
       --arm_a_checkpoint "$ARM_A" --work_dir "${KINDS_WORK:-$(dirname "$RUN")/support_kinds_work}" \
       --workers "${WORKERS:-16}" --output "$out" "$@"
     publish "$out" "Few-shot ICU support-kind study" ;;
+  support_retrieval)
+    # ICU support-retrieval study, heads of several runs (--heads label=<run name>:<head> ...): union labels, the
+    # support pairs chosen per query (random, nearest frozen CLS difference / current image / combined, guided by
+    # the head's support-free map, farthest and an upper bound from the query's own labels as controls); n 1/4/16/64;
+    # thresholds chosen by cross-validation over patient groups, patient bootstrap, paired with random supports.
+    # Finished strategies are kept in RETRIEVAL_WORK (default <runs>/support_retrieval_work). Published like review.
+    review_inputs
+    out="review_outputs/few_shot_support_retrieval_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_support_retrieval --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
+      --arm_a_checkpoint "$ARM_A" --work_dir "${RETRIEVAL_WORK:-$(dirname "$RUN")/support_retrieval_work}" \
+      --workers "${WORKERS:-16}" --output "$out" "$@"
+    publish "$out" "Few-shot ICU support-retrieval study" ;;
   heldout)
     # Held-out training missions (plan section 6): heads of several runs (--heads label=<run name>:<head> ...) on
     # fixed episodes of their own training missions, drawn from their training scenes (seen) and from scenes of

@@ -44,6 +44,11 @@ bash training/run_few_shot.sh icu_breakdown --heads r2=run_few_shot_6_9_12:dcama
 #    cross-validation over patient groups; WORKERS scoring processes, resumable from <runs>/support_kinds_work
 bash training/run_few_shot.sh support_kinds --heads r7=run_few_shot_6_9_12_run7_wide_empty:dcama \
   r7n=run_few_shot_6_9_12_run7_no_t2near:dcama --compare r7 r7n
+#    ICU support-retrieval study (plan section 6): union labels, support pairs chosen per query (random, nearest
+#    frozen CLS difference / current image / combined, guided by the head's support-free map, controls);
+#    resumable from <runs>/support_retrieval_work
+bash training/run_few_shot.sh support_retrieval --heads r7_fsdiff=run_few_shot_6_9_12_run7_wide_empty:fsdiff \
+  r7_dcama=run_few_shot_6_9_12_run7_wide_empty:dcama r7_memory=run_few_shot_6_9_12_run7_wide_empty:memory
 #    Held-out training missions (plan section 6): a corpus of validation-split CTs, then each run's heads on
 #    fixed episodes of their own missions from training scenes (seen) and from those CTs (held-out)
 HELDOUT=/cs/labs/josko/sahar_aharon/fcd_fewshot_supervoxel_heldout
@@ -63,7 +68,17 @@ GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_launch 5 --like_corpus /cs
 GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_status
 GEN_OUT=$EXTRA bash training/run_few_shot.sh manifest && GEN_OUT=$EXTRA bash training/run_few_shot.sh scene_store
 CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh nochange_store
+# 8) Run 7 with ellipse labels (plan 4.8): run 7's run root files, then train; compare with run 7 on ICU
+R=/cs/labs/josko/sahar_aharon/fcd_runs
+mkdir -p $R/run_few_shot_6_9_12_run7_ellipse
+cp $R/run_few_shot_6_9_12_run7_wide_empty/{benchmark.json,val_selection_manifest.json} $R/run_few_shot_6_9_12_run7_ellipse/
+CONFIG=configs/few_shot_6_9_12_run7_ellipse.yaml nohup bash training/run_few_shot.sh train >| train_ellipse.log 2>&1 &
+bash training/run_few_shot.sh support_kinds --kinds consensus_1 --heads r7=run_few_shot_6_9_12_run7_wide_empty:fsdiff \
+  r7e=run_few_shot_6_9_12_run7_ellipse:fsdiff --compare r7 r7e
 ```
+
+Change types (tier codes in configs and corpora): T1 = Generic edits, T1wide = Wide generic edits, T2 = Finding
+mimics, T2near = Near-validation mimics (`supervoxel_tasks.TIER_NAMES`; text and reports use the names).
 
 T1wide / T2near scenes live in the extra corpus of step 7; run 7 trains on both, and
 `configs/few_shot_6_9_12_run7_no_t2near.yaml` is the optional run without T2near. Outputs: `benchmark.json`, `metrics.csv`,

@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from data_generation.supervoxel_tasks import tier_name
 from evaluation import evaluate_few_shot, few_shot_eval
 from evaluation.icu_breakdown import parse_heads
 
@@ -234,12 +235,12 @@ def figures(report, output):
             axis.bar(np.arange(len(tiers)) + (index - 0.5) * 0.38, [value or 0 for value in values], 0.38,
                      label=SET_NAMES[set_name], color=("#6e7781", "#2a9d4b")[index])
         axis.set_xticks(np.arange(len(tiers)))
-        axis.set_xticklabels(tiers, fontsize=8)
+        axis.set_xticklabels([tier_name(tier) for tier in tiers], fontsize=7, rotation=20, ha="right")
         axis.set_ylim(0, 1)
         axis.set_title(name, fontsize=9)
         axis.grid(axis="y", alpha=0.3)
     axes[0][0].legend(fontsize=7)
-    figure.suptitle("Dice by tier (fine and family missions)", fontsize=9)
+    figure.suptitle("Dice by change type (fine and family missions)", fontsize=9)
     figure.tight_layout()
     figure.savefig(output / "tiers.png", dpi=110)
     plt.close(figure)
@@ -257,10 +258,12 @@ def write_index(report, output):
              "scenes / CTs. Training Dice and pathology validation are the run's own numbers at the head's best epoch "
              "(training Dice: training episodes while training; pathology validation: task-macro Dice on unseen "
              "pathology types), so compare gaps rather than single numbers across those columns.", "",
-             "| run | set | tiers | label rule | scenes | patients | episodes | missions |", "|---|---|---|---|---|---|---|---|"]
+             "| run | set | change types | label rule | scenes | patients | episodes | missions |",
+             "|---|---|---|---|---|---|---|---|"]
     for item in report["sets"].values():
-        lines.append(f"| {item['run']} | {item['set']} | {', '.join(item['tiers'])} | {item['label_rule']} | "
-                     f"{item['scenes']} | {item['patients']} | {item['episodes']} | {item['missions']} |")
+        lines.append(f"| {item['run']} | {item['set']} | {', '.join(tier_name(t, code=True) for t in item['tiers'])} | "
+                     f"{item['label_rule']} | {item['scenes']} | {item['patients']} | {item['episodes']} | "
+                     f"{item['missions']} |")
     lines += ["", "## Seen, held-out, pathology validation", "", "![ladder](ladder.png)", "",
               "| head | best epoch | training Dice | seen | held-out (95% CI) | seen - held-out (95% CI) | held-out "
               "best threshold | pathology validation | held-out while training |", "|---|---|---|---|---|---|---|---|---|"]
@@ -284,14 +287,15 @@ def write_index(report, output):
     for name in names:
         score = summary["heldout"][name]["score"]
         lines.append(f"| {name} | " + " | ".join(_f(score[label]) for label in report["thresholds"]) + " |")
-    for title, key in (("mission level", "by_level"), ("tier (fine and family missions)", "by_tier"),
+    for title, key in (("mission level", "by_level"), ("change type (fine and family missions)", "by_tier"),
                        ("appearance direction", "by_direction")):
         groups = sorted({group for set_name in SETS for result in summary.get(set_name, {}).values()
                          for group in result[key]})
         if not groups:
             continue
+        shown = [tier_name(group, code=True) if key == "by_tier" else group for group in groups]
         lines += ["", f"## By {title} (seen / held-out, threshold {primary})", "",
-                  "| head | " + " | ".join(groups) + " |", "|---|" + "---|" * len(groups)]
+                  "| head | " + " | ".join(shown) + " |", "|---|" + "---|" * len(groups)]
         for name in names:
             cells = []
             for group in groups:
@@ -300,12 +304,12 @@ def write_index(report, output):
                 cells.append(" / ".join(_f(value) for value in values))
             lines.append(f"| {name} | " + " | ".join(cells) + " |")
     if any(summary["heldout"][name]["by_tier"] for name in names):
-        lines += ["", "![Dice by tier](tiers.png)"]
+        lines += ["", "![Dice by change type](tiers.png)"]
     families = sorted({family for result in summary["heldout"].values() for family in result["by_family"]},
                       key=lambda family: (report["tiers"].get(family, ""), family))
     if families:
         lines += ["", f"## Held-out by family (fine and family missions, threshold {primary}; in brackets seen)", "",
-                  "| family | tier | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
+                  "| family | change type | " + " | ".join(names) + " |", "|---|---|" + "---|" * len(names)]
         for family in families:
             cells = []
             for name in names:
@@ -313,7 +317,8 @@ def write_index(report, output):
                 seen = summary.get("seen", {}).get(name, {}).get("by_family", {}).get(family)
                 value = lambda item: None if not item else (item["dice"] or {}).get(primary)  # noqa: E731
                 cells.append("-" if not held else f"{_f(value(held))} ({_f(value(seen))}), {held['episodes']} ep.")
-            lines.append(f"| {family} | {report['tiers'].get(family, '-')} | " + " | ".join(cells) + " |")
+            lines.append(f"| {family} | {tier_name(report['tiers'].get(family, '-'), code=True)} | "
+                         + " | ".join(cells) + " |")
     (output / "index.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

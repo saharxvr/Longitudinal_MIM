@@ -44,6 +44,12 @@ dcama 0.518 (-0.002 vs arm A, CI -0.071 to +0.062), memory 0.499, fsdiff 0.476; 
 validation: fsdiff 0.488 vs arm A 0.482. Without T2near (same recipe): ICU 0.443-0.478, synthetic validation the
 same as run 7; T2near adds +0.03 to +0.06 per pair on ICU (paired, patient bootstrap, every CI above 0). Union
 supports with both signs (majority_1, split_1): +0.001 to +0.007 at 0.75; consensus supports -0.11 to -0.14.
+Declared 2026-12-16: the support-retrieval study (section 6: which pairs become the supports; a CPU check on frozen
+RAD-DINO features found the CLS difference retrieves pairs with the same direction of change and the current image's CLS
+pairs marked in similar places, together +0.03 to +0.08 label match over random of a possible +0.24 to +0.39), and
+run 7 with ellipse labels (section 4.8: run 6's coarse labels on run 7's recipe, the clean ellipse-training test).
+Change types are named Generic edits / Wide generic edits / Finding mimics / Near-validation mimics in text and
+reports (section 4.2); the codes T1 / T1wide / T2 / T2near stay in code, configs and corpora.
 The run order is in section 9.
 Commands are in [configs/README.md](configs/README.md#few-shot-fsdiff-pipeline).
 
@@ -206,11 +212,16 @@ signed map = p(positive) - p(negative); CLS difference feeds the decoder as in a
   homogeneous tissue are invisible in projection. Texture patterns are non-negative, because
   zero-mean patterns cancel along the ray.
 
-| Tier | Families (`FAMILIES` keys) | Use |
+Change types (tiers). Text, figures and reports use the names; the codes stay in code, configs and the generated
+corpora (`supervoxel_tasks.TIER_NAMES`, `tier_name`), because "T1" / "T2" read as MRI weightings in a medical text
+(decided 2026-12-16).
+
+| Change type (code) | Families (`FAMILIES` keys) | Use |
 |---|---|---|
-| T1 (35) | `t1_{density,replace,grow,shrink,displace,texture,cutpaste}@{lungs,mediastinum,heart,chest_wall,sub_diaphragm}` | main training |
-| T2 (21) | heart_resize, pericardial_shell, mediastinal_widening/mass/shift, tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift, free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule, cavity, bulla, calcified_dot, lobar_hyperlucency | main training |
-| T2near (6) | lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening, vessel_change | extra corpus (`--scene_plan`); trained on from run 7 (section 4.7), semantic sign |
+| Generic edits (`T1`, 35) | `t1_{density,replace,grow,shrink,displace,texture,cutpaste}@{lungs,mediastinum,heart,chest_wall,sub_diaphragm}` | main training |
+| Wide generic edits (`T1wide`, 3) | `t1w_density@lungs`, `t1w_texture@lungs`, `t1w_haze@lungs` | extra corpus; trained on from run 7 (section 4.7) |
+| Finding mimics (`T2`, 21) | heart_resize, pericardial_shell, mediastinal_widening/mass/shift, tracheal_deviation, bronchial_dilation, mucus_plug, hilar_mass, pa_dilation, diaphragm_shift, free_air, gastric_bubble, subcutaneous_emphysema, chest_wall_thickening, rib_lesion, nodule, cavity, bulla, calcified_dot, lobar_hyperlucency | main training |
+| Near-validation mimics (`T2near`, 6) | lobar_collapse, fissural_fluid, pleural_thickening, pneumomediastinum, bronchial_wall_thickening, vessel_change | extra corpus (`--scene_plan`); trained on from run 7 (section 4.7), semantic sign |
 | Validation | consolidation, pleural_effusion, pneumothorax, fluid_overload | never generated here |
 | Nuisance | inspiration depth, devices, angle | never a task, never in GT |
 
@@ -261,7 +272,8 @@ Simplifications relative to the plan table:
   - `coarse_support` (p=0.3 episodes have coarse supports, tight query targets);
   - `coarse_both`.
 - The choice is made by a synthetic-validation comparison declared in advance, never on ICU. Runs 2-5 use
-  `tight`; run 6 uses `coarse_both` (section 4.6), a choice made after the run-2 ICU review.
+  `tight`; run 6 uses `coarse_both` (section 4.6), a choice made after the run-2 ICU review; run 7 uses `tight`,
+  and its ellipse twin (section 4.8) `coarse_both`.
 
 ### 4.4 Sign convention (run 3)
 
@@ -417,6 +429,24 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
 - Claim caveat: large generic density regions resemble consolidation / edema on a radiograph more than
   the small T1 regions do, although nothing about them is modelled on a pathology. Reported as such.
 
+### 4.8 Run 7 with ellipse labels (declared 2026-12-16)
+
+- Question: does training on ICU-style (ellipse) labels help, once the rest of the recipe is right? Run 6 tried
+  `coarse_both` together with more union missions and the old tier-dependent sign convention, and lost on both
+  sets: synthetic validation (pixel Dice at 0.5, exact supports) dcama continuous 0.413 / memory continuous 0.331 vs
+  0.545 / 0.461 for the same heads without coarse labels (combined run); ICU (union supports, n = 16,
+  cross-validated threshold) 0.344 / 0.372 vs 0.368 (combined dcama continuous). Its maps were faint and small (mean
+  peak |score| 0.79-0.80 vs 0.93; scored area at 0.75 1.6-2.0% vs 3.6%; about 1 region per pair vs 2.2). Run 2's
+  ellipse-support check (ellipses only as supports, tight training) scored the same as or above exact supports.
+- Design (`few_shot_6_9_12_run7_ellipse.yaml`): run 7 unchanged plus `label_mode: coarse_both`, `coarse_prob: 0.5`
+  (coarse variants: stored ellipses 60%, bbox 15%, dilate 10%, erode 5%, drop one ellipse 10%; supports and that
+  episode's query targets coarse together). The stored ellipses are relabelled by the pure rule like the tight maps
+  (`SceneCorpus.ellipses`), and tasks, supports and queries are drawn before the coarse draw, so every episode
+  matches run 7's; only its labels differ.
+- Compared with run 7 at their best epochs (selected on synthetic validation with exact supports, as run 7):
+  validation with exact and with ellipse supports (`curves`, `val_sweep`) and ICU (`support_kinds` with union
+  supports, the same settings and threshold grid), paired per head (`--compare`).
+
 ## 5. Episodes
 
 - A task is one of four levels:
@@ -502,7 +532,33 @@ labels":
 - Own labels: scored against each clinician X (threshold chosen against X): X's labels vs another
   clinician's, the union, the union without X, a majority consensus, mixed clinicians.
 - The (kind, n, threshold) chosen on ICU and the cross-validated F1 to expect from that choice.
-- Later phase: which pairs become supports (most similar pairs; the same patient's earlier pair).
+- Next phase: which pairs become supports (support-retrieval study below).
+
+### Support-retrieval study (declared 2026-12-16, [icu_support_retrieval.py](evaluation/icu_support_retrieval.py))
+
+Question: with the labels fixed to the union, does choosing the support pairs per query beat random pairs? Random
+draws vary most at small n (run 7 review, fsdiff, union supports, threshold 0.75, 10 draws: SD of the 100-pair F1
+0.027 at n = 1, 0.012 at n = 16, 0.007 at n = 64).
+
+- CPU check without a head (2026-12-16; frozen RAD-DINO blocks 6/9/12, candidates of other patients, labels = union
+  with + / - apart, signed soft Dice of the 37 x 37 label fractions, mean over the 100 queries): random supports
+  0.181; nearest CLS difference 0.208 / 0.212 / 0.210 at n = 1 / 4 / 16; nearest current-image CLS 0.259 / 0.219 /
+  0.202; combined (difference + image + patch-difference map) 0.258 / 0.235 / 0.214; upper bound (the query's own
+  labels) 0.570 / 0.510 / 0.420. The CLS difference finds the same direction of change (share of new vs resolved
+  findings 0.85 vs 0.70 at n = 1) but not the place; the current image finds the place (location Dice 0.42 vs 0.33)
+  but not the direction; per-patch difference maps find neither place (the pairs are not registered).
+- Strategies: random (5 draws), nearest:change, nearest:image, nearest:combined, guided (candidate labels closest to
+  the head's own support-free map; `--guide` uses one support-free predictor for every head), and two controls:
+  farthest:combined and upper_bound (the query's own labels; analysis only).
+- Same protocol as the support-kind study: union labels, candidates from the other patient groups, n 1/4/16/64,
+  threshold grid with the threshold chosen by cross-validation over the patient groups, patient bootstrap, paired
+  with random supports per head and n; also the label match of the chosen supports and the (strategy, n,
+  threshold) chosen on ICU with its cross-validated F1 (controls excluded).
+- Literature: nearest examples beat random ones for in-context learning (Liu et al. 2022, KATE), learned retrievers
+  (Rubin et al. 2022, EPR; Zhang et al. NeurIPS 2023 for visual in-context learning; Xu et al. NeurIPS 2024,
+  Partial2Global), DINOv2 retrieval of supports for SAM 2 memory attention in medical images (Zhao et al. 2024,
+  arXiv 2408.08813), diversity (Ye et al. ICML 2023, CEIL; Levy et al. ACL 2023). Later, if retrieval helps: a
+  retriever trained on synthetic episodes only, diversity (MMR), and a synthetic pool mixing the validation tasks.
 
 ### Held-out training missions (declared 2026-12-08, [heldout_missions.py](evaluation/heldout_missions.py))
 
@@ -606,7 +662,7 @@ from arm A).
 | Ablation | How to run |
 |---|---|
 | Non-selective (every change labeled) | `level_weights: [0, 0, 0, 1]` |
-| Label style | `label_mode: tight / coarse_support / coarse_both` |
+| Label style | `label_mode: tight / coarse_support / coarse_both`; run 7 vs `few_shot_6_9_12_run7_ellipse.yaml` (section 4.8) |
 | n_max | `max_support` (benchmark-limited) |
 | Block 9 only | `feature_layers: [9]` |
 | T2-near | run 7 includes it; `few_shot_6_9_12_run7_no_t2near.yaml` (`corpus_tiers: [T1, T2, T1wide]`) is the run without |
@@ -734,6 +790,14 @@ Not yet implemented:
     `GEN_OUT=<heldout> ... generate_launch 5 --like_corpus <main corpus> --split val --scene_plan base:4 T1wide:1
     T2near:1`, `GEN_OUT=<heldout> ... manifest` and `scene_store`; then `HELDOUT=<heldout> ... heldout --heads
     <label>=<run>:<head> ...`. Future runs set `heldout_root: <heldout>` for the per-epoch curve.
+12. Support-retrieval study (section 6; GPU for the heads, `WORKERS` CPU processes for the scoring, resumable from
+    `<runs>/support_retrieval_work`): `bash training/run_few_shot.sh support_retrieval --heads
+    r7_fsdiff=run_few_shot_6_9_12_run7_wide_empty:fsdiff r7_dcama=run_few_shot_6_9_12_run7_wide_empty:dcama
+    r7_memory=run_few_shot_6_9_12_run7_wide_empty:memory`.
+13. Run 7 with ellipse labels (section 4.8), when the GPU is free: copy `benchmark.json` and
+    `val_selection_manifest.json` from run 7's run root into its run root, then
+    `CONFIG=configs/few_shot_6_9_12_run7_ellipse.yaml bash training/run_few_shot.sh train`, `curves`, `val_sweep`,
+    and `support_kinds --heads <run 7 and ellipse heads> --compare <run 7 head> <ellipse head> --kinds consensus_1`.
 
 ## 10. Tests and limitations
 
