@@ -3,8 +3,8 @@
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | heldout | curves
-#   | icu_breakdown | val_sweep | sign_audit
+#   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | support_sets | heldout
+#   | curves | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -217,6 +217,16 @@ case "$stage" in
       --arm_a_checkpoint "$ARM_A" --work_dir "${RETRIEVAL_WORK:-$(dirname "$RUN")/support_retrieval_work}" \
       --workers "${WORKERS:-16}" --output "$out" "$@"
     publish "$out" "Few-shot ICU support-retrieval study" ;;
+  support_sets)
+    # ICU random support sets (--heads label=<run name>:<head> ... --fixed label=<synthetic-validation threshold>):
+    # per query and n, 20 random support sets each scored on its own; spread per query and what the better sets
+    # share (similarity by the retrieval rule, label match, label area, sign). Kept in SETS_WORK (default
+    # <runs>/support_sets_work). CPU works (--device cpu --precision fp32). Published like review.
+    review_inputs
+    out="review_outputs/few_shot_support_sets_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_support_sets --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
+      --work_dir "${SETS_WORK:-$(dirname "$RUN")/support_sets_work}" --workers "${WORKERS:-16}" --output "$out" "$@"
+    publish "$out" "Few-shot ICU random support sets" ;;
   heldout)
     # Held-out training missions (plan section 6): heads of several runs (--heads label=<run name>:<head> ...) on
     # fixed episodes of their own training missions, drawn from their training scenes (seen) and from scenes of

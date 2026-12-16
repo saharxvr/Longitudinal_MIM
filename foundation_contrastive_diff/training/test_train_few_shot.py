@@ -612,6 +612,47 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertEqual([entry["support"] for entry in ranked["entries"] if entry["queries"] == ["p3"]],
                          [["p1"], ["p1", "p0"]])
 
+        # Random support-set study: 4 random sets per query and n, each scored on its own at a fixed threshold.
+        from evaluation import icu_support_sets
+
+        sets_arguments = ["--heads", f"a={self.root / 'eval_run'}:fsdiff", "--clinical_root", "unused",
+                          "--fixed", "a=0.5", "--n_values", "1", "2", "--sets", "4", "--groups", "3",
+                          "--thresholds", "0.5", "0.75", "--bootstrap", "20", "--workers", "0", "--work_dir",
+                          str(self.root / "sets_work"), "--device", "cpu", "--precision", "fp32"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_sets.main(sets_arguments + ["--output", str(self.root / "sets")])
+        studied = json.loads((self.root / "sets" / "summary.json").read_text())
+        self.assertEqual(set(studied["heads"]), {"a"})  # support-free outputs are not part of this study
+        for size in ("n1", "n2"):
+            spread = studied["heads"]["a"][size]["spread"]
+            self.assertLessEqual(spread["worst_of_sets"], spread["mean_f1"] + 1e-12)
+            self.assertLessEqual(spread["mean_f1"], spread["best_of_sets"] + 1e-12)
+            self.assertEqual(set(studied["heads"]["a"][size]["correlations"]["f1"]), set(icu_support_sets.FEATURES))
+            self.assertEqual(set(studied["heads"]["a"][size]["regression"]), set(icu_support_sets.REGRESSORS))
+        self.assertIsNone(studied["heads"]["a"]["n1"]["correlations"]["f1"]["redundancy"]["rho"]["mean"])
+        for name in ("index.md", "correlations.png"):
+            self.assertTrue((self.root / "sets" / name).is_file())
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()), \
+                patch.object(icu_support_sets, "run_kind", side_effect=AssertionError("rescored")):
+            icu_support_sets.main(sets_arguments + ["--output", str(self.root / "sets_resumed")])
+        self.assertEqual(json.loads((self.root / "sets_resumed" / "summary.json").read_text())["heads"],
+                         studied["heads"])
+        # Random sets: n distinct candidates of the other patient groups.
+        drawn = icu_support_sets.random_sets(["p0", "p1", "p2", "p3"], allowed, dict(p0=0, p1=0, p2=1, p3=1),
+                                             (2,), 3, 0)
+        for entry in drawn["entries"]:
+            other = {"p0": {"p2", "p3"}, "p1": {"p2", "p3"}, "p2": {"p0", "p1"}, "p3": {"p0", "p1"}}
+            self.assertEqual(set(entry["support"]), other[entry["queries"][0]])
+        # Within-query statistics on hand-made numbers.
+        score = np.array([[0.0, 1.0], [0.5, 1.0], [1.0, 1.0]])  # query 1 constant
+        feature = np.array([[1.0, 3.0], [2.0, 2.0], [3.0, 1.0]])
+        rho = icu_support_sets.within_query_spearman(score, feature)
+        self.assertAlmostEqual(rho[0], 1.0)
+        self.assertTrue(np.isnan(rho[1]))
+        self.assertAlmostEqual(icu_support_sets.quarter_gap(score, feature)[0], 2.0)
+
     def test_heldout_missions_per_epoch_and_evaluation(self):
         import copy as copy_module
 

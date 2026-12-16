@@ -565,6 +565,28 @@ draws vary most at small n (run 7 review, fsdiff, union supports, threshold 0.75
   Partial2Global), DINOv2 retrieval of supports for SAM 2 memory attention in medical images (Zhao et al. 2024,
   arXiv 2408.08813), diversity (Ye et al. ICML 2023, CEIL; Levy et al. ACL 2023). Later, if retrieval helps: a
   retriever trained on synthetic episodes only, diversity (MMR), and a synthetic pool mixing the validation tasks.
+- Result (2026-12-16, `review_outputs/few_shot_support_retrieval_20261216_2224`, thresholds chosen per head x
+  strategy x n on ICU): upper bound +0.07 to +0.15 F1 at n <= 16; realistic strategies mostly within noise (2 of 48
+  comparisons with random exclude 0, about what chance gives); dcama's gains hold at fixed thresholds, guided's do
+  not (area effect: dcama chooses 0.02-0.05 and scores ~30% of the image). Weak points of that design: thresholds
+  chosen on ICU per comparison, strategies designed with ICU labels, 48 unadjusted comparisons, one support set per
+  query for retrieval vs 5 for random.
+
+### Random support sets per query (declared 2026-12-16, [icu_support_sets.py](evaluation/icu_support_sets.py))
+
+Before redesigning retrieval: how much does one query's result depend on which random supports it gets, and do the
+better sets resemble the query by the retrieval rule?
+
+- Per ICU query and n (1 / 4 / 16), 20 random support sets from the other patient groups (union labels); each
+  (query, set) scored on its own: per-pair region F1 (mean of the clinicians), signed pixel Dice, scored area.
+- Fixed threshold per head from synthetic validation (pixel Dice best, `few_shot_val_sweep_20261206_1824`): fsdiff
+  0.1, dcama 0.2, memory 0.1; never chosen on ICU.
+- Spread: per-query SD and range over the sets, best / worst of the 20, share of the per-pair variance that is
+  within queries, and the pooled F1 of one set per query across the 20 sets.
+- What the better sets share: within-query Spearman correlation of F1 (and Dice, area) with the set's combined
+  similarity (the retrieval rule) and its cues, label match with the query (uses the answer), label area, sign gap
+  and redundancy; best minus worst quarter; within-query regression on combined, label match, label area and sign
+  gap. 95% CIs resample patients.
 
 ### Held-out training missions (declared 2026-12-08, [heldout_missions.py](evaluation/heldout_missions.py))
 
