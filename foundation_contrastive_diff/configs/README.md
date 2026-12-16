@@ -68,7 +68,8 @@ GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_launch 5 --like_corpus /cs
 GEN_OUT=$EXTRA bash training/run_few_shot.sh generate_status
 GEN_OUT=$EXTRA bash training/run_few_shot.sh manifest && GEN_OUT=$EXTRA bash training/run_few_shot.sh scene_store
 CONFIG=configs/few_shot_6_9_12_run7_wide_empty.yaml bash training/run_few_shot.sh nochange_store
-# 8) Run 7 with ellipse labels (plan 4.8): run 7's run root files, then train; compare with run 7 on ICU
+# 8) Run 7 with ellipse labels (plan 4.8; every support and query label an ellipse, epochs selected with ellipse
+#    supports): run 7's run root files, then train; compare with run 7 on ICU
 R=/cs/labs/josko/sahar_aharon/fcd_runs
 mkdir -p $R/run_few_shot_6_9_12_run7_ellipse
 cp $R/run_few_shot_6_9_12_run7_wide_empty/{benchmark.json,val_selection_manifest.json} $R/run_few_shot_6_9_12_run7_ellipse/

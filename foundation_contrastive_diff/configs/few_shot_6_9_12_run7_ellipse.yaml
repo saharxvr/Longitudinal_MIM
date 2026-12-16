@@ -1,14 +1,19 @@
-# Run 7 with ellipse-style labels (clean ellipse-training test, declared 2026-12-16; FEW_SHOT_DIFF_PLAN.md section 4.8):
-# run 7 unchanged (pure missions, run 2's mission weights, the same heads, epochs, corpora, empty supports and EMA)
-# plus run 6's coarse labels: in half the episodes (coarse_prob 0.5) the supports AND that episode's query targets are
-# coarse (stored ellipses 60%, bbox 15%, dilate 10%, erode 5%, drop one ellipse 10%), so ellipse supports in ->
-# ellipse-like regions out, as the clinicians mark ICU. Run 6 tried this together with other changes (more union
-# missions, the old tier-dependent sign convention) and lost ICU F1 with faint maps; this run isolates the labels.
+# Run 7 with ellipse labels (clean ellipse-training test, declared 2026-12-16, all-ellipse on 2026-12-16;
+# FEW_SHOT_DIFF_PLAN.md section 4.8): run 7 unchanged (pure missions, run 2's mission weights, the same heads, epochs,
+# corpora, empty supports and EMA), but every label is an ellipse: in every episode the supports AND the query targets
+# are the stored annotation-tool ellipses of the mission's changes (one per signed component > 50 px, the ICU
+# annotation style), never the exact map. Run 6 tried coarse labels in half the episodes (mixed with boxes, dilated,
+# eroded and dropped shapes) together with other changes (more union missions, the old tier-dependent sign convention)
+# and lost ICU F1 with faint maps; this run isolates the labels.
 # Tasks, supports and queries are drawn before the coarse draw, so every episode matches run 7's; only its labels differ.
+# Epochs are selected with the validation supports redrawn as ellipses (the supports this head is trained on; the
+# head without supports keeps its own score); the score with exact supports is still recorded every epoch.
 # Compare with run 7: curves (exact / ellipse supports), val_sweep, support_kinds with the same settings.
 # Launch: CONFIG=configs/few_shot_6_9_12_run7_ellipse.yaml bash training/run_few_shot.sh train
 #   (copy benchmark.json and val_selection_manifest.json from run 7's run_root into run_root first, as for run 7).
 base: few_shot_6_9_12_run7_wide_empty.yaml
 label_mode: coarse_both
-coarse_prob: 0.5
+coarse_prob: 1.0
+coarse_variants: {ellipse: 1.0}
+selection_supports: ellipse
 run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_ellipse

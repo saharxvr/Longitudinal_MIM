@@ -47,7 +47,7 @@ DEFAULTS = dict(
     local_threshold=0.3, token_budget=0, crossblocks=2,
     corpus_tiers=["T1", "T2"], corpus_store=None, semantic_families=[], max_support=32, queries=4,
     level_weights=[0.45, 0.25, 0.15, 0.15], empty_query_prob=0.15, distractor_query_prob=0.5,
-    zero_support_prob=0.05, label_mode="tight", coarse_prob=0.3,
+    zero_support_prob=0.05, label_mode="tight", coarse_prob=0.3, coarse_variants=None, selection_supports="exact",
     episodes_per_epoch=2000, epochs=30, accum=1, lr=3e-4, weight_decay=0.01, warmup_epochs=2.0,
     grad_clip=1.0, w_ce=1.0, w_dice=0.0, w_change=0.1, w_par=1.0, target_threshold=0.001,
     label_values="boolean", continuous_prob=0.5, w_magnitude=1.0, magnitude_scale=0.25,
@@ -88,6 +88,9 @@ def validate(cfg):
         raise ValueError("Invalid precision/accumulation/epochs")
     if cfg.label_mode not in ("tight", "coarse_support", "coarse_both"):
         raise ValueError("Invalid label_mode")
+    if cfg.selection_supports not in ("exact", "ellipse") or (cfg.selection_supports == "ellipse"
+                                                              and not cfg.val_ellipse_check):
+        raise ValueError("selection_supports must be 'exact' or 'ellipse' (the latter needs val_ellipse_check)")
     if cfg.label_values not in LABEL_VALUES or cfg.magnitude_scale <= 0:
         raise ValueError(f"label_values must be one of {LABEL_VALUES} and magnitude_scale positive")
     if not 0 <= cfg.ema_decay < 1:
@@ -226,7 +229,9 @@ def episode_config(cfg, **overrides):
     values = dict(max_support=cfg.max_support, queries=cfg.queries, level_weights=tuple(cfg.level_weights),
                   empty_query_prob=cfg.empty_query_prob, distractor_query_prob=cfg.distractor_query_prob,
                   zero_support_prob=cfg.zero_support_prob, label_mode=cfg.label_mode,
-                  coarse_prob=cfg.coarse_prob, target_threshold=cfg.target_threshold,
+                  coarse_prob=cfg.coarse_prob,
+                  coarse_variants=dict(cfg.coarse_variants) if cfg.coarse_variants else None,
+                  target_threshold=cfg.target_threshold,
                   rotation_k=cfg.rotation_k, flip_horizontal=cfg.flip_horizontal,
                   label_values="mixed" if mixed else "boolean", continuous_prob=cfg.continuous_prob,
                   empty_support_prob=cfg.empty_support_prob, nochange_query_share=cfg.nochange_query_share)
@@ -528,7 +533,11 @@ def train(cfg, context, resume=False):
                 record["val_shuffled_selection_score"] = shuffled.get("selection_score")
                 record["val_ellipse_selection_score"] = validation["summary"].get(
                     f"ellipse:{arm}", {}).get("selection_score")
-                score = record["val_selection_score"]
+                # selection_supports "ellipse": epochs chosen with the supports redrawn as ellipses (a head trained
+                # on ellipse labels); a head without supports has nothing to redraw and keeps its own score.
+                ellipse = cfg.selection_supports == "ellipse" and branch["arm"] != "none"
+                score = record["val_ellipse_selection_score"] if ellipse else record["val_selection_score"]
+                record["selection_score"] = score
                 if score is not None and score > branch["best_score"]:
                     branch["best_score"], branch["best_epoch"] = score, epoch + 1
                     torch.save(dict(spec=branch["spec"], state_dict=evaluated(branch).state_dict(), epoch=epoch + 1,

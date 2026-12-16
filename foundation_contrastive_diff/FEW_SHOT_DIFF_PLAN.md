@@ -47,7 +47,7 @@ supports with both signs (majority_1, split_1): +0.001 to +0.007 at 0.75; consen
 Declared 2026-12-16: the support-retrieval study (section 6: which pairs become the supports; a CPU check on frozen
 RAD-DINO features found the CLS difference retrieves pairs with the same direction of change and the current image's CLS
 pairs marked in similar places, together +0.03 to +0.08 label match over random of a possible +0.24 to +0.39), and
-run 7 with ellipse labels (section 4.8: run 6's coarse labels on run 7's recipe, the clean ellipse-training test).
+run 7 with ellipse labels (section 4.8: every label an ellipse on run 7's recipe, the clean ellipse-training test).
 Change types are named Generic edits / Wide generic edits / Finding mimics / Near-validation mimics in text and
 reports (section 4.2); the codes T1 / T1wide / T2 / T2near stay in code, configs and corpora.
 The run order is in section 9.
@@ -273,7 +273,7 @@ Simplifications relative to the plan table:
   - `coarse_both`.
 - The choice is made by a synthetic-validation comparison declared in advance, never on ICU. Runs 2-5 use
   `tight`; run 6 uses `coarse_both` (section 4.6), a choice made after the run-2 ICU review; run 7 uses `tight`,
-  and its ellipse twin (section 4.8) `coarse_both`.
+  and its ellipse twin (section 4.8) `coarse_both` with ellipses only in every episode.
 
 ### 4.4 Sign convention (run 3)
 
@@ -438,14 +438,20 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
   cross-validated threshold) 0.344 / 0.372 vs 0.368 (combined dcama continuous). Its maps were faint and small (mean
   peak |score| 0.79-0.80 vs 0.93; scored area at 0.75 1.6-2.0% vs 3.6%; about 1 region per pair vs 2.2). Run 2's
   ellipse-support check (ellipses only as supports, tight training) scored the same as or above exact supports.
-- Design (`few_shot_6_9_12_run7_ellipse.yaml`): run 7 unchanged plus `label_mode: coarse_both`, `coarse_prob: 0.5`
-  (coarse variants: stored ellipses 60%, bbox 15%, dilate 10%, erode 5%, drop one ellipse 10%; supports and that
-  episode's query targets coarse together). The stored ellipses are relabelled by the pure rule like the tight maps
-  (`SceneCorpus.ellipses`), and tasks, supports and queries are drawn before the coarse draw, so every episode
-  matches run 7's; only its labels differ.
-- Compared with run 7 at their best epochs (selected on synthetic validation with exact supports, as run 7):
-  validation with exact and with ellipse supports (`curves`, `val_sweep`) and ICU (`support_kinds` with union
-  supports, the same settings and threshold grid), paired per head (`--compare`).
+- Design (`few_shot_6_9_12_run7_ellipse.yaml`; all-ellipse decided 2026-12-16): run 7 unchanged, but every label is
+  an ellipse: `label_mode: coarse_both`, `coarse_prob: 1.0`, `coarse_variants: {ellipse: 1.0}`, so in every episode
+  the supports and the query targets are the stored annotation-tool ellipses of the mission's changes (one per
+  signed component > 50 px; smaller components stay unlabelled, like changes a clinician does not mark), never the
+  exact map, and no bbox / dilate / erode / drop variants. The stored ellipses are relabelled by the pure rule like
+  the tight maps (`SceneCorpus.ellipses`), and tasks, supports and queries are drawn before the coarse draw, so every
+  episode matches run 7's; only its labels differ.
+- Epoch selection (`selection_supports: ellipse`): on synthetic validation with the supports redrawn as ellipses (the
+  supports this head is trained on; validation queries are still scored against the exact pathology map, and the
+  head without supports keeps its own score). The score with exact supports is still recorded every epoch.
+- Compared with run 7 at their best epochs: validation with exact and with ellipse supports (`curves`,
+  `val_sweep`, whose region F1 redraws supports and references as ellipses) and ICU (`support_kinds` with union
+  supports, the same settings and threshold grid), paired per head (`--compare`). Synthetic pixel Dice against the
+  exact map is expected to drop by construction (ellipses cover more than the change); region F1 and ICU decide.
 
 ## 5. Episodes
 

@@ -175,6 +175,20 @@ class EpisodeTests(unittest.TestCase):
             self.assertEqual(target.shape, (512, 512))
             self.assertFalse(bool(ignore.any()))
 
+    def test_ellipse_only_labels_keep_the_tight_episodes(self):
+        tight = episodes.EpisodeConfig(max_support=3, queries=2)
+        ellipse = episodes.EpisodeConfig(max_support=3, queries=2, label_mode="coarse_both", coarse_prob=1.0,
+                                         coarse_variants={"ellipse": 1.0})
+        for index in range(20):
+            plain = episodes.EpisodeSampler(self.corpus, tight).sample(np.random.default_rng([9, index]))
+            coarse = episodes.EpisodeSampler(self.corpus, ellipse).sample(np.random.default_rng([9, index]))
+            self.assertEqual((coarse["coarse"], coarse["coarse_variant"]), (True, "ellipse"))
+            self.assertEqual((coarse["task"].key, coarse["supports"], coarse["queries"]),
+                             (plain["task"].key, plain["supports"], plain["queries"]))
+        for invalid in ({}, {"circle": 1.0}, {"ellipse": 0.0}):
+            with self.assertRaises(ValueError):
+                episodes.EpisodeConfig(label_mode="coarse_both", coarse_variants=invalid).validate()
+
     def test_label_value_styles_per_episode(self):
         def episodes_for(values, prob=0.5):
             config = episodes.EpisodeConfig(max_support=3, queries=2, label_values=values, continuous_prob=prob)

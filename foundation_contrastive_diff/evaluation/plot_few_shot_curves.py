@@ -60,8 +60,10 @@ def _series(epochs, key):
 
 
 def head_summary(epochs):
-    scored = {epoch: values["val_selection_score"] for epoch, values in epochs.items()
-              if values.get("val_selection_score") is not None}
+    # The score the run selected epochs on (selection_score; runs before 2026-12-16 selected on val_selection_score).
+    key = "selection_score" if any(values.get("selection_score") is not None for values in epochs.values()) \
+        else "val_selection_score"
+    scored = {epoch: values[key] for epoch, values in epochs.items() if values.get(key) is not None}
     last = max(epochs)
     best = max(scored, key=scored.get) if scored else None
     at = lambda epoch, key: None if epoch is None else epochs[epoch].get(key)  # noqa: E731

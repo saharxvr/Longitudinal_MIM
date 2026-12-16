@@ -752,14 +752,26 @@ class FewShotTrainingTests(unittest.TestCase):
 
         cfg = copy_module.copy(self.cfg)
         cfg.label_mode, cfg.coarse_prob, cfg.level_weights = "coarse_both", 1.0, [0.2, 0.2, 0.3, 0.3]
+        cfg.coarse_variants, cfg.selection_supports = {"ellipse": 1.0}, "ellipse"
         cfg.arms, cfg.epochs = ["fsdiff", "none"], 1
         trainer.validate(cfg)
         context = self._context(cfg, run="coarse_run")
         batch = context["dataset"][0]
         self.assertTrue(batch["coarse"])
+        self.assertEqual(batch["coarse_variant"], "ellipse")
         self.assertTrue(set(torch.unique(batch["query_gt"].abs()).tolist()) <= {0.0, 0.5})  # coarse queries too
         summary = trainer.train(cfg, context)
         self.assertEqual(set(summary), {"fsdiff", "none"})
+        # Epochs chosen with ellipse supports; the head without supports keeps its own score.
+        history = {arm: context["branches"][arm]["history"][-1] for arm in ("fsdiff", "none")}
+        self.assertEqual(history["fsdiff"]["selection_score"], history["fsdiff"]["val_ellipse_selection_score"])
+        self.assertEqual(history["none"]["selection_score"], history["none"]["val_selection_score"])
+        saved = torch.load(Path(cfg.run_root) / "best_fsdiff.pt", weights_only=False)
+        self.assertEqual(saved["score"], history["fsdiff"]["val_ellipse_selection_score"])
+        broken = copy_module.copy(cfg)
+        broken.val_ellipse_check = False  # ellipse selection needs the ellipse-support validation pass
+        with self.assertRaises(ValueError):
+            trainer.validate(broken)
         stats = episode_stats.episode_stats(cfg, episodes=12)
         self.assertLessEqual(set(stats), {*LEVELS, "all"})
         self.assertEqual((stats["all"]["episodes"], stats["all"]["coarse_share"]), (12, 1.0))
@@ -958,7 +970,10 @@ class FewShotLossTests(unittest.TestCase):
         for key in ("empty_support_prob", "nochange_query_share", "extra_corpus_roots", "epochs", "arms"):
             self.assertEqual(getattr(ablation, key), getattr(run7, key))
         ellipse = trainer.load_config(root / "few_shot_6_9_12_run7_ellipse.yaml")
-        self.assertEqual((ellipse.label_mode, ellipse.coarse_prob), ("coarse_both", 0.5))
+        self.assertEqual((ellipse.label_mode, ellipse.coarse_prob, ellipse.coarse_variants, ellipse.selection_supports),
+                         ("coarse_both", 1.0, {"ellipse": 1.0}, "ellipse"))
+        self.assertEqual(trainer.episode_config(ellipse).coarse_variants, {"ellipse": 1.0})
+        self.assertEqual((run7.coarse_variants, run7.selection_supports), (None, "exact"))
         self.assertEqual(trainer.episode_config(ellipse).label_mode, "coarse_both")
         for key in ("label_rule", "corpus_tiers", "level_weights", "label_values", "empty_support_prob",
                     "nochange_query_share", "extra_corpus_roots", "epochs", "arms", "ema_decay", "w_dice"):

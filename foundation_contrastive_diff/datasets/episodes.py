@@ -111,6 +111,7 @@ class EpisodeConfig:
     zero_support_prob: float = 0.05
     label_mode: str = "tight"
     coarse_prob: float = 0.3
+    coarse_variants: Optional[dict] = None  # {variant: weight} over COARSE_VARIANTS; None = COARSE_VARIANTS
     target_threshold: float = 0.001
     rotation_k: int = 3
     flip_horizontal: bool = True
@@ -124,6 +125,11 @@ class EpisodeConfig:
             raise ValueError(f"label_mode must be one of {LABEL_MODES}")
         if self.label_values not in LABEL_VALUES:
             raise ValueError(f"label_values must be one of {LABEL_VALUES}")
+        if self.coarse_variants is not None and (
+                not self.coarse_variants or set(self.coarse_variants) - set(COARSE_VARIANTS)
+                or any(weight < 0 for weight in self.coarse_variants.values())
+                or sum(self.coarse_variants.values()) <= 0):
+            raise ValueError(f"coarse_variants must weight some of {sorted(COARSE_VARIANTS)}")
         if (self.max_support < 1 or self.queries < 1 or len(self.level_weights) != len(LEVELS)
                 or not all(0 <= value <= 1 for value in (self.empty_query_prob, self.distractor_query_prob,
                                                          self.zero_support_prob, self.coarse_prob,
@@ -442,7 +448,7 @@ class EpisodeSampler:
                         for row, flag in zip(supports, empty)]
         coarse = config.label_mode != "tight" and rng.random() < config.coarse_prob
         episode = dict(task=task, supports=supports, queries=queries, coarse=coarse,
-                       coarse_variant=_choice(rng, COARSE_VARIANTS) if coarse else None)
+                       coarse_variant=_choice(rng, config.coarse_variants or COARSE_VARIANTS) if coarse else None)
         # Drawn last and only for mixed, so boolean / continuous runs sample exactly the same episodes.
         if config.label_values == "mixed":
             continuous = rng.random() < config.continuous_prob
