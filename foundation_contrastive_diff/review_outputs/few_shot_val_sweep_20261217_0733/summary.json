@@ -1,0 +1,2391 @@
+{
+ "heads": {
+  "r7_fsdiff": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "fsdiff",
+   "sha256": "ce6343d085de68a66be98edc4560b38cb220ff15bc43de3b7c568c3239af6f82",
+   "epoch": 14,
+   "val_selection_score": 0.6005751548505165
+  },
+  "r7_dcama": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "dcama",
+   "sha256": "a44995c52326a4887aab8ca5ba495a4487ef1f6ea850f62878cc0bd367fdd026",
+   "epoch": 14,
+   "val_selection_score": 0.6153135091907326
+  },
+  "r7_memory": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "memory",
+   "sha256": "e9d382727fd6975bf54e615bd1efb36acfa45db48d7092c9222431eb56b3cb28",
+   "epoch": 14,
+   "val_selection_score": 0.5670712976793286
+  },
+  "r7e_fsdiff": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_ellipse",
+   "head": "fsdiff",
+   "sha256": "f8a41aec31a49183ff14768a3ccacee210ffed1d52566f12254d7eeb2ed3aeb9",
+   "epoch": 15,
+   "val_selection_score": 0.58362716157501
+  },
+  "r7e_dcama": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_ellipse",
+   "head": "dcama",
+   "sha256": "4db037cfbf52b1a014181f880e15b3b86bdde7e56513a3f46c07c65f3c5c1459",
+   "epoch": 20,
+   "val_selection_score": 0.5884952718512215
+  },
+  "r7e_memory": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_ellipse",
+   "head": "memory",
+   "sha256": "8699267e593fc490f900b02de6a4ea315b09b986a768e6826b21b8524b96914a",
+   "epoch": 20,
+   "val_selection_score": 0.5772602745365204
+  }
+ },
+ "extra": {
+  "arm_a": {
+   "sha256": "68c8733f9047ea4799a0835056c4513c48949f48b7db2bc2fe3ce481925cf8d1",
+   "epoch": 17
+  }
+ },
+ "manifest_run": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+ "manifest_sha256": "2d3087ccf2f3758854f350244634ffff9a85f05279ea218dd3452132d59e4da2",
+ "thresholds": [
+  0.05,
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.75,
+  0.9
+ ],
+ "tasks": 8,
+ "pixel": {
+  "r7_fsdiff": {
+   "score": {
+    "0.05": 0.6235691237512017,
+    "0.1": 0.6347290798190407,
+    "0.2": 0.6333284442610432,
+    "0.3": 0.6253709645862505,
+    "0.4": 0.6144883609650195,
+    "0.5": 0.6005643302307865,
+    "0.6": 0.5819926764128097,
+    "0.75": 0.5314010654892805,
+    "0.9": 0.40375622392271554
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5962545080366276,
+     "4": 0.6340500154233241,
+     "16": 0.6404028477936533
+    },
+    "0.1": {
+     "1": 0.6008380618679587,
+     "4": 0.6450458075499658,
+     "16": 0.6583033700391977
+    },
+    "0.2": {
+     "1": 0.5959505361623488,
+     "4": 0.6420338650029243,
+     "16": 0.6620009316178566
+    },
+    "0.3": {
+     "1": 0.5873033508606119,
+     "4": 0.6325248782689491,
+     "16": 0.6562846646291903
+    },
+    "0.4": {
+     "1": 0.5766504493476768,
+     "4": 0.6203925728166947,
+     "16": 0.6464220607306871
+    },
+    "0.5": {
+     "1": 0.5634192679459818,
+     "4": 0.6051966091761098,
+     "16": 0.6330771135702676
+    },
+    "0.6": {
+     "1": 0.5455888537114298,
+     "4": 0.5849360631441406,
+     "16": 0.6154531123828586
+    },
+    "0.75": {
+     "1": 0.4972314000066966,
+     "4": 0.530490372825049,
+     "16": 0.5664814236360958
+    },
+    "0.9": {
+     "1": 0.3710436366757319,
+     "4": 0.39753759875132294,
+     "16": 0.4426874363410918
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6673005660935699,
+     "consolidation|disappearance": 0.6391365737318153,
+     "fluid_overload|appearance": 0.7086256196280439,
+     "fluid_overload|disappearance": 0.7281433767915346,
+     "pleural_effusion|appearance": 0.5777448501843776,
+     "pleural_effusion|disappearance": 0.5618433728430988,
+     "pneumothorax|appearance": 0.5653711116861895,
+     "pneumothorax|disappearance": 0.5403875190509837
+    },
+    "0.1": {
+     "consolidation|appearance": 0.6852056966889799,
+     "consolidation|disappearance": 0.6525566593220409,
+     "fluid_overload|appearance": 0.7315961328064016,
+     "fluid_overload|disappearance": 0.7400120987722126,
+     "pleural_effusion|appearance": 0.5870050240481175,
+     "pleural_effusion|disappearance": 0.5666307347401341,
+     "pneumothorax|appearance": 0.5715346511055608,
+     "pneumothorax|disappearance": 0.5432916410688786
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6925580430650747,
+     "consolidation|disappearance": 0.6551024429534058,
+     "fluid_overload|appearance": 0.7478510154338257,
+     "fluid_overload|disappearance": 0.7405795889601406,
+     "pleural_effusion|appearance": 0.5837290503144185,
+     "pleural_effusion|disappearance": 0.5549322660786111,
+     "pneumothorax|appearance": 0.564325327666155,
+     "pneumothorax|disappearance": 0.5275498196167144
+    },
+    "0.3": {
+     "consolidation|appearance": 0.6915544968724311,
+     "consolidation|disappearance": 0.6510656756941823,
+     "fluid_overload|appearance": 0.7514999932025112,
+     "fluid_overload|disappearance": 0.7337957589944422,
+     "pleural_effusion|appearance": 0.5736598634147261,
+     "pleural_effusion|disappearance": 0.5396944843958024,
+     "pneumothorax|appearance": 0.5516410731437893,
+     "pneumothorax|disappearance": 0.510056370972119
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6878217345495856,
+     "consolidation|disappearance": 0.6449074637187592,
+     "fluid_overload|appearance": 0.7475846092732207,
+     "fluid_overload|disappearance": 0.7250440661739457,
+     "pleural_effusion|appearance": 0.5584708383395782,
+     "pleural_effusion|disappearance": 0.5230810592716658,
+     "pneumothorax|appearance": 0.5355171966871249,
+     "pneumothorax|disappearance": 0.4934799197062765
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6819712602732175,
+     "consolidation|disappearance": 0.6364454549496528,
+     "fluid_overload|appearance": 0.7402000672279506,
+     "fluid_overload|disappearance": 0.7146934984270001,
+     "pleural_effusion|appearance": 0.5375424350423578,
+     "pleural_effusion|disappearance": 0.5033216472548593,
+     "pneumothorax|appearance": 0.514357761527512,
+     "pneumothorax|disappearance": 0.47598251714374157
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6738439347269705,
+     "consolidation|disappearance": 0.6249540378811304,
+     "fluid_overload|appearance": 0.7289166303418325,
+     "fluid_overload|disappearance": 0.7014296677175502,
+     "pleural_effusion|appearance": 0.5120521818462036,
+     "pleural_effusion|disappearance": 0.47582584452791366,
+     "pneumothorax|appearance": 0.48805361151503646,
+     "pneumothorax|disappearance": 0.4508655027458397
+    },
+    "0.75": {
+     "consolidation|appearance": 0.6520464494543687,
+     "consolidation|disappearance": 0.5828487711575435,
+     "fluid_overload|appearance": 0.6993840857809182,
+     "fluid_overload|disappearance": 0.653394658729231,
+     "pleural_effusion|appearance": 0.46092430130812395,
+     "pleural_effusion|disappearance": 0.39824739907338785,
+     "pneumothorax|appearance": 0.4269721845520783,
+     "pneumothorax|disappearance": 0.37739067385859176
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5771902556034905,
+     "consolidation|disappearance": 0.45514920835129885,
+     "fluid_overload|appearance": 0.6101594659986982,
+     "fluid_overload|disappearance": 0.48673695006093964,
+     "pleural_effusion|appearance": 0.3590400406697483,
+     "pleural_effusion|disappearance": 0.22137629585100876,
+     "pneumothorax|appearance": 0.2974186777881008,
+     "pneumothorax|disappearance": 0.2229788970584393
+    }
+   },
+   "best": "0.1"
+  },
+  "r7_fsdiff_n0": {
+   "score": {
+    "0.05": 0.38019896292835353,
+    "0.1": 0.33220643048022946,
+    "0.2": 0.28624685867735056,
+    "0.3": 0.26060626558563343,
+    "0.4": 0.24085588808070382,
+    "0.5": 0.22248867976496675,
+    "0.6": 0.20300754170798482,
+    "0.75": 0.15273937303105709,
+    "0.9": 0.06707685040921202
+   },
+   "by_n": {
+    "0.05": {
+     "0": 0.38019896292835353
+    },
+    "0.1": {
+     "0": 0.33220643048022946
+    },
+    "0.2": {
+     "0": 0.28624685867735056
+    },
+    "0.3": {
+     "0": 0.26060626558563343
+    },
+    "0.4": {
+     "0": 0.24085588808070382
+    },
+    "0.5": {
+     "0": 0.22248867976496675
+    },
+    "0.6": {
+     "0": 0.20300754170798482
+    },
+    "0.75": {
+     "0": 0.15273937303105709
+    },
+    "0.9": {
+     "0": 0.06707685040921202
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6523793258426966,
+     "consolidation|disappearance": 0.6118044920730502,
+     "fluid_overload|appearance": 0.5546489110579765,
+     "fluid_overload|disappearance": 0.6136123195368001,
+     "pleural_effusion|appearance": 0.1749581265828084,
+     "pleural_effusion|disappearance": 0.2815850020322839,
+     "pneumothorax|appearance": 0.03609791057543774,
+     "pneumothorax|disappearance": 0.11650561572577484
+    },
+    "0.1": {
+     "consolidation|appearance": 0.6313187342015815,
+     "consolidation|disappearance": 0.5704404794082046,
+     "fluid_overload|appearance": 0.5035818182514447,
+     "fluid_overload|disappearance": 0.5176984503687507,
+     "pleural_effusion|appearance": 0.14114729688314318,
+     "pleural_effusion|disappearance": 0.19359610684444492,
+     "pneumothorax|appearance": 0.025947745319608966,
+     "pneumothorax|disappearance": 0.0739208125646572
+    },
+    "0.2": {
+     "consolidation|appearance": 0.607000387287046,
+     "consolidation|disappearance": 0.5129108259619042,
+     "fluid_overload|appearance": 0.45206155475913046,
+     "fluid_overload|disappearance": 0.40854306671628465,
+     "pleural_effusion|appearance": 0.11374510921558406,
+     "pleural_effusion|disappearance": 0.13109782680031842,
+     "pneumothorax|appearance": 0.01879480114127788,
+     "pneumothorax|disappearance": 0.04582129753725894
+    },
+    "0.3": {
+     "consolidation|appearance": 0.5892290289559943,
+     "consolidation|disappearance": 0.4766379398646069,
+     "fluid_overload|appearance": 0.41989390325674564,
+     "fluid_overload|disappearance": 0.3474694986470933,
+     "pleural_effusion|appearance": 0.09879927377488433,
+     "pleural_effusion|disappearance": 0.10192920815128409,
+     "pneumothorax|appearance": 0.015314082200134619,
+     "pneumothorax|disappearance": 0.03557718983432432
+    },
+    "0.4": {
+     "consolidation|appearance": 0.5731694263301226,
+     "consolidation|disappearance": 0.4461101075227489,
+     "fluid_overload|appearance": 0.39304154453482026,
+     "fluid_overload|disappearance": 0.3012317926995251,
+     "pleural_effusion|appearance": 0.08830654567094755,
+     "pleural_effusion|disappearance": 0.08371087441146001,
+     "pneumothorax|appearance": 0.012840407332268277,
+     "pneumothorax|disappearance": 0.028436406143737738
+    },
+    "0.5": {
+     "consolidation|appearance": 0.5571604871800685,
+     "consolidation|disappearance": 0.41589251124127735,
+     "fluid_overload|appearance": 0.36506824583323577,
+     "fluid_overload|disappearance": 0.2584151182867255,
+     "pleural_effusion|appearance": 0.07968121351350062,
+     "pleural_effusion|disappearance": 0.06942958324856056,
+     "pneumothorax|appearance": 0.010951980540226808,
+     "pneumothorax|disappearance": 0.023310298276138893
+    },
+    "0.6": {
+     "consolidation|appearance": 0.538662558142141,
+     "consolidation|disappearance": 0.38262522415432254,
+     "fluid_overload|appearance": 0.3314994579293278,
+     "fluid_overload|disappearance": 0.21507926167383937,
+     "pleural_effusion|appearance": 0.07168273844517438,
+     "pleural_effusion|disappearance": 0.05583222471638986,
+     "pneumothorax|appearance": 0.009301890623951758,
+     "pneumothorax|disappearance": 0.01937697797873202
+    },
+    "0.75": {
+     "consolidation|appearance": 0.5024859365357452,
+     "consolidation|disappearance": 0.2637177673136717,
+     "fluid_overload|appearance": 0.2649733062962982,
+     "fluid_overload|disappearance": 0.0895737504296327,
+     "pleural_effusion|appearance": 0.05696298730182146,
+     "pleural_effusion|disappearance": 0.025960239219084205,
+     "pneumothorax|appearance": 0.006626751016206915,
+     "pneumothorax|disappearance": 0.011614246135996464
+    },
+    "0.9": {
+     "consolidation|appearance": 0.3553585346191542,
+     "consolidation|disappearance": 0.031100317915253944,
+     "fluid_overload|appearance": 0.11271811103084617,
+     "fluid_overload|disappearance": 0.0017055748572820508,
+     "pleural_effusion|appearance": 0.027026975794802892,
+     "pleural_effusion|disappearance": 0.00509395484877603,
+     "pneumothorax|appearance": 0.0023473782135014624,
+     "pneumothorax|disappearance": 0.0012639559940794349
+    }
+   },
+   "best": "0.05"
+  },
+  "r7_dcama": {
+   "score": {
+    "0.05": 0.6010787437393886,
+    "0.1": 0.6219840403770821,
+    "0.2": 0.6324559700885303,
+    "0.3": 0.6315007521481385,
+    "0.4": 0.625725758902652,
+    "0.5": 0.615308765420564,
+    "0.6": 0.5981882171200343,
+    "0.75": 0.5477356622983512,
+    "0.9": 0.41293683823101984
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5684636149781417,
+     "4": 0.6102809497530729,
+     "16": 0.6244916664869511
+    },
+    "0.1": {
+     "1": 0.582288193452091,
+     "4": 0.6316944996230143,
+     "16": 0.6519694280561409
+    },
+    "0.2": {
+     "1": 0.5884932173936133,
+     "4": 0.6413146526658884,
+     "16": 0.6675600402060894
+    },
+    "0.3": {
+     "1": 0.5874492860317058,
+     "4": 0.6389688193674287,
+     "16": 0.6680841510452812
+    },
+    "0.4": {
+     "1": 0.5833064368753311,
+     "4": 0.6319029388407212,
+     "16": 0.6619679009919038
+    },
+    "0.5": {
+     "1": 0.575427644542788,
+     "4": 0.6204285157967853,
+     "16": 0.6500701359221187
+    },
+    "0.6": {
+     "1": 0.5619187051940893,
+     "4": 0.6019869449116318,
+     "16": 0.630659001254382
+    },
+    "0.75": {
+     "1": 0.5190826319516493,
+     "4": 0.5484376398422874,
+     "16": 0.5756867151011172
+    },
+    "0.9": {
+     "1": 0.3949011975814278,
+     "4": 0.4077350845461695,
+     "16": 0.4361742325654621
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6185998256767317,
+     "consolidation|disappearance": 0.6303590088775352,
+     "fluid_overload|appearance": 0.6661739325558662,
+     "fluid_overload|disappearance": 0.7208250679858825,
+     "pleural_effusion|appearance": 0.564825312977097,
+     "pleural_effusion|disappearance": 0.5350945872277223,
+     "pneumothorax|appearance": 0.5524109847601377,
+     "pneumothorax|disappearance": 0.5203412298541354
+    },
+    "0.1": {
+     "consolidation|appearance": 0.6431786041880165,
+     "consolidation|disappearance": 0.6522599225203369,
+     "fluid_overload|appearance": 0.6962240873456286,
+     "fluid_overload|disappearance": 0.7394467610996374,
+     "pleural_effusion|appearance": 0.581035895074173,
+     "pleural_effusion|disappearance": 0.5501537647753902,
+     "pneumothorax|appearance": 0.572956915813036,
+     "pneumothorax|disappearance": 0.5406163722004381
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6559811141211067,
+     "consolidation|disappearance": 0.6607229899948646,
+     "fluid_overload|appearance": 0.7222482073666037,
+     "fluid_overload|disappearance": 0.7441210658234113,
+     "pleural_effusion|appearance": 0.5872656759806666,
+     "pleural_effusion|disappearance": 0.5545231994371937,
+     "pneumothorax|appearance": 0.5837836336995975,
+     "pneumothorax|disappearance": 0.5510018742847986
+    },
+    "0.3": {
+     "consolidation|appearance": 0.6588424275589966,
+     "consolidation|disappearance": 0.6587824834077728,
+     "fluid_overload|appearance": 0.7334987350957587,
+     "fluid_overload|disappearance": 0.7394513718362407,
+     "pleural_effusion|appearance": 0.5820583822387175,
+     "pleural_effusion|disappearance": 0.5478612949189903,
+     "pneumothorax|appearance": 0.5835636716777636,
+     "pneumothorax|disappearance": 0.5479476504508686
+    },
+    "0.4": {
+     "consolidation|appearance": 0.658438514374565,
+     "consolidation|disappearance": 0.6534620770814877,
+     "fluid_overload|appearance": 0.738084336087309,
+     "fluid_overload|disappearance": 0.7323018986821181,
+     "pleural_effusion|appearance": 0.5720806647315183,
+     "pleural_effusion|disappearance": 0.534927184247168,
+     "pneumothorax|appearance": 0.5794248150007366,
+     "pneumothorax|disappearance": 0.5370865810163139
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6552579606790991,
+     "consolidation|disappearance": 0.6461283841539899,
+     "fluid_overload|appearance": 0.7385333271967894,
+     "fluid_overload|disappearance": 0.7226823693462887,
+     "pleural_effusion|appearance": 0.5550136348049626,
+     "pleural_effusion|disappearance": 0.5164217724800682,
+     "pneumothorax|appearance": 0.5686038388803758,
+     "pneumothorax|disappearance": 0.519828835822939
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6499881574644628,
+     "consolidation|disappearance": 0.6367444727868391,
+     "fluid_overload|appearance": 0.7354772947662498,
+     "fluid_overload|disappearance": 0.7099149159822572,
+     "pleural_effusion|appearance": 0.5260865992660899,
+     "pleural_effusion|disappearance": 0.4886316511439373,
+     "pneumothorax|appearance": 0.5458514039278151,
+     "pneumothorax|disappearance": 0.4928112416226238
+    },
+    "0.75": {
+     "consolidation|appearance": 0.6326462857421068,
+     "consolidation|disappearance": 0.6133126074646059,
+     "fluid_overload|appearance": 0.7144190585503228,
+     "fluid_overload|disappearance": 0.6724141896771381,
+     "pleural_effusion|appearance": 0.46215890484536587,
+     "pleural_effusion|disappearance": 0.40418899806698727,
+     "pneumothorax|appearance": 0.48468845240534075,
+     "pneumothorax|disappearance": 0.3980568016349431
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5715552622847075,
+     "consolidation|disappearance": 0.5263358598331388,
+     "fluid_overload|appearance": 0.6307024436338249,
+     "fluid_overload|disappearance": 0.5205774212909887,
+     "pleural_effusion|appearance": 0.344165690167378,
+     "pleural_effusion|disappearance": 0.1982024840750702,
+     "pneumothorax|appearance": 0.3438355355994236,
+     "pneumothorax|disappearance": 0.16812000896362664
+    }
+   },
+   "best": "0.2"
+  },
+  "r7_memory": {
+   "score": {
+    "0.05": 0.6073290448459847,
+    "0.1": 0.6209604198376643,
+    "0.2": 0.6174963710340982,
+    "0.3": 0.6051390616705602,
+    "0.4": 0.5890956359305817,
+    "0.5": 0.5670469935089133,
+    "0.6": 0.5331720189344422,
+    "0.75": 0.46611901251339977,
+    "0.9": 0.3191170223482682
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5738854150064526,
+     "4": 0.6146676582609251,
+     "16": 0.6334340612705766
+    },
+    "0.1": {
+     "1": 0.583585565218112,
+     "4": 0.6292664003565672,
+     "16": 0.6500292939383137
+    },
+    "0.2": {
+     "1": 0.5814895775954793,
+     "4": 0.6254849139430875,
+     "16": 0.6455146215637276
+    },
+    "0.3": {
+     "1": 0.5727267560825062,
+     "4": 0.6121116829510916,
+     "16": 0.6305787459780828
+    },
+    "0.4": {
+     "1": 0.5600901001296769,
+     "4": 0.5953034738458248,
+     "16": 0.6118933338162433
+    },
+    "0.5": {
+     "1": 0.5406076792423703,
+     "4": 0.5727280384039853,
+     "16": 0.5878052628803841
+    },
+    "0.6": {
+     "1": 0.5082672927505844,
+     "4": 0.5390124856109987,
+     "16": 0.5522362784417436
+    },
+    "0.75": {
+     "1": 0.44333409450768757,
+     "4": 0.47135947882632295,
+     "16": 0.48366346420618883
+    },
+    "0.9": {
+     "1": 0.3008508063027642,
+     "4": 0.3216261989336715,
+     "16": 0.33487406180836893
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6364884786890523,
+     "consolidation|disappearance": 0.6163663631182466,
+     "fluid_overload|appearance": 0.6948147819260633,
+     "fluid_overload|disappearance": 0.6936336655679358,
+     "pleural_effusion|appearance": 0.5711606063501908,
+     "pleural_effusion|disappearance": 0.5484672982849467,
+     "pneumothorax|appearance": 0.5665350086734379,
+     "pneumothorax|disappearance": 0.5311661561580049
+    },
+    "0.1": {
+     "consolidation|appearance": 0.657319448113298,
+     "consolidation|disappearance": 0.6424467896743659,
+     "fluid_overload|appearance": 0.7179605560227711,
+     "fluid_overload|disappearance": 0.7245611946769012,
+     "pleural_effusion|appearance": 0.5730065909948481,
+     "pleural_effusion|disappearance": 0.5434089239049091,
+     "pneumothorax|appearance": 0.5695767955129676,
+     "pneumothorax|disappearance": 0.5394030598012534
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6659612125707367,
+     "consolidation|disappearance": 0.6530892596824742,
+     "fluid_overload|appearance": 0.7324565846987832,
+     "fluid_overload|disappearance": 0.744741662617553,
+     "pleural_effusion|appearance": 0.5541884900151968,
+     "pleural_effusion|disappearance": 0.5117821078006103,
+     "pneumothorax|appearance": 0.5552678999478995,
+     "pneumothorax|disappearance": 0.5224837509395313
+    },
+    "0.3": {
+     "consolidation|appearance": 0.6659621493682036,
+     "consolidation|disappearance": 0.6523865132882386,
+     "fluid_overload|appearance": 0.7338642563989404,
+     "fluid_overload|disappearance": 0.7463070788746887,
+     "pleural_effusion|appearance": 0.5302356576252092,
+     "pleural_effusion|disappearance": 0.4777619561425524,
+     "pneumothorax|appearance": 0.5365216932844771,
+     "pneumothorax|disappearance": 0.4980731883821716
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6633186148233912,
+     "consolidation|disappearance": 0.6475288165242117,
+     "fluid_overload|appearance": 0.7288055184755957,
+     "fluid_overload|disappearance": 0.7396873945990178,
+     "pleural_effusion|appearance": 0.5042231490763361,
+     "pleural_effusion|disappearance": 0.4434717547404391,
+     "pneumothorax|appearance": 0.5159380676438884,
+     "pneumothorax|disappearance": 0.46979177156177393
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6588868459362186,
+     "consolidation|disappearance": 0.6400136829802427,
+     "fluid_overload|appearance": 0.71714465313166,
+     "fluid_overload|disappearance": 0.7269818252794553,
+     "pleural_effusion|appearance": 0.4648727762502336,
+     "pleural_effusion|disappearance": 0.40769602642631697,
+     "pneumothorax|appearance": 0.4827177655568108,
+     "pneumothorax|disappearance": 0.4380623725103682
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6510697647065941,
+     "consolidation|disappearance": 0.6297066082084924,
+     "fluid_overload|appearance": 0.6899492567146928,
+     "fluid_overload|disappearance": 0.7072751930427449,
+     "pleural_effusion|appearance": 0.3915614300759509,
+     "pleural_effusion|disappearance": 0.36714913206799,
+     "pneumothorax|appearance": 0.42802740831394703,
+     "pneumothorax|disappearance": 0.4006373583451258
+    },
+    "0.75": {
+     "consolidation|appearance": 0.623833963815754,
+     "consolidation|disappearance": 0.6024413265020105,
+     "fluid_overload|appearance": 0.6207074738519959,
+     "fluid_overload|disappearance": 0.6529896607612239,
+     "pleural_effusion|appearance": 0.29270392130520045,
+     "pleural_effusion|disappearance": 0.2855996171234034,
+     "pneumothorax|appearance": 0.33573605816837215,
+     "pneumothorax|disappearance": 0.31494007857923806
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5456381078801988,
+     "consolidation|disappearance": 0.49379609662904644,
+     "fluid_overload|appearance": 0.46730852701428194,
+     "fluid_overload|disappearance": 0.44668643308605127,
+     "pleural_effusion|appearance": 0.14757450028704738,
+     "pleural_effusion|disappearance": 0.1281974294298516,
+     "pneumothorax|appearance": 0.19689392701743857,
+     "pneumothorax|disappearance": 0.12684115744222943
+    }
+   },
+   "best": "0.1"
+  },
+  "r7e_fsdiff": {
+   "score": {
+    "0.05": 0.5804107021753259,
+    "0.1": 0.6016168381732349,
+    "0.2": 0.6094772083437515,
+    "0.3": 0.6058256769135228,
+    "0.4": 0.5980428702976123,
+    "0.5": 0.5864781488942498,
+    "0.6": 0.569232529074512,
+    "0.75": 0.5195901458517485,
+    "0.9": 0.3919916735543987
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5521455985982234,
+     "4": 0.5904116862286327,
+     "16": 0.5986748216991213
+    },
+    "0.1": {
+     "1": 0.5678581647658314,
+     "4": 0.6130837558832188,
+     "16": 0.6239085938706544
+    },
+    "0.2": {
+     "1": 0.5746745172214951,
+     "4": 0.6194155242102594,
+     "16": 0.6343415835995001
+    },
+    "0.3": {
+     "1": 0.5720868618049728,
+     "4": 0.6136289511918805,
+     "16": 0.6317612177437152
+    },
+    "0.4": {
+     "1": 0.5652188879563101,
+     "4": 0.6041346731455957,
+     "16": 0.6247750497909311
+    },
+    "0.5": {
+     "1": 0.5539715534259282,
+     "4": 0.5909358378246702,
+     "16": 0.6145270554321508
+    },
+    "0.6": {
+     "1": 0.5364399645609678,
+     "4": 0.5722366965597855,
+     "16": 0.5990209261027827
+    },
+    "0.75": {
+     "1": 0.4841402867770424,
+     "4": 0.519904752834502,
+     "16": 0.5547253979437011
+    },
+    "0.9": {
+     "1": 0.3515671634938231,
+     "4": 0.390125693203051,
+     "16": 0.43428216396632197
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.657082041614516,
+     "consolidation|disappearance": 0.6023077412032678,
+     "fluid_overload|appearance": 0.6456798539388887,
+     "fluid_overload|disappearance": 0.6301684917972137,
+     "pleural_effusion|appearance": 0.549430589672835,
+     "pleural_effusion|disappearance": 0.5140004858481035,
+     "pneumothorax|appearance": 0.5352330371100646,
+     "pneumothorax|disappearance": 0.5093833762177175
+    },
+    "0.1": {
+     "consolidation|appearance": 0.672103708160634,
+     "consolidation|disappearance": 0.6197538426545788,
+     "fluid_overload|appearance": 0.6673832825823518,
+     "fluid_overload|disappearance": 0.6601793961569009,
+     "pleural_effusion|appearance": 0.5656665887348963,
+     "pleural_effusion|disappearance": 0.537059971767073,
+     "pneumothorax|appearance": 0.5562630836938007,
+     "pneumothorax|disappearance": 0.5345248316356439
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6771586457145039,
+     "consolidation|disappearance": 0.6248951572042204,
+     "fluid_overload|appearance": 0.6847494834104642,
+     "fluid_overload|disappearance": 0.6847471129782591,
+     "pleural_effusion|appearance": 0.568041097115495,
+     "pleural_effusion|disappearance": 0.5354074736819059,
+     "pneumothorax|appearance": 0.5600813045618757,
+     "pneumothorax|disappearance": 0.5407373920832881
+    },
+    "0.3": {
+     "consolidation|appearance": 0.6765488830270997,
+     "consolidation|disappearance": 0.6213848574293342,
+     "fluid_overload|appearance": 0.6927079167639857,
+     "fluid_overload|disappearance": 0.693097760999944,
+     "pleural_effusion|appearance": 0.556916119408124,
+     "pleural_effusion|disappearance": 0.5215533872999147,
+     "pneumothorax|appearance": 0.552486492045538,
+     "pneumothorax|disappearance": 0.5319099983342424
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6743746030730006,
+     "consolidation|disappearance": 0.6153628412165514,
+     "fluid_overload|appearance": 0.6975644761728078,
+     "fluid_overload|disappearance": 0.69244224072503,
+     "pleural_effusion|appearance": 0.5416981537364429,
+     "pleural_effusion|disappearance": 0.5048284865705818,
+     "pneumothorax|appearance": 0.5403871927712657,
+     "pneumothorax|disappearance": 0.5176849681152182
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6706267920092198,
+     "consolidation|disappearance": 0.6073391533001516,
+     "fluid_overload|appearance": 0.6998012483960456,
+     "fluid_overload|disappearance": 0.6869758783430031,
+     "pleural_effusion|appearance": 0.5225425166624906,
+     "pleural_effusion|disappearance": 0.48286900228081425,
+     "pneumothorax|appearance": 0.5229364656054765,
+     "pneumothorax|disappearance": 0.4987341345567965
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6650757989538305,
+     "consolidation|disappearance": 0.5961848000459041,
+     "fluid_overload|appearance": 0.6987233549607894,
+     "fluid_overload|disappearance": 0.6781390118862651,
+     "pleural_effusion|appearance": 0.4978496578942869,
+     "pleural_effusion|disappearance": 0.44846041958471283,
+     "pneumothorax|appearance": 0.49945288558486234,
+     "pneumothorax|disappearance": 0.46997430368544424
+    },
+    "0.75": {
+     "consolidation|appearance": 0.650773859711173,
+     "consolidation|disappearance": 0.5576054103155433,
+     "fluid_overload|appearance": 0.6851224301080113,
+     "fluid_overload|disappearance": 0.6410709206587535,
+     "pleural_effusion|appearance": 0.43850677206473404,
+     "pleural_effusion|disappearance": 0.35621549613702164,
+     "pneumothorax|appearance": 0.44187086228487465,
+     "pneumothorax|disappearance": 0.38555541553387646
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5970963148285203,
+     "consolidation|disappearance": 0.4349349935155788,
+     "fluid_overload|appearance": 0.6144804286381267,
+     "fluid_overload|disappearance": 0.467677667874592,
+     "pleural_effusion|appearance": 0.30365858640511334,
+     "pleural_effusion|disappearance": 0.18389822202020434,
+     "pneumothorax|appearance": 0.31608469248380033,
+     "pneumothorax|disappearance": 0.2181024826692536
+    }
+   },
+   "best": "0.2"
+  },
+  "r7e_fsdiff_n0": {
+   "score": {
+    "0.05": 0.43077283045328174,
+    "0.1": 0.3831735853918655,
+    "0.2": 0.3290554424973663,
+    "0.3": 0.299495784678265,
+    "0.4": 0.27776139284429757,
+    "0.5": 0.25713995668261225,
+    "0.6": 0.22937411755071263,
+    "0.75": 0.15799942328223882,
+    "0.9": 0.0568872284270331
+   },
+   "by_n": {
+    "0.05": {
+     "0": 0.43077283045328174
+    },
+    "0.1": {
+     "0": 0.3831735853918655
+    },
+    "0.2": {
+     "0": 0.3290554424973663
+    },
+    "0.3": {
+     "0": 0.299495784678265
+    },
+    "0.4": {
+     "0": 0.27776139284429757
+    },
+    "0.5": {
+     "0": 0.25713995668261225
+    },
+    "0.6": {
+     "0": 0.22937411755071263
+    },
+    "0.75": {
+     "0": 0.15799942328223882
+    },
+    "0.9": {
+     "0": 0.0568872284270331
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6671482494989138,
+     "consolidation|disappearance": 0.6055501400300175,
+     "fluid_overload|appearance": 0.6266856963716607,
+     "fluid_overload|disappearance": 0.6498441777333603,
+     "pleural_effusion|appearance": 0.28428342642805565,
+     "pleural_effusion|disappearance": 0.37893700133831637,
+     "pneumothorax|appearance": 0.09267329782358819,
+     "pneumothorax|disappearance": 0.1410606544023414
+    },
+    "0.1": {
+     "consolidation|appearance": 0.6615446193935914,
+     "consolidation|disappearance": 0.5861034793086336,
+     "fluid_overload|appearance": 0.5601621058298689,
+     "fluid_overload|disappearance": 0.5883860533652919,
+     "pleural_effusion|appearance": 0.21446358390354017,
+     "pleural_effusion|disappearance": 0.2914762842441452,
+     "pneumothorax|appearance": 0.06683973079549575,
+     "pneumothorax|disappearance": 0.09641282629435736
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6412170513479042,
+     "consolidation|disappearance": 0.5453726593420126,
+     "fluid_overload|appearance": 0.4923839999744577,
+     "fluid_overload|disappearance": 0.4779365093966461,
+     "pleural_effusion|appearance": 0.15795442650474958,
+     "pleural_effusion|disappearance": 0.20538543445791915,
+     "pneumothorax|appearance": 0.047139267757398975,
+     "pneumothorax|disappearance": 0.06505419119784196
+    },
+    "0.3": {
+     "consolidation|appearance": 0.6256106709007964,
+     "consolidation|disappearance": 0.5189261647668628,
+     "fluid_overload|appearance": 0.4565348060304977,
+     "fluid_overload|disappearance": 0.40763005241539785,
+     "pleural_effusion|appearance": 0.13168710458665778,
+     "pleural_effusion|disappearance": 0.16585170028027385,
+     "pneumothorax|appearance": 0.03731895438523017,
+     "pneumothorax|disappearance": 0.05240682406040376
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6120641700859412,
+     "consolidation|disappearance": 0.49795831618987413,
+     "fluid_overload|appearance": 0.42580478459144283,
+     "fluid_overload|disappearance": 0.35678509769857886,
+     "pleural_effusion|appearance": 0.11341603144045029,
+     "pleural_effusion|disappearance": 0.14221219172909882,
+     "pneumothorax|appearance": 0.03009436390756851,
+     "pneumothorax|disappearance": 0.04375618711142602
+    },
+    "0.5": {
+     "consolidation|appearance": 0.596652362734793,
+     "consolidation|disappearance": 0.47562290632151466,
+     "fluid_overload|appearance": 0.39234809386967406,
+     "fluid_overload|disappearance": 0.30848404640881666,
+     "pleural_effusion|appearance": 0.09840011183065478,
+     "pleural_effusion|disappearance": 0.12350298620038615,
+     "pneumothorax|appearance": 0.024478182412367325,
+     "pneumothorax|disappearance": 0.037630963682691254
+    },
+    "0.6": {
+     "consolidation|appearance": 0.5747791010761423,
+     "consolidation|disappearance": 0.439052174015479,
+     "fluid_overload|appearance": 0.3530040634161695,
+     "fluid_overload|disappearance": 0.23372219335946726,
+     "pleural_effusion|appearance": 0.08309681396143899,
+     "pleural_effusion|disappearance": 0.10182397508266115,
+     "pneumothorax|appearance": 0.01969137060556652,
+     "pneumothorax|disappearance": 0.02982324888877642
+    },
+    "0.75": {
+     "consolidation|appearance": 0.5223075859192657,
+     "consolidation|disappearance": 0.2784201267071397,
+     "fluid_overload|appearance": 0.2740802556184288,
+     "fluid_overload|disappearance": 0.06520264667114761,
+     "pleural_effusion|appearance": 0.05543638900954618,
+     "pleural_effusion|disappearance": 0.048391118987158366,
+     "pneumothorax|appearance": 0.011287044575179157,
+     "pneumothorax|disappearance": 0.008870218770044874
+    },
+    "0.9": {
+     "consolidation|appearance": 0.32473781386446127,
+     "consolidation|disappearance": 0.034809555749404156,
+     "fluid_overload|appearance": 0.07504903070704111,
+     "fluid_overload|disappearance": 0.0002543069557485498,
+     "pleural_effusion|appearance": 0.014020675552053124,
+     "pleural_effusion|disappearance": 0.0050289688750921714,
+     "pneumothorax|appearance": 0.0010489504094290307,
+     "pneumothorax|disappearance": 0.00014852530303536808
+    }
+   },
+   "best": "0.05"
+  },
+  "r7e_dcama": {
+   "score": {
+    "0.05": 0.5825421703484367,
+    "0.1": 0.6051954742216873,
+    "0.2": 0.6167867078140209,
+    "0.3": 0.615263091587438,
+    "0.4": 0.608421595051951,
+    "0.5": 0.5977570854591887,
+    "0.6": 0.5824952810188878,
+    "0.75": 0.5416116636184959,
+    "0.9": 0.4130146752177705
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5480136032590133,
+     "4": 0.5916256220086994,
+     "16": 0.6079872857775972
+    },
+    "0.1": {
+     "1": 0.563137040372082,
+     "4": 0.6164973184147473,
+     "16": 0.6359520638782326
+    },
+    "0.2": {
+     "1": 0.5728976287583795,
+     "4": 0.6282602235193523,
+     "16": 0.6492022711643309
+    },
+    "0.3": {
+     "1": 0.5732428229897449,
+     "4": 0.625556626528407,
+     "16": 0.6469898252441619
+    },
+    "0.4": {
+     "1": 0.5683047596003973,
+     "4": 0.6172801546495545,
+     "16": 0.6396798709059015
+    },
+    "0.5": {
+     "1": 0.5596684070673199,
+     "4": 0.6047974520778198,
+     "16": 0.6288053972324262
+    },
+    "0.6": {
+     "1": 0.5462197566214336,
+     "4": 0.5874289623575959,
+     "16": 0.6138371240776336
+    },
+    "0.75": {
+     "1": 0.5068759112405526,
+     "4": 0.5427855553931851,
+     "16": 0.57517352422175
+    },
+    "0.9": {
+     "1": 0.38399709815298383,
+     "4": 0.4094997737761965,
+     "16": 0.4455471537241311
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6115098575925175,
+     "consolidation|disappearance": 0.5880504944869922,
+     "fluid_overload|appearance": 0.6369327464801499,
+     "fluid_overload|disappearance": 0.6451420644494077,
+     "pleural_effusion|appearance": 0.5644501320033646,
+     "pleural_effusion|disappearance": 0.5387436342523328,
+     "pneumothorax|appearance": 0.5492780148238965,
+     "pneumothorax|disappearance": 0.5262304186988319
+    },
+    "0.1": {
+     "consolidation|appearance": 0.62569828453744,
+     "consolidation|disappearance": 0.6122331307436775,
+     "fluid_overload|appearance": 0.6617802516039476,
+     "fluid_overload|disappearance": 0.6705316864073678,
+     "pleural_effusion|appearance": 0.5807866262319586,
+     "pleural_effusion|disappearance": 0.5704329503957035,
+     "pneumothorax|appearance": 0.5694601609335429,
+     "pneumothorax|disappearance": 0.5506407029198603
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6307745948165138,
+     "consolidation|disappearance": 0.6270407570938505,
+     "fluid_overload|appearance": 0.6804685609341089,
+     "fluid_overload|disappearance": 0.6914561622119444,
+     "pleural_effusion|appearance": 0.5782838330846172,
+     "pleural_effusion|disappearance": 0.588508085951473,
+     "pneumothorax|appearance": 0.5732611602551557,
+     "pneumothorax|disappearance": 0.5645005081645036
+    },
+    "0.3": {
+     "consolidation|appearance": 0.629806989585785,
+     "consolidation|disappearance": 0.6299059703285013,
+     "fluid_overload|appearance": 0.6855411207341202,
+     "fluid_overload|disappearance": 0.6987452656851102,
+     "pleural_effusion|appearance": 0.5651903647923892,
+     "pleural_effusion|disappearance": 0.5853589733955817,
+     "pneumothorax|appearance": 0.5648568866637036,
+     "pneumothorax|disappearance": 0.5626991615143127
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6266239128305475,
+     "consolidation|disappearance": 0.6293698976037749,
+     "fluid_overload|appearance": 0.6837668465442545,
+     "fluid_overload|disappearance": 0.7004059870854152,
+     "pleural_effusion|appearance": 0.5478820428186169,
+     "pleural_effusion|disappearance": 0.5730757915670147,
+     "pneumothorax|appearance": 0.5521326319142612,
+     "pneumothorax|disappearance": 0.5541156500517241
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6223466464000802,
+     "consolidation|disappearance": 0.6262045219632748,
+     "fluid_overload|appearance": 0.6779767370353923,
+     "fluid_overload|disappearance": 0.6984786683949203,
+     "pleural_effusion|appearance": 0.5269866297245239,
+     "pleural_effusion|disappearance": 0.5540575221209453,
+     "pneumothorax|appearance": 0.5354060905996747,
+     "pneumothorax|disappearance": 0.5405998674346973
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6165080138559803,
+     "consolidation|disappearance": 0.6204378255979086,
+     "fluid_overload|appearance": 0.6678209546527163,
+     "fluid_overload|disappearance": 0.692186067833271,
+     "pleural_effusion|appearance": 0.5002465948416834,
+     "pleural_effusion|disappearance": 0.5279212157449304,
+     "pneumothorax|appearance": 0.5135617337534648,
+     "pneumothorax|disappearance": 0.5212798418711472
+    },
+    "0.75": {
+     "consolidation|appearance": 0.6015183291311228,
+     "consolidation|disappearance": 0.6040196485178261,
+     "fluid_overload|appearance": 0.6336995231716861,
+     "fluid_overload|disappearance": 0.6709243737585695,
+     "pleural_effusion|appearance": 0.4283804167164609,
+     "pleural_effusion|disappearance": 0.458737046269701,
+     "pneumothorax|appearance": 0.46000984305451315,
+     "pneumothorax|disappearance": 0.47560412832808807
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5450492472756101,
+     "consolidation|disappearance": 0.5371153186917055,
+     "fluid_overload|appearance": 0.47217613440872913,
+     "fluid_overload|disappearance": 0.5958120724434975,
+     "pleural_effusion|appearance": 0.2605131294958998,
+     "pleural_effusion|disappearance": 0.2639560035030608,
+     "pneumothorax|appearance": 0.31049954924222134,
+     "pneumothorax|disappearance": 0.31899594668143944
+    }
+   },
+   "best": "0.2"
+  },
+  "r7e_memory": {
+   "score": {
+    "0.05": 0.5807940604170938,
+    "0.1": 0.6015755799804232,
+    "0.2": 0.6101869376528718,
+    "0.3": 0.6063853086345435,
+    "0.4": 0.596195764206029,
+    "0.5": 0.580961866139003,
+    "0.6": 0.5596345778825543,
+    "0.75": 0.5014266949929257,
+    "0.9": 0.35873406943283365
+   },
+   "by_n": {
+    "0.05": {
+     "1": 0.5566326913284653,
+     "4": 0.5870315266397998,
+     "16": 0.5987179632830164
+    },
+    "0.1": {
+     "1": 0.5709251881246701,
+     "4": 0.6094637616062725,
+     "16": 0.6243377902103272
+    },
+    "0.2": {
+     "1": 0.5739043870564936,
+     "4": 0.6180925309990393,
+     "16": 0.6385638949030822
+    },
+    "0.3": {
+     "1": 0.5674211021402386,
+     "4": 0.6142673540718003,
+     "16": 0.6374674696915917
+    },
+    "0.4": {
+     "1": 0.5557476672803475,
+     "4": 0.6041976306945746,
+     "16": 0.6286419946431652
+    },
+    "0.5": {
+     "1": 0.5396864382844272,
+     "4": 0.5888378034703592,
+     "16": 0.6143613566622225
+    },
+    "0.6": {
+     "1": 0.5175968342726213,
+     "4": 0.5676978483254619,
+     "16": 0.5936090510495797
+    },
+    "0.75": {
+     "1": 0.45825933283027703,
+     "4": 0.5096654565974518,
+     "16": 0.5363552955510483
+    },
+    "0.9": {
+     "1": 0.3158793882027164,
+     "4": 0.3658019277565487,
+     "16": 0.3945208923392358
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6177760757053268,
+     "consolidation|disappearance": 0.5532486177594872,
+     "fluid_overload|appearance": 0.6841974667398777,
+     "fluid_overload|disappearance": 0.6279433925000644,
+     "pleural_effusion|appearance": 0.5569439315359763,
+     "pleural_effusion|disappearance": 0.5205593592066156,
+     "pneumothorax|appearance": 0.5781923366849069,
+     "pneumothorax|disappearance": 0.5074913032044956
+    },
+    "0.1": {
+     "consolidation|appearance": 0.6374964907439928,
+     "consolidation|disappearance": 0.5881517820588539,
+     "fluid_overload|appearance": 0.7037216516111159,
+     "fluid_overload|disappearance": 0.6540301067461978,
+     "pleural_effusion|appearance": 0.5670378092645315,
+     "pleural_effusion|disappearance": 0.5381184387119462,
+     "pneumothorax|appearance": 0.5911589737832439,
+     "pneumothorax|disappearance": 0.5328893869235046
+    },
+    "0.2": {
+     "consolidation|appearance": 0.6477877898537221,
+     "consolidation|disappearance": 0.6104045493747576,
+     "fluid_overload|appearance": 0.7118465841077123,
+     "fluid_overload|disappearance": 0.676420996260241,
+     "pleural_effusion|appearance": 0.5588510127112565,
+     "pleural_effusion|disappearance": 0.5383873494132672,
+     "pneumothorax|appearance": 0.5921900877531361,
+     "pneumothorax|disappearance": 0.545607131748881
+    },
+    "0.3": {
+     "consolidation|appearance": 0.651013819977125,
+     "consolidation|disappearance": 0.6166244800735066,
+     "fluid_overload|appearance": 0.7068075946491006,
+     "fluid_overload|disappearance": 0.6860611009223243,
+     "pleural_effusion|appearance": 0.5367203387847577,
+     "pleural_effusion|disappearance": 0.5276787228557684,
+     "pneumothorax|appearance": 0.5840505069643878,
+     "pneumothorax|disappearance": 0.5421259048493783
+    },
+    "0.4": {
+     "consolidation|appearance": 0.6518796841597393,
+     "consolidation|disappearance": 0.617884773388889,
+     "fluid_overload|appearance": 0.6943121774552012,
+     "fluid_overload|disappearance": 0.6889236123984476,
+     "pleural_effusion|appearance": 0.5058164519117619,
+     "pleural_effusion|disappearance": 0.5092590647456772,
+     "pneumothorax|appearance": 0.5714368360154389,
+     "pneumothorax|disappearance": 0.5300535135730775
+    },
+    "0.5": {
+     "consolidation|appearance": 0.6512279353691712,
+     "consolidation|disappearance": 0.6152430224537585,
+     "fluid_overload|appearance": 0.6758673752699925,
+     "fluid_overload|disappearance": 0.686392835421534,
+     "pleural_effusion|appearance": 0.47090798331465056,
+     "pleural_effusion|disappearance": 0.4830856558910315,
+     "pneumothorax|appearance": 0.5537906881124922,
+     "pneumothorax|disappearance": 0.5111794332793935
+    },
+    "0.6": {
+     "consolidation|appearance": 0.6487491649215524,
+     "consolidation|disappearance": 0.60928886656904,
+     "fluid_overload|appearance": 0.6483839145563907,
+     "fluid_overload|disappearance": 0.6781493947921431,
+     "pleural_effusion|appearance": 0.43284717818135277,
+     "pleural_effusion|disappearance": 0.4462539883618501,
+     "pneumothorax|appearance": 0.5321373514853279,
+     "pneumothorax|disappearance": 0.48126676419277725
+    },
+    "0.75": {
+     "consolidation|appearance": 0.6371239063409806,
+     "consolidation|disappearance": 0.5907101516818388,
+     "fluid_overload|appearance": 0.5735896976324221,
+     "fluid_overload|disappearance": 0.6454543989175427,
+     "pleural_effusion|appearance": 0.3424490976738503,
+     "pleural_effusion|disappearance": 0.34941945890483644,
+     "pneumothorax|appearance": 0.4753236231772251,
+     "pneumothorax|disappearance": 0.39734322561470925
+    },
+    "0.9": {
+     "consolidation|appearance": 0.5796152239632764,
+     "consolidation|disappearance": 0.5290889273603678,
+     "fluid_overload|appearance": 0.3741005858635743,
+     "fluid_overload|disappearance": 0.5221470484654618,
+     "pleural_effusion|appearance": 0.17320490810453576,
+     "pleural_effusion|disappearance": 0.16905201691716865,
+     "pneumothorax|appearance": 0.3080996119307172,
+     "pneumothorax|disappearance": 0.21456423285756704
+    }
+   },
+   "best": "0.2"
+  },
+  "arm_a_supervised": {
+   "score": {
+    "0.05": 0.7753564717384085,
+    "0.1": 0.7955867818970592,
+    "0.2": 0.8119653283679407,
+    "0.3": 0.818524972214727,
+    "0.4": 0.8203308381592911,
+    "0.5": 0.818089272823793,
+    "0.6": 0.8118855121406476,
+    "0.75": 0.7921859925366808,
+    "0.9": 0.7384650270048527
+   },
+   "by_n": {
+    "0.05": {
+     "0": 0.7753564717384085
+    },
+    "0.1": {
+     "0": 0.7955867818970592
+    },
+    "0.2": {
+     "0": 0.8119653283679407
+    },
+    "0.3": {
+     "0": 0.818524972214727
+    },
+    "0.4": {
+     "0": 0.8203308381592911
+    },
+    "0.5": {
+     "0": 0.818089272823793
+    },
+    "0.6": {
+     "0": 0.8118855121406476
+    },
+    "0.75": {
+     "0": 0.7921859925366808
+    },
+    "0.9": {
+     "0": 0.7384650270048527
+    }
+   },
+   "per_task": {
+    "0.05": {
+     "consolidation|appearance": 0.6905317231039583,
+     "consolidation|disappearance": 0.6996764692710478,
+     "fluid_overload|appearance": 0.8054019502966746,
+     "fluid_overload|disappearance": 0.7629791766986549,
+     "pleural_effusion|appearance": 0.8138039170320368,
+     "pleural_effusion|disappearance": 0.781964571254682,
+     "pneumothorax|appearance": 0.8257424984462991,
+     "pneumothorax|disappearance": 0.8227514678039147
+    },
+    "0.1": {
+     "consolidation|appearance": 0.7165736503642125,
+     "consolidation|disappearance": 0.7232739085743837,
+     "fluid_overload|appearance": 0.8316503102441286,
+     "fluid_overload|disappearance": 0.7878335701493948,
+     "pleural_effusion|appearance": 0.8260991144027238,
+     "pleural_effusion|disappearance": 0.7918156003398367,
+     "pneumothorax|appearance": 0.8465631743346205,
+     "pneumothorax|disappearance": 0.8408849267671735
+    },
+    "0.2": {
+     "consolidation|appearance": 0.7363029431652024,
+     "consolidation|disappearance": 0.7399046363602685,
+     "fluid_overload|appearance": 0.8538960941791279,
+     "fluid_overload|disappearance": 0.8113658737968836,
+     "pleural_effusion|appearance": 0.836310833507392,
+     "pleural_effusion|disappearance": 0.7978659176584251,
+     "pneumothorax|appearance": 0.8647147229951528,
+     "pneumothorax|disappearance": 0.8553616052810731
+    },
+    "0.3": {
+     "consolidation|appearance": 0.7421720402685976,
+     "consolidation|disappearance": 0.7448784627154607,
+     "fluid_overload|appearance": 0.8627849321636258,
+     "fluid_overload|disappearance": 0.8235333050676287,
+     "pleural_effusion|appearance": 0.840711535092323,
+     "pleural_effusion|disappearance": 0.7991611839704349,
+     "pneumothorax|appearance": 0.8738177757498143,
+     "pneumothorax|disappearance": 0.8611405426899306
+    },
+    "0.4": {
+     "consolidation|appearance": 0.7411410259466783,
+     "consolidation|disappearance": 0.7446574566087951,
+     "fluid_overload|appearance": 0.8650562002661811,
+     "fluid_overload|disappearance": 0.8296935517101525,
+     "pleural_effusion|appearance": 0.8421352013094694,
+     "pleural_effusion|disappearance": 0.7981523436545204,
+     "pneumothorax|appearance": 0.8802078003111685,
+     "pneumothorax|disappearance": 0.861603125467363
+    },
+    "0.5": {
+     "consolidation|appearance": 0.7360073030500563,
+     "consolidation|disappearance": 0.7379621589705295,
+     "fluid_overload|appearance": 0.8616104724945488,
+     "fluid_overload|disappearance": 0.8309433240018942,
+     "pleural_effusion|appearance": 0.8418858382466651,
+     "pleural_effusion|disappearance": 0.7954814756649329,
+     "pneumothorax|appearance": 0.88346688565213,
+     "pneumothorax|disappearance": 0.8573567245095873
+    },
+    "0.6": {
+     "consolidation|appearance": 0.7257262015016221,
+     "consolidation|disappearance": 0.7258934408429905,
+     "fluid_overload|appearance": 0.8523965266902342,
+     "fluid_overload|disappearance": 0.8274653976929397,
+     "pleural_effusion|appearance": 0.8397620117810293,
+     "pleural_effusion|disappearance": 0.7920688141774297,
+     "pneumothorax|appearance": 0.8834132407845116,
+     "pneumothorax|disappearance": 0.8483584636544241
+    },
+    "0.75": {
+     "consolidation|appearance": 0.6985956698911937,
+     "consolidation|disappearance": 0.6867588766045989,
+     "fluid_overload|appearance": 0.8264531121643506,
+     "fluid_overload|disappearance": 0.8121215358070336,
+     "pleural_effusion|appearance": 0.8316024722698777,
+     "pleural_effusion|disappearance": 0.7820698448836753,
+     "pneumothorax|appearance": 0.8747153589189944,
+     "pneumothorax|disappearance": 0.8251710697537225
+    },
+    "0.9": {
+     "consolidation|appearance": 0.6278898070033117,
+     "consolidation|disappearance": 0.5808173594713363,
+     "fluid_overload|appearance": 0.7661227962404991,
+     "fluid_overload|disappearance": 0.7597367585015509,
+     "pleural_effusion|appearance": 0.8084839641885766,
+     "pleural_effusion|disappearance": 0.7566973294147635,
+     "pneumothorax|appearance": 0.8402914360832878,
+     "pneumothorax|disappearance": 0.7676807651354952
+    }
+   },
+   "best": "0.4"
+  }
+ },
+ "region": {
+  "n": 16,
+  "cc_cutoff": 250,
+  "primary": 0.75,
+  "thresholds": [
+   0.05,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.75,
+   0.9
+  ],
+  "tasks": [
+   "consolidation|appearance",
+   "consolidation|disappearance",
+   "fluid_overload|appearance",
+   "fluid_overload|disappearance",
+   "pleural_effusion|appearance",
+   "pleural_effusion|disappearance",
+   "pneumothorax|appearance",
+   "pneumothorax|disappearance"
+  ],
+  "predictors": {
+   "r7_fsdiff": {
+    "threshold": 0.4,
+    "f1": 0.5387086106566987,
+    "f1_primary": 0.5258657803138677,
+    "f1_by_threshold": {
+     "0.05": 0.5330724480563573,
+     "0.1": 0.5328494564815653,
+     "0.2": 0.537276606020297,
+     "0.3": 0.5361305524727382,
+     "0.4": 0.5387086106566987,
+     "0.5": 0.5341248034085948,
+     "0.6": 0.5302431959193654,
+     "0.75": 0.5258657803138677,
+     "0.9": 0.4828552932626171
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5224137931034483,
+      "consolidation|disappearance": 0.5122126436781609,
+      "fluid_overload|appearance": 0.8345724907063197,
+      "fluid_overload|disappearance": 0.840537944284342,
+      "pleural_effusion|appearance": 0.36999364272091545,
+      "pleural_effusion|disappearance": 0.40346274921301156,
+      "pneumothorax|appearance": 0.39536302623550945,
+      "pneumothorax|disappearance": 0.3860232945091514
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5264133456904542,
+      "consolidation|disappearance": 0.5073245952197378,
+      "fluid_overload|appearance": 0.8238482384823849,
+      "fluid_overload|disappearance": 0.8230842005676443,
+      "pleural_effusion|appearance": 0.38815331010452964,
+      "pleural_effusion|disappearance": 0.3978735310576385,
+      "pneumothorax|appearance": 0.4076346284935242,
+      "pneumothorax|disappearance": 0.38846380223660976
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5223577235772358,
+      "consolidation|disappearance": 0.5,
+      "fluid_overload|appearance": 0.8012259194395797,
+      "fluid_overload|disappearance": 0.8003731343283582,
+      "pleural_effusion|appearance": 0.4259842519685039,
+      "pleural_effusion|disappearance": 0.42,
+      "pneumothorax|appearance": 0.42800318217979316,
+      "pneumothorax|disappearance": 0.40026863666890533
+     },
+     "0.3": {
+      "consolidation|appearance": 0.5277185501066098,
+      "consolidation|disappearance": 0.47911338448422847,
+      "fluid_overload|appearance": 0.774869109947644,
+      "fluid_overload|disappearance": 0.789279112754159,
+      "pleural_effusion|appearance": 0.45359019264448336,
+      "pleural_effusion|disappearance": 0.4054959785522788,
+      "pneumothorax|appearance": 0.440174672489083,
+      "pneumothorax|disappearance": 0.4188034188034188
+     },
+     "0.4": {
+      "consolidation|appearance": 0.5273522975929978,
+      "consolidation|disappearance": 0.48031496062992124,
+      "fluid_overload|appearance": 0.7352430555555556,
+      "fluid_overload|disappearance": 0.7776752767527675,
+      "pleural_effusion|appearance": 0.473,
+      "pleural_effusion|disappearance": 0.41949458483754515,
+      "pneumothorax|appearance": 0.4519505233111323,
+      "pneumothorax|disappearance": 0.44463818657367044
+     },
+     "0.5": {
+      "consolidation|appearance": 0.5291428571428571,
+      "consolidation|disappearance": 0.4770063119927863,
+      "fluid_overload|appearance": 0.7009590235396687,
+      "fluid_overload|disappearance": 0.771559633027523,
+      "pleural_effusion|appearance": 0.48642779587404994,
+      "pleural_effusion|disappearance": 0.4329501915708812,
+      "pneumothorax|appearance": 0.4537987679671458,
+      "pneumothorax|disappearance": 0.42115384615384616
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5198598130841121,
+      "consolidation|disappearance": 0.4742268041237113,
+      "fluid_overload|appearance": 0.6710069444444444,
+      "fluid_overload|disappearance": 0.763519706691109,
+      "pleural_effusion|appearance": 0.5215252152521526,
+      "pleural_effusion|disappearance": 0.4269387755102041,
+      "pneumothorax|appearance": 0.4607734806629834,
+      "pneumothorax|disappearance": 0.4040948275862069
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5063131313131313,
+      "consolidation|disappearance": 0.4792490118577075,
+      "fluid_overload|appearance": 0.6412078152753108,
+      "fluid_overload|disappearance": 0.7390084190832554,
+      "pleural_effusion|appearance": 0.5520361990950227,
+      "pleural_effusion|disappearance": 0.4339080459770115,
+      "pneumothorax|appearance": 0.47058823529411764,
+      "pneumothorax|disappearance": 0.38461538461538464
+     },
+     "0.9": {
+      "consolidation|appearance": 0.47606019151846785,
+      "consolidation|disappearance": 0.4024122807017544,
+      "fluid_overload|appearance": 0.6038277511961723,
+      "fluid_overload|disappearance": 0.6972386587771203,
+      "pleural_effusion|appearance": 0.5626134301270418,
+      "pleural_effusion|disappearance": 0.34777651083238315,
+      "pneumothorax|appearance": 0.4136490250696379,
+      "pneumothorax|disappearance": 0.3592644978783593
+     }
+    }
+   },
+   "r7_fsdiff_n0": {
+    "threshold": 0.05,
+    "f1": 0.42412827797298014,
+    "f1_primary": 0.3086662646179976,
+    "f1_by_threshold": {
+     "0.05": 0.42412827797298014,
+     "0.1": 0.4107427900608166,
+     "0.2": 0.40007442111995034,
+     "0.3": 0.38742606297400506,
+     "0.4": 0.3729524761579471,
+     "0.5": 0.36274845258331834,
+     "0.6": 0.3505195803309934,
+     "0.75": 0.3086662646179976,
+     "0.9": 0.18653001342693742
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.4222222222222222,
+      "consolidation|disappearance": 0.424,
+      "fluid_overload|appearance": 0.5175879396984925,
+      "fluid_overload|disappearance": 0.5842391304347826,
+      "pleural_effusion|appearance": 0.4885245901639344,
+      "pleural_effusion|disappearance": 0.3778337531486146,
+      "pneumothorax|appearance": 0.2877094972067039,
+      "pneumothorax|disappearance": 0.2909090909090909
+     },
+     "0.1": {
+      "consolidation|appearance": 0.4387755102040816,
+      "consolidation|disappearance": 0.4192634560906516,
+      "fluid_overload|appearance": 0.5118733509234829,
+      "fluid_overload|disappearance": 0.5685131195335277,
+      "pleural_effusion|appearance": 0.4797047970479705,
+      "pleural_effusion|disappearance": 0.35359116022099446,
+      "pneumothorax|appearance": 0.2634920634920635,
+      "pneumothorax|disappearance": 0.25072886297376096
+     },
+     "0.2": {
+      "consolidation|appearance": 0.45161290322580644,
+      "consolidation|disappearance": 0.39762611275964393,
+      "fluid_overload|appearance": 0.4903047091412742,
+      "fluid_overload|disappearance": 0.5424242424242425,
+      "pleural_effusion|appearance": 0.5101214574898786,
+      "pleural_effusion|disappearance": 0.31212121212121213,
+      "pneumothorax|appearance": 0.2631578947368421,
+      "pneumothorax|disappearance": 0.23322683706070288
+     },
+     "0.3": {
+      "consolidation|appearance": 0.4468864468864469,
+      "consolidation|disappearance": 0.3888888888888889,
+      "fluid_overload|appearance": 0.4785100286532951,
+      "fluid_overload|disappearance": 0.5047318611987381,
+      "pleural_effusion|appearance": 0.5228215767634855,
+      "pleural_effusion|disappearance": 0.29245283018867924,
+      "pneumothorax|appearance": 0.2527881040892193,
+      "pneumothorax|disappearance": 0.21232876712328766
+     },
+     "0.4": {
+      "consolidation|appearance": 0.4542124542124542,
+      "consolidation|disappearance": 0.3793103448275862,
+      "fluid_overload|appearance": 0.46153846153846156,
+      "fluid_overload|disappearance": 0.5032051282051282,
+      "pleural_effusion|appearance": 0.521551724137931,
+      "pleural_effusion|disappearance": 0.2631578947368421,
+      "pneumothorax|appearance": 0.22310756972111553,
+      "pneumothorax|disappearance": 0.17753623188405798
+     },
+     "0.5": {
+      "consolidation|appearance": 0.45387453874538747,
+      "consolidation|disappearance": 0.3821656050955414,
+      "fluid_overload|appearance": 0.46920821114369504,
+      "fluid_overload|disappearance": 0.4721311475409836,
+      "pleural_effusion|appearance": 0.5111111111111111,
+      "pleural_effusion|disappearance": 0.2483221476510067,
+      "pneumothorax|appearance": 0.20425531914893616,
+      "pneumothorax|disappearance": 0.16091954022988506
+     },
+     "0.6": {
+      "consolidation|appearance": 0.4552238805970149,
+      "consolidation|disappearance": 0.37540453074433655,
+      "fluid_overload|appearance": 0.46176470588235297,
+      "fluid_overload|disappearance": 0.45918367346938777,
+      "pleural_effusion|appearance": 0.5186915887850467,
+      "pleural_effusion|disappearance": 0.21052631578947367,
+      "pneumothorax|appearance": 0.18502202643171806,
+      "pneumothorax|disappearance": 0.1383399209486166
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4609375,
+      "consolidation|disappearance": 0.3220338983050847,
+      "fluid_overload|appearance": 0.4491017964071856,
+      "fluid_overload|disappearance": 0.36059479553903345,
+      "pleural_effusion|appearance": 0.48704663212435234,
+      "pleural_effusion|disappearance": 0.14393939393939395,
+      "pneumothorax|appearance": 0.14150943396226415,
+      "pneumothorax|disappearance": 0.10416666666666667
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4530612244897959,
+      "consolidation|disappearance": 0.1411764705882353,
+      "fluid_overload|appearance": 0.3116438356164384,
+      "fluid_overload|disappearance": 0.045871559633027525,
+      "pleural_effusion|appearance": 0.3869047619047619,
+      "pleural_effusion|disappearance": 0.04310344827586207,
+      "pneumothorax|appearance": 0.08163265306122448,
+      "pneumothorax|disappearance": 0.028846153846153848
+     }
+    }
+   },
+   "r7_dcama": {
+    "threshold": 0.05,
+    "f1": 0.6251617188191714,
+    "f1_primary": 0.5300742946492651,
+    "f1_by_threshold": {
+     "0.05": 0.6251617188191714,
+     "0.1": 0.6001740734615572,
+     "0.2": 0.5754245254570288,
+     "0.3": 0.5602500702483354,
+     "0.4": 0.5489528141953475,
+     "0.5": 0.5394103682409572,
+     "0.6": 0.5346163133244476,
+     "0.75": 0.5300742946492651,
+     "0.9": 0.4898444211943774
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5469565217391305,
+      "consolidation|disappearance": 0.5396694214876033,
+      "fluid_overload|appearance": 0.9186906019007391,
+      "fluid_overload|disappearance": 0.8836251287332647,
+      "pleural_effusion|appearance": 0.627906976744186,
+      "pleural_effusion|disappearance": 0.4579560155239327,
+      "pneumothorax|appearance": 0.5630550621669627,
+      "pneumothorax|disappearance": 0.46343402225755165
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5243578387953941,
+      "consolidation|disappearance": 0.5213228894691035,
+      "fluid_overload|appearance": 0.9027921406411582,
+      "fluid_overload|disappearance": 0.8672566371681416,
+      "pleural_effusion|appearance": 0.5776470588235294,
+      "pleural_effusion|disappearance": 0.43024010382868266,
+      "pneumothorax|appearance": 0.5300261096605744,
+      "pneumothorax|disappearance": 0.4477498093058734
+     },
+     "0.2": {
+      "consolidation|appearance": 0.497196261682243,
+      "consolidation|disappearance": 0.5142594296228151,
+      "fluid_overload|appearance": 0.8716683119447186,
+      "fluid_overload|disappearance": 0.8388888888888889,
+      "pleural_effusion|appearance": 0.5528364849833148,
+      "pleural_effusion|disappearance": 0.4207723035952064,
+      "pneumothorax|appearance": 0.4964726631393298,
+      "pneumothorax|disappearance": 0.4113018597997139
+     },
+     "0.3": {
+      "consolidation|appearance": 0.48596321393998065,
+      "consolidation|disappearance": 0.5132325141776938,
+      "fluid_overload|appearance": 0.841254752851711,
+      "fluid_overload|disappearance": 0.810762331838565,
+      "pleural_effusion|appearance": 0.5307612095933264,
+      "pleural_effusion|disappearance": 0.42123056118999325,
+      "pneumothorax|appearance": 0.49864743011722273,
+      "pneumothorax|disappearance": 0.3801485482781904
+     },
+     "0.4": {
+      "consolidation|appearance": 0.4827586206896552,
+      "consolidation|disappearance": 0.4966698382492864,
+      "fluid_overload|appearance": 0.8181818181818182,
+      "fluid_overload|disappearance": 0.7833775419982316,
+      "pleural_effusion|appearance": 0.5363540569020021,
+      "pleural_effusion|disappearance": 0.4260686755430974,
+      "pneumothorax|appearance": 0.4894009216589862,
+      "pneumothorax|disappearance": 0.35881104033970274
+     },
+     "0.5": {
+      "consolidation|appearance": 0.49452954048140046,
+      "consolidation|disappearance": 0.47804878048780486,
+      "fluid_overload|appearance": 0.7719141323792487,
+      "fluid_overload|disappearance": 0.7583479789103691,
+      "pleural_effusion|appearance": 0.5480984340044742,
+      "pleural_effusion|disappearance": 0.42319277108433734,
+      "pneumothorax|appearance": 0.4751434034416826,
+      "pneumothorax|disappearance": 0.3660079051383399
+     },
+     "0.6": {
+      "consolidation|appearance": 0.47701149425287354,
+      "consolidation|disappearance": 0.4746772591857001,
+      "fluid_overload|appearance": 0.7252843394575678,
+      "fluid_overload|disappearance": 0.7532923617208077,
+      "pleural_effusion|appearance": 0.5442092154420921,
+      "pleural_effusion|disappearance": 0.41451612903225804,
+      "pneumothorax|appearance": 0.48357289527720737,
+      "pneumothorax|disappearance": 0.4043668122270742
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4590964590964591,
+      "consolidation|disappearance": 0.4766734279918864,
+      "fluid_overload|appearance": 0.6945642795513374,
+      "fluid_overload|disappearance": 0.73665791776028,
+      "pleural_effusion|appearance": 0.586924219910847,
+      "pleural_effusion|disappearance": 0.40148698884758366,
+      "pneumothorax|appearance": 0.44110854503464203,
+      "pneumothorax|disappearance": 0.44408251900108575
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4579310344827586,
+      "consolidation|disappearance": 0.43722943722943725,
+      "fluid_overload|appearance": 0.6252236135957067,
+      "fluid_overload|disappearance": 0.7052023121387283,
+      "pleural_effusion|appearance": 0.5731292517006803,
+      "pleural_effusion|disappearance": 0.34192037470725994,
+      "pneumothorax|appearance": 0.4296774193548387,
+      "pneumothorax|disappearance": 0.34844192634560905
+     }
+    }
+   },
+   "r7_memory": {
+    "threshold": 0.05,
+    "f1": 0.585840685730473,
+    "f1_primary": 0.5142684433670004,
+    "f1_by_threshold": {
+     "0.05": 0.585840685730473,
+     "0.1": 0.5772524759765695,
+     "0.2": 0.5652940679829981,
+     "0.3": 0.5568152391028094,
+     "0.4": 0.5536509919616689,
+     "0.5": 0.5443167402354117,
+     "0.6": 0.5365016421995437,
+     "0.75": 0.5142684433670004,
+     "0.9": 0.4173776519175181
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5073465859982714,
+      "consolidation|disappearance": 0.5208333333333334,
+      "fluid_overload|appearance": 0.9008662175168431,
+      "fluid_overload|disappearance": 0.8021201413427562,
+      "pleural_effusion|appearance": 0.580908032596042,
+      "pleural_effusion|disappearance": 0.41544607190412786,
+      "pneumothorax|appearance": 0.5348258706467661,
+      "pneumothorax|disappearance": 0.42437923250564336
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5136186770428015,
+      "consolidation|disappearance": 0.5291631445477599,
+      "fluid_overload|appearance": 0.8751147842056933,
+      "fluid_overload|disappearance": 0.8228520814880426,
+      "pleural_effusion|appearance": 0.5304347826086957,
+      "pleural_effusion|disappearance": 0.4159604519774011,
+      "pneumothorax|appearance": 0.5111706881143878,
+      "pneumothorax|disappearance": 0.4197051978277735
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5038167938931297,
+      "consolidation|disappearance": 0.5255941499085923,
+      "fluid_overload|appearance": 0.8248239436619719,
+      "fluid_overload|disappearance": 0.8031496062992126,
+      "pleural_effusion|appearance": 0.5324123273113709,
+      "pleural_effusion|disappearance": 0.4117647058823529,
+      "pneumothorax|appearance": 0.502868068833652,
+      "pneumothorax|disappearance": 0.41792294807370184
+     },
+     "0.3": {
+      "consolidation|appearance": 0.5028835063437139,
+      "consolidation|disappearance": 0.5248826291079812,
+      "fluid_overload|appearance": 0.7919863597612958,
+      "fluid_overload|disappearance": 0.7681660899653979,
+      "pleural_effusion|appearance": 0.5406911928651059,
+      "pleural_effusion|disappearance": 0.4216972878390201,
+      "pneumothorax|appearance": 0.4870259481037924,
+      "pneumothorax|disappearance": 0.41718889883616833
+     },
+     "0.4": {
+      "consolidation|appearance": 0.49702734839476814,
+      "consolidation|disappearance": 0.523854961832061,
+      "fluid_overload|appearance": 0.7535624476110645,
+      "fluid_overload|disappearance": 0.7563098346388164,
+      "pleural_effusion|appearance": 0.5595794392523364,
+      "pleural_effusion|disappearance": 0.4213953488372093,
+      "pneumothorax|appearance": 0.49381443298969074,
+      "pneumothorax|disappearance": 0.42366412213740456
+     },
+     "0.5": {
+      "consolidation|appearance": 0.4889705882352941,
+      "consolidation|disappearance": 0.5106382978723404,
+      "fluid_overload|appearance": 0.7095959595959596,
+      "fluid_overload|disappearance": 0.7542297417631345,
+      "pleural_effusion|appearance": 0.5694618272841051,
+      "pleural_effusion|disappearance": 0.40860215053763443,
+      "pneumothorax|appearance": 0.49011446409989595,
+      "pneumothorax|disappearance": 0.422920892494929
+     },
+     "0.6": {
+      "consolidation|appearance": 0.47761194029850745,
+      "consolidation|disappearance": 0.5093780848963475,
+      "fluid_overload|appearance": 0.6610878661087866,
+      "fluid_overload|disappearance": 0.7426739926739927,
+      "pleural_effusion|appearance": 0.5915875169606513,
+      "pleural_effusion|disappearance": 0.4186046511627907,
+      "pneumothorax|appearance": 0.480728051391863,
+      "pneumothorax|disappearance": 0.41034103410341033
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4683377308707124,
+      "consolidation|disappearance": 0.48827726809378186,
+      "fluid_overload|appearance": 0.5768535262206148,
+      "fluid_overload|disappearance": 0.7172093023255814,
+      "pleural_effusion|appearance": 0.6130030959752322,
+      "pleural_effusion|disappearance": 0.3771551724137931,
+      "pneumothorax|appearance": 0.4735605170387779,
+      "pneumothorax|disappearance": 0.39975093399750933
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4360056258790436,
+      "consolidation|disappearance": 0.4033519553072626,
+      "fluid_overload|appearance": 0.47877591312931883,
+      "fluid_overload|disappearance": 0.566079295154185,
+      "pleural_effusion|appearance": 0.5272727272727272,
+      "pleural_effusion|disappearance": 0.25673940949935814,
+      "pneumothorax|appearance": 0.39643347050754457,
+      "pneumothorax|disappearance": 0.27436281859070466
+     }
+    }
+   },
+   "r7e_fsdiff": {
+    "threshold": 0.05,
+    "f1": 0.564717453625016,
+    "f1_primary": 0.5119801506374198,
+    "f1_by_threshold": {
+     "0.05": 0.564717453625016,
+     "0.1": 0.5615456860254073,
+     "0.2": 0.5549239442004026,
+     "0.3": 0.549882583202083,
+     "0.4": 0.5466891787072189,
+     "0.5": 0.5491315797395644,
+     "0.6": 0.5401487430349521,
+     "0.75": 0.5119801506374198,
+     "0.9": 0.4393464398475551
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5781853281853282,
+      "consolidation|disappearance": 0.5762578616352201,
+      "fluid_overload|appearance": 0.8389261744966443,
+      "fluid_overload|disappearance": 0.8995584988962473,
+      "pleural_effusion|appearance": 0.4180655475619504,
+      "pleural_effusion|disappearance": 0.44496214327315087,
+      "pneumothorax|appearance": 0.37332482450542437,
+      "pneumothorax|disappearance": 0.388459250446163
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5749486652977412,
+      "consolidation|disappearance": 0.5504273504273505,
+      "fluid_overload|appearance": 0.828080229226361,
+      "fluid_overload|disappearance": 0.8631016042780749,
+      "pleural_effusion|appearance": 0.45592163846838824,
+      "pleural_effusion|disappearance": 0.4329268292682927,
+      "pneumothorax|appearance": 0.4,
+      "pneumothorax|disappearance": 0.3869591712370506
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5644104803493449,
+      "consolidation|disappearance": 0.5157515751575158,
+      "fluid_overload|appearance": 0.7888257575757576,
+      "fluid_overload|disappearance": 0.8298969072164949,
+      "pleural_effusion|appearance": 0.4793621013133208,
+      "pleural_effusion|disappearance": 0.43118069145466403,
+      "pneumothorax|appearance": 0.42695652173913046,
+      "pneumothorax|disappearance": 0.4030075187969925
+     },
+     "0.3": {
+      "consolidation|appearance": 0.5566893424036281,
+      "consolidation|disappearance": 0.5036968576709797,
+      "fluid_overload|appearance": 0.739612188365651,
+      "fluid_overload|disappearance": 0.8025793650793651,
+      "pleural_effusion|appearance": 0.5,
+      "pleural_effusion|disappearance": 0.43878273177636234,
+      "pneumothorax|appearance": 0.4450704225352113,
+      "pneumothorax|disappearance": 0.4126297577854671
+     },
+     "0.4": {
+      "consolidation|appearance": 0.5432525951557093,
+      "consolidation|disappearance": 0.48861480075901326,
+      "fluid_overload|appearance": 0.7123411978221416,
+      "fluid_overload|disappearance": 0.771513353115727,
+      "pleural_effusion|appearance": 0.5437430786267996,
+      "pleural_effusion|disappearance": 0.4368340943683409,
+      "pneumothorax|appearance": 0.4618599791013584,
+      "pneumothorax|disappearance": 0.4153543307086614
+     },
+     "0.5": {
+      "consolidation|appearance": 0.5370813397129187,
+      "consolidation|disappearance": 0.4853515625,
+      "fluid_overload|appearance": 0.7063063063063063,
+      "fluid_overload|disappearance": 0.7578125,
+      "pleural_effusion|appearance": 0.5726708074534161,
+      "pleural_effusion|disappearance": 0.4378600823045268,
+      "pneumothorax|appearance": 0.4672395273899033,
+      "pneumothorax|disappearance": 0.4287305122494432
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5269607843137255,
+      "consolidation|disappearance": 0.4720558882235529,
+      "fluid_overload|appearance": 0.6809480401093893,
+      "fluid_overload|disappearance": 0.7490272373540856,
+      "pleural_effusion|appearance": 0.5903448275862069,
+      "pleural_effusion|disappearance": 0.42934293429342935,
+      "pneumothorax|appearance": 0.4635838150289017,
+      "pneumothorax|disappearance": 0.4089264173703257
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5025974025974026,
+      "consolidation|disappearance": 0.4464099895941727,
+      "fluid_overload|appearance": 0.6402164111812444,
+      "fluid_overload|disappearance": 0.7162698412698413,
+      "pleural_effusion|appearance": 0.5707236842105263,
+      "pleural_effusion|disappearance": 0.3698074974670719,
+      "pneumothorax|appearance": 0.461441213653603,
+      "pneumothorax|disappearance": 0.38837516512549536
+     },
+     "0.9": {
+      "consolidation|appearance": 0.46174863387978143,
+      "consolidation|disappearance": 0.3747178329571106,
+      "fluid_overload|appearance": 0.5925925925925926,
+      "fluid_overload|disappearance": 0.625531914893617,
+      "pleural_effusion|appearance": 0.5357798165137615,
+      "pleural_effusion|disappearance": 0.25766871165644173,
+      "pneumothorax|appearance": 0.3825214899713467,
+      "pneumothorax|disappearance": 0.28421052631578947
+     }
+    }
+   },
+   "r7e_fsdiff_n0": {
+    "threshold": 0.05,
+    "f1": 0.44967974743520117,
+    "f1_primary": 0.282347472253228,
+    "f1_by_threshold": {
+     "0.05": 0.44967974743520117,
+     "0.1": 0.4335084190391295,
+     "0.2": 0.41364779417362196,
+     "0.3": 0.393487416944374,
+     "0.4": 0.38103105002604504,
+     "0.5": 0.36578121384637713,
+     "0.6": 0.3530487380692693,
+     "0.75": 0.282347472253228,
+     "0.9": 0.11426690163578052
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.4520123839009288,
+      "consolidation|disappearance": 0.45454545454545453,
+      "fluid_overload|appearance": 0.5675675675675675,
+      "fluid_overload|disappearance": 0.6135770234986945,
+      "pleural_effusion|appearance": 0.5348837209302325,
+      "pleural_effusion|disappearance": 0.363855421686747,
+      "pneumothorax|appearance": 0.3231552162849873,
+      "pneumothorax|disappearance": 0.2878411910669975
+     },
+     "0.1": {
+      "consolidation|appearance": 0.49140893470790376,
+      "consolidation|disappearance": 0.42696629213483145,
+      "fluid_overload|appearance": 0.5532467532467532,
+      "fluid_overload|disappearance": 0.5485714285714286,
+      "pleural_effusion|appearance": 0.5387596899224806,
+      "pleural_effusion|disappearance": 0.33783783783783783,
+      "pneumothorax|appearance": 0.32571428571428573,
+      "pneumothorax|disappearance": 0.2455621301775148
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5035460992907801,
+      "consolidation|disappearance": 0.3875739644970414,
+      "fluid_overload|appearance": 0.5222222222222223,
+      "fluid_overload|disappearance": 0.5319148936170213,
+      "pleural_effusion|appearance": 0.542016806722689,
+      "pleural_effusion|disappearance": 0.2891566265060241,
+      "pneumothorax|appearance": 0.3108974358974359,
+      "pneumothorax|disappearance": 0.22185430463576158
+     },
+     "0.3": {
+      "consolidation|appearance": 0.4833948339483395,
+      "consolidation|disappearance": 0.3780487804878049,
+      "fluid_overload|appearance": 0.504297994269341,
+      "fluid_overload|disappearance": 0.4936708860759494,
+      "pleural_effusion|appearance": 0.5309734513274337,
+      "pleural_effusion|disappearance": 0.2689873417721519,
+      "pneumothorax|appearance": 0.3044982698961938,
+      "pneumothorax|disappearance": 0.1840277777777778
+     },
+     "0.4": {
+      "consolidation|appearance": 0.467680608365019,
+      "consolidation|disappearance": 0.35555555555555557,
+      "fluid_overload|appearance": 0.4853801169590643,
+      "fluid_overload|disappearance": 0.477124183006536,
+      "pleural_effusion|appearance": 0.5336322869955157,
+      "pleural_effusion|disappearance": 0.26158940397350994,
+      "pneumothorax|appearance": 0.3,
+      "pneumothorax|disappearance": 0.16728624535315986
+     },
+     "0.5": {
+      "consolidation|appearance": 0.4749034749034749,
+      "consolidation|disappearance": 0.3548387096774194,
+      "fluid_overload|appearance": 0.4550898203592814,
+      "fluid_overload|disappearance": 0.4563758389261745,
+      "pleural_effusion|appearance": 0.5258215962441315,
+      "pleural_effusion|disappearance": 0.24315068493150685,
+      "pneumothorax|appearance": 0.24313725490196078,
+      "pneumothorax|disappearance": 0.17293233082706766
+     },
+     "0.6": {
+      "consolidation|appearance": 0.48046875,
+      "consolidation|disappearance": 0.3559870550161812,
+      "fluid_overload|appearance": 0.45454545454545453,
+      "fluid_overload|disappearance": 0.41134751773049644,
+      "pleural_effusion|appearance": 0.5048543689320388,
+      "pleural_effusion|disappearance": 0.2357142857142857,
+      "pneumothorax|appearance": 0.22821576763485477,
+      "pneumothorax|disappearance": 0.1532567049808429
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4426229508196721,
+      "consolidation|disappearance": 0.289198606271777,
+      "fluid_overload|appearance": 0.4126984126984127,
+      "fluid_overload|disappearance": 0.24596774193548387,
+      "pleural_effusion|appearance": 0.42045454545454547,
+      "pleural_effusion|disappearance": 0.17829457364341086,
+      "pneumothorax|appearance": 0.17592592592592593,
+      "pneumothorax|disappearance": 0.09361702127659574
+     },
+     "0.9": {
+      "consolidation|appearance": 0.3607305936073059,
+      "consolidation|disappearance": 0.0967741935483871,
+      "fluid_overload|appearance": 0.22676579925650558,
+      "fluid_overload|disappearance": 0.018779342723004695,
+      "pleural_effusion|appearance": 0.145985401459854,
+      "pleural_effusion|disappearance": 0.043478260869565216,
+      "pneumothorax|appearance": 0.021621621621621623,
+      "pneumothorax|disappearance": 0.0
+     }
+    }
+   },
+   "r7e_dcama": {
+    "threshold": 0.05,
+    "f1": 0.6313766805794874,
+    "f1_primary": 0.5121068224338965,
+    "f1_by_threshold": {
+     "0.05": 0.6313766805794874,
+     "0.1": 0.6057735729857107,
+     "0.2": 0.5753115863288155,
+     "0.3": 0.5605836063407743,
+     "0.4": 0.5507034323307944,
+     "0.5": 0.5406792909468563,
+     "0.6": 0.5285338375619852,
+     "0.75": 0.5121068224338965,
+     "0.9": 0.45765335737445123
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5800203873598369,
+      "consolidation|disappearance": 0.5968778696051423,
+      "fluid_overload|appearance": 0.8788501026694046,
+      "fluid_overload|disappearance": 0.9075907590759076,
+      "pleural_effusion|appearance": 0.5436554132712457,
+      "pleural_effusion|disappearance": 0.4849715678310317,
+      "pneumothorax|appearance": 0.5869565217391305,
+      "pneumothorax|disappearance": 0.4720908230842006
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5765864332603938,
+      "consolidation|disappearance": 0.5738317757009346,
+      "fluid_overload|appearance": 0.8303393213572854,
+      "fluid_overload|disappearance": 0.8868729989327642,
+      "pleural_effusion|appearance": 0.5323149236192715,
+      "pleural_effusion|disappearance": 0.45256087321578503,
+      "pneumothorax|appearance": 0.5379506641366224,
+      "pneumothorax|disappearance": 0.45573159366262816
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5494761350407451,
+      "consolidation|disappearance": 0.543859649122807,
+      "fluid_overload|appearance": 0.7632075471698113,
+      "fluid_overload|disappearance": 0.8504098360655737,
+      "pleural_effusion|appearance": 0.501039501039501,
+      "pleural_effusion|disappearance": 0.4408310749774164,
+      "pneumothorax|appearance": 0.5255052935514918,
+      "pneumothorax|disappearance": 0.42816365366317793
+     },
+     "0.3": {
+      "consolidation|appearance": 0.535024154589372,
+      "consolidation|disappearance": 0.5269461077844312,
+      "fluid_overload|appearance": 0.7127564674397859,
+      "fluid_overload|disappearance": 0.8281718281718282,
+      "pleural_effusion|appearance": 0.5180722891566265,
+      "pleural_effusion|disappearance": 0.4295051353874883,
+      "pneumothorax|appearance": 0.513622603430878,
+      "pneumothorax|disappearance": 0.42057026476578413
+     },
+     "0.4": {
+      "consolidation|appearance": 0.5226438188494492,
+      "consolidation|disappearance": 0.5240040858018387,
+      "fluid_overload|appearance": 0.6581849024597116,
+      "fluid_overload|disappearance": 0.8064516129032258,
+      "pleural_effusion|appearance": 0.5485380116959064,
+      "pleural_effusion|disappearance": 0.4229287090558767,
+      "pneumothorax|appearance": 0.5079030558482613,
+      "pneumothorax|disappearance": 0.41497326203208557
+     },
+     "0.5": {
+      "consolidation|appearance": 0.5166872682323856,
+      "consolidation|disappearance": 0.5142857142857142,
+      "fluid_overload|appearance": 0.6343723673125526,
+      "fluid_overload|disappearance": 0.7896253602305475,
+      "pleural_effusion|appearance": 0.5578817733990148,
+      "pleural_effusion|disappearance": 0.3993993993993994,
+      "pneumothorax|appearance": 0.49557522123893805,
+      "pneumothorax|disappearance": 0.417607223476298
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5119496855345912,
+      "consolidation|disappearance": 0.49326424870466323,
+      "fluid_overload|appearance": 0.6146632566069906,
+      "fluid_overload|disappearance": 0.7657572906867357,
+      "pleural_effusion|appearance": 0.5503448275862068,
+      "pleural_effusion|disappearance": 0.4010204081632653,
+      "pneumothorax|appearance": 0.48,
+      "pneumothorax|disappearance": 0.41127098321342925
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5013089005235603,
+      "consolidation|disappearance": 0.46284501061571126,
+      "fluid_overload|appearance": 0.5784132841328413,
+      "fluid_overload|disappearance": 0.74860853432282,
+      "pleural_effusion|appearance": 0.5836012861736335,
+      "pleural_effusion|disappearance": 0.3849462365591398,
+      "pneumothorax|appearance": 0.43586550435865506,
+      "pneumothorax|disappearance": 0.4012658227848101
+     },
+     "0.9": {
+      "consolidation|appearance": 0.48233695652173914,
+      "consolidation|disappearance": 0.4246119733924612,
+      "fluid_overload|appearance": 0.46406570841889117,
+      "fluid_overload|disappearance": 0.6954365079365079,
+      "pleural_effusion|appearance": 0.5094339622641509,
+      "pleural_effusion|disappearance": 0.30049261083743845,
+      "pneumothorax|appearance": 0.3958041958041958,
+      "pneumothorax|disappearance": 0.3890449438202247
+     }
+    }
+   },
+   "r7e_memory": {
+    "threshold": 0.05,
+    "f1": 0.627283287520196,
+    "f1_primary": 0.49624688635670616,
+    "f1_by_threshold": {
+     "0.05": 0.627283287520196,
+     "0.1": 0.6003793703670373,
+     "0.2": 0.576161951848501,
+     "0.3": 0.555884831515422,
+     "0.4": 0.534553897070664,
+     "0.5": 0.5245562385573934,
+     "0.6": 0.5203851718882254,
+     "0.75": 0.49624688635670616,
+     "0.9": 0.41480117606298306
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5424973767051416,
+      "consolidation|disappearance": 0.5808695652173913,
+      "fluid_overload|appearance": 0.8181818181818182,
+      "fluid_overload|disappearance": 0.8819068255687974,
+      "pleural_effusion|appearance": 0.6463576158940397,
+      "pleural_effusion|disappearance": 0.51007326007326,
+      "pneumothorax|appearance": 0.553072625698324,
+      "pneumothorax|disappearance": 0.4853072128227961
+     },
+     "0.1": {
+      "consolidation|appearance": 0.5171232876712328,
+      "consolidation|disappearance": 0.5627782724844167,
+      "fluid_overload|appearance": 0.7727272727272727,
+      "fluid_overload|disappearance": 0.836864406779661,
+      "pleural_effusion|appearance": 0.6354166666666666,
+      "pleural_effusion|disappearance": 0.50093808630394,
+      "pneumothorax|appearance": 0.5144454799627214,
+      "pneumothorax|disappearance": 0.46274149034038636
+     },
+     "0.2": {
+      "consolidation|appearance": 0.5225885225885226,
+      "consolidation|disappearance": 0.5417840375586854,
+      "fluid_overload|appearance": 0.7175712971481141,
+      "fluid_overload|disappearance": 0.7731958762886598,
+      "pleural_effusion|appearance": 0.5955334987593052,
+      "pleural_effusion|disappearance": 0.48202137998056366,
+      "pneumothorax|appearance": 0.5205078125,
+      "pneumothorax|disappearance": 0.4560931899641577
+     },
+     "0.3": {
+      "consolidation|appearance": 0.5183312262958281,
+      "consolidation|disappearance": 0.5241312741312741,
+      "fluid_overload|appearance": 0.6872791519434629,
+      "fluid_overload|disappearance": 0.7537688442211056,
+      "pleural_effusion|appearance": 0.5628672150411281,
+      "pleural_effusion|disappearance": 0.45930232558139533,
+      "pneumothorax|appearance": 0.5044160942100098,
+      "pneumothorax|disappearance": 0.43698252069917204
+     },
+     "0.4": {
+      "consolidation|appearance": 0.5103092783505154,
+      "consolidation|disappearance": 0.5177165354330708,
+      "fluid_overload|appearance": 0.6399647887323944,
+      "fluid_overload|disappearance": 0.722820763956905,
+      "pleural_effusion|appearance": 0.5095693779904307,
+      "pleural_effusion|disappearance": 0.45251937984496127,
+      "pneumothorax|appearance": 0.5056065239551478,
+      "pneumothorax|disappearance": 0.4179245283018868
+     },
+     "0.5": {
+      "consolidation|appearance": 0.505249343832021,
+      "consolidation|disappearance": 0.513595166163142,
+      "fluid_overload|appearance": 0.6108108108108108,
+      "fluid_overload|disappearance": 0.7045454545454546,
+      "pleural_effusion|appearance": 0.515748031496063,
+      "pleural_effusion|disappearance": 0.4264007597340931,
+      "pneumothorax|appearance": 0.5026737967914439,
+      "pneumothorax|disappearance": 0.41742654508611954
+     },
+     "0.6": {
+      "consolidation|appearance": 0.492,
+      "consolidation|disappearance": 0.4963655244029076,
+      "fluid_overload|appearance": 0.6119673617407072,
+      "fluid_overload|disappearance": 0.6983967935871743,
+      "pleural_effusion|appearance": 0.5453237410071943,
+      "pleural_effusion|disappearance": 0.4143540669856459,
+      "pneumothorax|appearance": 0.48633879781420764,
+      "pneumothorax|disappearance": 0.4183350895679663
+     },
+     "0.75": {
+      "consolidation|appearance": 0.4671232876712329,
+      "consolidation|disappearance": 0.4704016913319239,
+      "fluid_overload|appearance": 0.5776965265082267,
+      "fluid_overload|disappearance": 0.66307541625857,
+      "pleural_effusion|appearance": 0.540495867768595,
+      "pleural_effusion|disappearance": 0.37228541882109617,
+      "pneumothorax|appearance": 0.4556354916067146,
+      "pneumothorax|disappearance": 0.42326139088729015
+     },
+     "0.9": {
+      "consolidation|appearance": 0.4257142857142857,
+      "consolidation|disappearance": 0.4080267558528428,
+      "fluid_overload|appearance": 0.40465631929046564,
+      "fluid_overload|disappearance": 0.6362694300518135,
+      "pleural_effusion|appearance": 0.38702928870292885,
+      "pleural_effusion|disappearance": 0.27915632754342434,
+      "pneumothorax|appearance": 0.4201101928374656,
+      "pneumothorax|disappearance": 0.3574468085106383
+     }
+    }
+   },
+   "arm_a_supervised": {
+    "threshold": 0.2,
+    "f1": 0.6590793748852932,
+    "f1_primary": 0.6004951478976952,
+    "f1_by_threshold": {
+     "0.05": 0.6554177940822263,
+     "0.1": 0.6590083804712406,
+     "0.2": 0.6590793748852932,
+     "0.3": 0.6506858433248118,
+     "0.4": 0.6439925155129461,
+     "0.5": 0.6303558409835605,
+     "0.6": 0.6195145056371896,
+     "0.75": 0.6004951478976952,
+     "0.9": 0.576976583684107
+    },
+    "per_task": {
+     "0.05": {
+      "consolidation|appearance": 0.5935672514619883,
+      "consolidation|disappearance": 0.5835694050991501,
+      "fluid_overload|appearance": 0.773841961852861,
+      "fluid_overload|disappearance": 0.8611898016997167,
+      "pleural_effusion|appearance": 0.6557971014492754,
+      "pleural_effusion|disappearance": 0.5393013100436681,
+      "pneumothorax|appearance": 0.6397694524495677,
+      "pneumothorax|disappearance": 0.5963060686015831
+     },
+     "0.1": {
+      "consolidation|appearance": 0.6071428571428571,
+      "consolidation|disappearance": 0.5855072463768116,
+      "fluid_overload|appearance": 0.7493403693931399,
+      "fluid_overload|disappearance": 0.8501440922190202,
+      "pleural_effusion|appearance": 0.6617100371747212,
+      "pleural_effusion|disappearance": 0.5579710144927537,
+      "pneumothorax|appearance": 0.625748502994012,
+      "pneumothorax|disappearance": 0.6345029239766082
+     },
+     "0.2": {
+      "consolidation|appearance": 0.6122448979591837,
+      "consolidation|disappearance": 0.5647058823529412,
+      "fluid_overload|appearance": 0.7112299465240641,
+      "fluid_overload|disappearance": 0.8421052631578947,
+      "pleural_effusion|appearance": 0.7007874015748031,
+      "pleural_effusion|disappearance": 0.5748031496062992,
+      "pneumothorax|appearance": 0.6387096774193548,
+      "pneumothorax|disappearance": 0.6280487804878049
+     },
+     "0.3": {
+      "consolidation|appearance": 0.6254416961130742,
+      "consolidation|disappearance": 0.5363636363636364,
+      "fluid_overload|appearance": 0.7002652519893899,
+      "fluid_overload|disappearance": 0.8057971014492754,
+      "pleural_effusion|appearance": 0.6778242677824268,
+      "pleural_effusion|disappearance": 0.5920679886685553,
+      "pneumothorax|appearance": 0.6387959866220736,
+      "pneumothorax|disappearance": 0.6289308176100629
+     },
+     "0.4": {
+      "consolidation|appearance": 0.608540925266904,
+      "consolidation|disappearance": 0.5201238390092879,
+      "fluid_overload|appearance": 0.6958762886597938,
+      "fluid_overload|disappearance": 0.7727272727272727,
+      "pleural_effusion|appearance": 0.6960352422907489,
+      "pleural_effusion|disappearance": 0.5942857142857143,
+      "pneumothorax|appearance": 0.6372881355932203,
+      "pneumothorax|disappearance": 0.6270627062706271
+     },
+     "0.5": {
+      "consolidation|appearance": 0.6140350877192983,
+      "consolidation|disappearance": 0.5015384615384615,
+      "fluid_overload|appearance": 0.6587926509186351,
+      "fluid_overload|disappearance": 0.7536231884057971,
+      "pleural_effusion|appearance": 0.6986899563318777,
+      "pleural_effusion|disappearance": 0.5780346820809249,
+      "pneumothorax|appearance": 0.6245733788395904,
+      "pneumothorax|disappearance": 0.6135593220338983
+     },
+     "0.6": {
+      "consolidation|appearance": 0.5892857142857143,
+      "consolidation|disappearance": 0.48427672955974843,
+      "fluid_overload|appearance": 0.6415094339622641,
+      "fluid_overload|disappearance": 0.7134328358208956,
+      "pleural_effusion|appearance": 0.7092511013215859,
+      "pleural_effusion|disappearance": 0.5637982195845698,
+      "pneumothorax|appearance": 0.6421052631578947,
+      "pneumothorax|disappearance": 0.6124567474048442
+     },
+     "0.75": {
+      "consolidation|appearance": 0.5413533834586466,
+      "consolidation|disappearance": 0.46325878594249204,
+      "fluid_overload|appearance": 0.6033519553072626,
+      "fluid_overload|disappearance": 0.6829268292682927,
+      "pleural_effusion|appearance": 0.7168949771689498,
+      "pleural_effusion|disappearance": 0.546875,
+      "pneumothorax|appearance": 0.6379928315412187,
+      "pneumothorax|disappearance": 0.6113074204946997
+     },
+     "0.9": {
+      "consolidation|appearance": 0.5222222222222223,
+      "consolidation|disappearance": 0.4340836012861736,
+      "fluid_overload|appearance": 0.5520231213872833,
+      "fluid_overload|disappearance": 0.631578947368421,
+      "pleural_effusion|appearance": 0.7255813953488373,
+      "pleural_effusion|disappearance": 0.509493670886076,
+      "pneumothorax|appearance": 0.6379928315412187,
+      "pneumothorax|disappearance": 0.6028368794326241
+     }
+    }
+   }
+  }
+ }
+}
