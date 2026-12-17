@@ -617,6 +617,14 @@ better sets resemble the query by the retrieval rule?
   synthetic-validation threshold 0.1, patient bootstrap (2000), Bonferroni-adjusted 99.17% intervals; a rule helps at
   an n if the adjusted interval is above 0. Secondary: dcama (0.2) and memory (0.1), pixel Dice, scored area,
   controls, the direction estimate's accuracy and what each rule chose (direction gap, label match, label area).
+- Result (2026-12-17, `review_outputs/few_shot_support_selection_20261217_1109`): primary, r7_fsdiff at threshold 0.1:
+  direction:n0 helps at n = 1 (+0.054, Bonferroni interval +0.017 to +0.096; 0.486 vs random 0.433, as good as 16
+  random supports, 0.479), not at n = 4 (+0.021) or 16 (+0.006); direction:cls does not help at any n (+0.025 /
+  +0.013 / -0.005). Controls confirm that direction is causal: matched:true +0.062 / +0.047 / +0.016, mismatched:true
+  -0.120 / -0.162 / -0.062. The direction estimate from the support-free map: Spearman +0.50 with the true appearing
+  share, mean absolute error 0.29. Secondary: dcama and memory gain with both rules at n = 1 and 4 (+0.02 to +0.07);
+  direction:cls raises their pixel Dice more (dcama n = 1 0.196 vs 0.156) while direction:n0 also widens the maps;
+  their matched:true gain stays large at n = 16 (+0.094 / +0.054). Arm A at its fixed threshold 0.4: 0.497.
 
 ### CheXTemporal gold (declared 2026-12-17, [evaluate_chextemporal.py](evaluation/evaluate_chextemporal.py))
 
@@ -640,6 +648,16 @@ External test on the public CheXTemporal expert boxes (CHEXTEMPORAL_EVALUATION_R
   area above each head's synthetic-validation threshold; mean over draws per row, then over rows; patient bootstrap;
   per finding and progression. Provisional implementations on progression-specific boxes: not comparable with the
   paper's published numbers.
+- Result (2026-12-17, `review_outputs/few_shot_chextemporal_20261217_1109`; 530 original-order rows, 71 patients; box
+  frame from the statistics, the check by eye on overlays pending): finding with both directions (ICU-like): FSDiff
+  pixel AUROC 0.643-0.654 over n = 1-8, pointing 0.32-0.35 (random point 0.10), area-matched IoU 0.15-0.16; arm A
+  0.692 / 0.335 / 0.176 (FSDiff - arm A at n = 4: AUROC -0.043, CI -0.079 to -0.008); supports add little over FSDiff
+  without supports (AUROC +0.01, pointing +0.03 at n = 4, CNR +0.13). Finding with one direction (supports carry only
+  that direction's boxes, like the paper's class-prompted maps): FSDiff AUROC rises with n, New / Worse 0.728 / 0.763
+  / 0.806 / 0.823 and Improved / Resolved 0.736 / 0.777 / 0.812 / 0.833 at n = 1 / 2 / 4 / 8; arm A 0.711 / 0.663 on
+  the same rows. Wrong-finding and shuffled-mask supports lower pointing by about 0.04-0.05 and AUROC by 0.01-0.02.
+  By finding (FSDiff n = 4, both directions): pneumonia 0.80, consolidation 0.69, lung opacity 0.67, atelectasis /
+  pneumothorax / pleural effusion 0.61-0.62. Reversed Resolved-as-New rows (47): AUROC 0.64-0.67.
 
 ### Held-out training missions (declared 2026-12-08, [heldout_missions.py](evaluation/heldout_missions.py))
 
