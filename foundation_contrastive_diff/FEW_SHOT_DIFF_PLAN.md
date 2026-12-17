@@ -598,6 +598,29 @@ better sets resemble the query by the retrieval rule?
   and redundancy; best minus worst quarter; within-query regression on combined, label match, label area and sign
   gap. 95% CIs resample patients.
 
+### CheXTemporal gold (declared 2026-12-17, [evaluate_chextemporal.py](evaluation/evaluate_chextemporal.py))
+
+External test on the public CheXTemporal expert boxes (CHEXTEMPORAL_EVALUATION_REVIEW.md), CheXpert images first
+(MIMIC-CXR and ReXGradient images not available yet).
+
+- Images (2026-12-17, `chextemporal_images`): all 531 CheXpert gold images found (328 raw batch-3 JPGs, 203 lossless
+  transposed NIfTI copies, identical pixels); 1,121 label rows with both images. Box frame: the image resized to a
+  shorter side of 512 px (`short512`; every box inside, boxes reach both edges, e.g. a 624 x 512 canvas for 2828 x
+  2320 images).
+- Items: pair x finding; scored rows: New / Worse (+) and Improved / Resolved with current boxes (-); Stable not scored
+  (a signed change map is zero on a stable finding); reversed prior-only Resolved rows (now New) as a separate subset.
+  CheXpert has 77 patients; per finding the distinct patients with + / - current boxes range from lung opacity
+  (44 / 25) and pleural effusion (40 / 27) down to single patients (enlarged cardiomediastinum, pleural other).
+- Missions: the finding with both directions (main) and the finding with one direction; supports = other patient
+  folds' items of the finding (5 folds of the audit), one item per patient, n 1 / 2 / 4 / 8, 10 support sets per
+  (mission, fold, n); support labels = the boxes, +-0.5 like the ICU ellipses. Controls at n = 4: wrong-finding
+  supports, shuffled masks. Support-free: FSDiff n = 0 and arm A.
+- Measures: the paper's localization family (pixel AUROC, pointing with its random baseline, area-matched IoU, CNR,
+  energy in box) on the evidence of the row's direction (max(+-S, 0)) against the row's boxes on the canvas, plus the
+  area above each head's synthetic-validation threshold; mean over draws per row, then over rows; patient bootstrap;
+  per finding and progression. Provisional implementations on progression-specific boxes: not comparable with the
+  paper's published numbers.
+
 ### Held-out training missions (declared 2026-12-08, [heldout_missions.py](evaluation/heldout_missions.py))
 
 The training curves show the fit (training Dice on training scenes, seen again every epoch, with augmentation

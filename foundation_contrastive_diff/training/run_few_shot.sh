@@ -4,7 +4,7 @@
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
 #   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | support_sets | heldout
-#   | curves | icu_breakdown | val_sweep | sign_audit
+#   | chextemporal | curves | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -227,6 +227,18 @@ case "$stage" in
     python -u -m evaluation.icu_support_sets --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
       --work_dir "${SETS_WORK:-$(dirname "$RUN")/support_sets_work}" --workers "${WORKERS:-16}" --output "$out" "$@"
     publish "$out" "Few-shot ICU random support sets" ;;
+  chextemporal)
+    # CheXTemporal gold (CheXpert images first): few-shot supports from other patient folds' expert boxes, the paper's
+    # localization measures (pixel AUROC, pointing, area-matched IoU, CNR, energy in box). Needs the audit and
+    # images.jsonl of prepare_chextemporal / chextemporal_images in CHEXTEMPORAL_WORK; panels (CheXpert X-rays) go
+    # there too with --panels N, never into the repository. Published like review (aggregates only).
+    review_inputs
+    W="${CHEXTEMPORAL_WORK:-/cs/labs/josko/sahar_aharon/chextemporal_work}"
+    out="review_outputs/few_shot_chextemporal_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.evaluate_chextemporal --audit "$W/audit" --images "$W/images/images.jsonl" \
+      --runs_root "$(dirname "$RUN")" --arm_a_checkpoint "$ARM_A" --workers "${WORKERS:-16}" \
+      --panels_dir "$W/panels" --output "$out" "$@"
+    publish "$out" "Few-shot CheXTemporal gold evaluation" ;;
   heldout)
     # Held-out training missions (plan section 6): heads of several runs (--heads label=<run name>:<head> ...) on
     # fixed episodes of their own training missions, drawn from their training scenes (seen) and from scenes of

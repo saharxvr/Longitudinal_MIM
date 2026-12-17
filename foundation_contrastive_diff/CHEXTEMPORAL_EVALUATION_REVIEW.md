@@ -413,3 +413,16 @@ Remaining execution gates: authorized parent images, verified box geometry, curr
 trained checkpoint location, and access to their model/outputs for the direct
 comparison. BioViL-T can be evaluated first once images and geometry are ready;
 it must remain labelled as the pretrained baseline, not Prog-JEPA.
+
+## 7. Status 2026-12-17: CheXpert gate passed
+
+- Images: all 531 CheXpert gold images are available on the lab file system
+  ([chextemporal_images.py](evaluation/chextemporal_images.py)); 328 raw JPGs and
+  203 transposed NIfTI copies whose pixels equal the raw JPGs. MIMIC-CXR (316) and
+  ReXGradient (156) images are not available yet.
+- Geometry: CheXpert boxes are in the image resized to a 512 px shorter side
+  (every one of 1,901 boxes inside, boxes reaching both image edges; no other
+  frame fits). Overlays for a check by eye are in the campus work folder.
+- The few-shot evaluation runs on CheXpert only for now
+  ([evaluate_chextemporal.py](evaluation/evaluate_chextemporal.py), `chextemporal`
+  stage of `training/run_few_shot.sh`; FEW_SHOT_DIFF_PLAN.md section 6).
