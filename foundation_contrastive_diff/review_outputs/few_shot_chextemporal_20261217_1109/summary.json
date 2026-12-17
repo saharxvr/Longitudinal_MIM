@@ -1,0 +1,7532 @@
+{
+ "meta": {
+  "items": 514,
+  "rows": 577,
+  "rows_original": 530,
+  "rows_reversed": 47,
+  "patients": 71,
+  "sources": [
+   "chexpert"
+  ],
+  "frame": "short512",
+  "draws": 10,
+  "n_values": [
+   1,
+   2,
+   4,
+   8
+  ],
+  "control_n": 4,
+  "bootstrap": 1000,
+  "manifest_sha256": "227829e22e8919574e4b3ad96022bafc370aafcdc0d9fd966b50261684b58c71",
+  "unavailable": [
+   {
+    "mission": "+",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "+",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "+",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "enlarged cardiomediastinum",
+    "n": 1,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "enlarged cardiomediastinum",
+    "n": 2,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "enlarged cardiomediastinum",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 2
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 2,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 2,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 4,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "pleural other",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "+",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 0
+   },
+   {
+    "mission": "+",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "+",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "+",
+    "finding": "pneumonia",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "+",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "cardiomegaly",
+    "n": 2,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "cardiomegaly",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "cardiomegaly",
+    "n": 4,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "consolidation",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "-",
+    "finding": "consolidation",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "-",
+    "finding": "enlarged cardiomediastinum",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 2,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 2,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "-",
+    "finding": "pleural other",
+    "n": 1,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pleural other",
+    "n": 2,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pleural other",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pleural other",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 0
+   },
+   {
+    "mission": "-",
+    "finding": "pneumonia",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pneumonia",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "-",
+    "finding": "pneumothorax",
+    "n": 8,
+    "fold": 0
+   },
+   {
+    "mission": "-",
+    "finding": "pneumothorax",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pneumothorax",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "-",
+    "finding": "pneumothorax",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "-",
+    "finding": "pneumothorax",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "main",
+    "finding": "cardiomegaly",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "main",
+    "finding": "enlarged cardiomediastinum",
+    "n": 4,
+    "fold": 3
+   },
+   {
+    "mission": "main",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "main",
+    "finding": "enlarged cardiomediastinum",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "lung lesion",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "main",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 3
+   },
+   {
+    "mission": "main",
+    "finding": "lung lesion",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "pleural other",
+    "n": 2,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "pleural other",
+    "n": 4,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "pleural other",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "pleural other",
+    "n": 4,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "pleural other",
+    "n": 8,
+    "fold": 4
+   },
+   {
+    "mission": "main",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 0
+   },
+   {
+    "mission": "main",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 1
+   },
+   {
+    "mission": "main",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 2
+   },
+   {
+    "mission": "main",
+    "finding": "pneumonia",
+    "n": 8,
+    "fold": 3
+   }
+  ],
+  "thresholds": {
+   "r7_fsdiff": 0.1,
+   "r7_fsdiff_n0": 0.05,
+   "r7_dcama": 0.2,
+   "r7_memory": 0.1,
+   "arm_a_supervised": 0.4
+  }
+ },
+ "results": {
+  "tables": {
+   "original|main": {
+    "r7_fsdiff|n1": {
+     "pixel_auroc": {
+      "mean": 0.6482903279072021,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.6316675645534322,
+       0.6644071154028117
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3190350713143128,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.2439729748132376,
+       0.3898803207855028
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.14698161405185486,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.11646676658980797,
+       0.17665827225938832
+      ]
+     },
+     "cnr": {
+      "mean": 0.4482425298895482,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.394423218510042,
+       0.5078318782650024
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.27170723542317254,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.19970453217626646,
+       0.3408058103327727
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.048527145576890515,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.043357819372672524,
+       0.05463361671654982
+      ]
+     },
+     "draw_sd_auroc": 0.0038541556283305423
+    },
+    "r7_fsdiff|n2": {
+     "pixel_auroc": {
+      "mean": 0.6542538273301861,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.6365186722927382,
+       0.6714135519596368
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.34345364034364545,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.2556201443775134,
+       0.42445239816368663
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1597191653904722,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.12591816218863192,
+       0.19125158440193932
+      ]
+     },
+     "cnr": {
+      "mean": 0.485374607626548,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.4285929313885711,
+       0.5513166174425072
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.29032437611840567,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.2129507896030697,
+       0.36447913285413946
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.040665267403407375,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.03511456811640085,
+       0.048255645883133816
+      ]
+     },
+     "draw_sd_auroc": 0.007435094774040248
+    },
+    "r7_fsdiff|n4": {
+     "pixel_auroc": {
+      "mean": 0.6488980091036015,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.6288824261137518,
+       0.6673546594687447
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3511959530569313,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.2605110523461282,
+       0.43610645629744144
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.160387209469085,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.12353112431642334,
+       0.19548654714842245
+      ]
+     },
+     "cnr": {
+      "mean": 0.5165738044383181,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.4611353181436717,
+       0.5875524782515259
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2908301077366366,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.20996258220153782,
+       0.36865967576627606
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04255684100768137,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.037471672902865204,
+       0.049559669149199286
+      ]
+     },
+     "draw_sd_auroc": 0.013039624390779683
+    },
+    "r7_fsdiff|n8": {
+     "pixel_auroc": {
+      "mean": 0.6433060901535288,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.6215185600281989,
+       0.6638882118604233
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.34594461208190713,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.2624067529766932,
+       0.4226318806698556
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15956553936446913,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.12359812834016069,
+       0.19020546020993512
+      ]
+     },
+     "cnr": {
+      "mean": 0.553639877539061,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.47736413363989066,
+       0.6416071395153741
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.27932090720343633,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.20215658166196487,
+       0.34991899733375176
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04027571779181265,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.03470633927877986,
+       0.04803230844043927
+      ]
+     },
+     "draw_sd_auroc": 0.005529625651565925
+    },
+    "r7_dcama|n1": {
+     "pixel_auroc": {
+      "mean": 0.6367998352287898,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.6201498468853246,
+       0.65318339804029
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.28830198063354767,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.21319129592941383,
+       0.35956550535021764
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13993335960547423,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.1088654425821826,
+       0.17003261655950935
+      ]
+     },
+     "cnr": {
+      "mean": 0.43193838069999524,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.383078267514859,
+       0.486175962262326
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.24841046252142335,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.18289031007504664,
+       0.311636732730214
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04848908249668709,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.04164710021508836,
+       0.05551253537102116
+      ]
+     },
+     "draw_sd_auroc": 0.005148965967826783
+    },
+    "r7_dcama|n2": {
+     "pixel_auroc": {
+      "mean": 0.6451008608888145,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.6261595007197863,
+       0.6633907017973854
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3189495330482189,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.24318739071945442,
+       0.38961864305872834
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15221825053720878,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.11925960239208104,
+       0.18456155218590964
+      ]
+     },
+     "cnr": {
+      "mean": 0.4742994190766011,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.4180048848989594,
+       0.535613327273238
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.26820393537560716,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.1994961377999921,
+       0.3362530640867812
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04380289460086303,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.036606001446251084,
+       0.052569171756882416
+      ]
+     },
+     "draw_sd_auroc": 0.007884656391966635
+    },
+    "r7_dcama|n4": {
+     "pixel_auroc": {
+      "mean": 0.6435632455166082,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.6226622680479357,
+       0.6638904688936427
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3236465650802899,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.2472188270583453,
+       0.40043670162672823
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15372932444455986,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.11838166319359412,
+       0.1885231605502027
+      ]
+     },
+     "cnr": {
+      "mean": 0.5108804024867477,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.4469894716310792,
+       0.5793941881190717
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2621380577257656,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.1921519487792449,
+       0.33441860089000813
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04548054810708037,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.03908039979414301,
+       0.053474406583777806
+      ]
+     },
+     "draw_sd_auroc": 0.008569581657865363
+    },
+    "r7_dcama|n8": {
+     "pixel_auroc": {
+      "mean": 0.6418782172467941,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.6162864655686164,
+       0.6641155427105473
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.30642561463068224,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.22471934302388302,
+       0.3760761991441909
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1534708594847172,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.11436386893705165,
+       0.18923192644091558
+      ]
+     },
+     "cnr": {
+      "mean": 0.5432314702568758,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.46904692870769926,
+       0.6249557644504437
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2482979808865327,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.17223497937707022,
+       0.3169936656998783
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04516916224586612,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.038669574641878486,
+       0.05439882688997172
+      ]
+     },
+     "draw_sd_auroc": 0.006399601973552814
+    },
+    "r7_memory|n1": {
+     "pixel_auroc": {
+      "mean": 0.6355754371472907,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.6182014149177045,
+       0.6518149382647073
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.29198345252512026,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.2215076880810415,
+       0.35983478011452624
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.14255717638203513,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.11131479229965009,
+       0.17167354562410628
+      ]
+     },
+     "cnr": {
+      "mean": 0.453660458270619,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.39972182183859245,
+       0.5140005756214188
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.24655880349234388,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.18366342062570623,
+       0.3081839481671144
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05786813641016401,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.05190706787638682,
+       0.06477768662337476
+      ]
+     },
+     "draw_sd_auroc": 0.005617437931286354
+    },
+    "r7_memory|n2": {
+     "pixel_auroc": {
+      "mean": 0.6396987310680261,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.621723740770691,
+       0.656708742338797
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3023096515714712,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.2332406995206045,
+       0.36785633650277466
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1507581110987456,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.11919365174367003,
+       0.1810229544625176
+      ]
+     },
+     "cnr": {
+      "mean": 0.49317471986954686,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.43194155813306306,
+       0.5621518137471136
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.25581972740663256,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.19143609986420426,
+       0.3201744442092499
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05290557156222776,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.04634027375283948,
+       0.06147609054816016
+      ]
+     },
+     "draw_sd_auroc": 0.009328179036432122
+    },
+    "r7_memory|n4": {
+     "pixel_auroc": {
+      "mean": 0.6377723160793086,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.6172328810408254,
+       0.6571592595878971
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3013517520229842,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.22533240674792882,
+       0.3758626626814202
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15296552828002902,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.1199339846192159,
+       0.1851862589894235
+      ]
+     },
+     "cnr": {
+      "mean": 0.49496724024341904,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.43119515323698615,
+       0.5634381931355943
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2594388709546617,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.19061373271688561,
+       0.3283376422155123
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04913521493463276,
+      "rows": 521,
+      "patients": 68,
+      "ci95": [
+       0.04339852993399996,
+       0.056861154249759266
+      ]
+     },
+     "draw_sd_auroc": 0.007431849899822098
+    },
+    "r7_memory|n8": {
+     "pixel_auroc": {
+      "mean": 0.639824539967808,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.6185899055620196,
+       0.6605853847479964
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.29215625803349615,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.21943532572318547,
+       0.3585624858759542
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15156163619610635,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.11913925636420293,
+       0.18019643116650538
+      ]
+     },
+     "cnr": {
+      "mean": 0.5380229054964347,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.4604144618456192,
+       0.6219404254135414
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2510648436437111,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.18369648110451386,
+       0.31531219786716425
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04482599314906341,
+      "rows": 488,
+      "patients": 66,
+      "ci95": [
+       0.03845099993388835,
+       0.05365186600803703
+      ]
+     },
+     "draw_sd_auroc": 0.004886014016787099
+    },
+    "r7_fsdiff_n0|n0": {
+     "pixel_auroc": {
+      "mean": 0.6362152677127509,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.610606091599067,
+       0.6598167945291059
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3219145431561743,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.2411581673760259,
+       0.39686841855810623
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1593863707743578,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.1218017050227242,
+       0.19458837269984186
+      ]
+     },
+     "cnr": {
+      "mean": 0.386663271173081,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.34305782119538686,
+       0.44489787074380616
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2871345198511821,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.2102519182196347,
+       0.3548409567929356
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.029525853402649016,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.02487499775023172,
+       0.034594637081070204
+      ]
+     }
+    },
+    "arm_a_supervised|n0": {
+     "pixel_auroc": {
+      "mean": 0.6922585635480146,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.6636907937043892,
+       0.7238784214787868
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.33489855531358537,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.24195798666194113,
+       0.4285595581891026
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17552388527171237,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.12675984986843647,
+       0.22209019951161413
+      ]
+     },
+     "cnr": {
+      "mean": 0.68654788463771,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.5967972372288333,
+       0.8002649158514026
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.27059484566358166,
+      "rows": 527,
+      "patients": 68,
+      "ci95": [
+       0.1908188213257703,
+       0.34285841452359433
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.10105984126992736,
+      "rows": 530,
+      "patients": 68,
+      "ci95": [
+       0.08493898120445359,
+       0.11995853197852181
+      ]
+     }
+    },
+    "random_pointing": {
+     "mean": 0.09903001549471975,
+     "rows": 530,
+     "patients": 68
+    }
+   },
+   "original|+": {
+    "r7_fsdiff|n1": {
+     "pixel_auroc": {
+      "mean": 0.7284070744412267,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.7072120884868673,
+       0.7513579639926955
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.39595949833604127,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.32019865576895495,
+       0.47045606079694025
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.19432723450909856,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.1577453436856155,
+       0.23109072728504063
+      ]
+     },
+     "cnr": {
+      "mean": 0.5878784092103713,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.510305545045444,
+       0.67078316900545
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.32107962768419707,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.24518986498115466,
+       0.39799383079513445
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07337668192404041,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.06462837262339599,
+       0.08527779174452639
+      ]
+     },
+     "draw_sd_auroc": 0.015847269465770978
+    },
+    "r7_fsdiff|n2": {
+     "pixel_auroc": {
+      "mean": 0.7629689575307188,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.7408490692161829,
+       0.78632797837525
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.4038881807050122,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.3230360716209486,
+       0.4847714647451427
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.20975937712697212,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.17006185644022206,
+       0.25034312116561025
+      ]
+     },
+     "cnr": {
+      "mean": 0.6756288610438367,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.5797459315846165,
+       0.7796304210453416
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.32252057177935806,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.24267798233781515,
+       0.4026253592840238
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07341147535527728,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.06549555269172332,
+       0.08482133325465126
+      ]
+     },
+     "draw_sd_auroc": 0.010604974360339083
+    },
+    "r7_fsdiff|n4": {
+     "pixel_auroc": {
+      "mean": 0.806110276540179,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.788329024152298,
+       0.8269663041698126
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.42886981099534977,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.3367453499875691,
+       0.5190993212412411
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.23084540476780221,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.18153816411063797,
+       0.2794126849508212
+      ]
+     },
+     "cnr": {
+      "mean": 0.7631930308312808,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.6726140176187038,
+       0.8799422728353655
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.33101589453440866,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.2441294020725651,
+       0.41637954055137366
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.0775071580737431,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.06685976530402289,
+       0.09000837242509996
+      ]
+     },
+     "draw_sd_auroc": 0.012965971787336716
+    },
+    "r7_fsdiff|n8": {
+     "pixel_auroc": {
+      "mean": 0.8227066177827231,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.8010546156096244,
+       0.8452746576176263
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.4205815570562434,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.332266734590202,
+       0.5125979032109012
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.2313196258417482,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.18358490451709367,
+       0.281756322089685
+      ]
+     },
+     "cnr": {
+      "mean": 0.8138964960600765,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.6874872605190168,
+       0.9410707939228737
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.3180553003229004,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.23290593552850755,
+       0.4094098271351025
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06708242329631804,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.05932420318485178,
+       0.07778722791011908
+      ]
+     },
+     "draw_sd_auroc": 0.0036461453491391624
+    },
+    "r7_dcama|n1": {
+     "pixel_auroc": {
+      "mean": 0.728208216936655,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.7025290784100017,
+       0.7504090666268849
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.35457571563631796,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.2790408822267982,
+       0.4277471326640055
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17936793330142045,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.14187828975075759,
+       0.21438001539255472
+      ]
+     },
+     "cnr": {
+      "mean": 0.5725525271892569,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.4851547987069429,
+       0.6629767129604903
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.3013926328706412,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.2275999368423865,
+       0.3740338171585325
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07903185596912578,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.06713470431903523,
+       0.09187135750240528
+      ]
+     },
+     "draw_sd_auroc": 0.013067512839398158
+    },
+    "r7_dcama|n2": {
+     "pixel_auroc": {
+      "mean": 0.753639079856757,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.7301319395025899,
+       0.774999185963856
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3704324044271514,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.28836209134606544,
+       0.4486133862661961
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1922189562961885,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.15145133958557194,
+       0.23076793086518158
+      ]
+     },
+     "cnr": {
+      "mean": 0.645684655505912,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.5495512531702331,
+       0.7380959784294688
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.309065615003788,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.23317529413700858,
+       0.3828125490495771
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.0784633048189051,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.0705330388965722,
+       0.08932139840527738
+      ]
+     },
+     "draw_sd_auroc": 0.013861821791075417
+    },
+    "r7_dcama|n4": {
+     "pixel_auroc": {
+      "mean": 0.7760761339490158,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.7558956408874284,
+       0.7970361380730713
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3925850356908049,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.30550305920861354,
+       0.47362803022404537
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.2092727642969082,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.16436171301127497,
+       0.25122269352037946
+      ]
+     },
+     "cnr": {
+      "mean": 0.7104259627089438,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.6188714487640274,
+       0.8079720671031191
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.3120738343089678,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.23197064604051532,
+       0.38992759407533356
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.08060444939612967,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.07157840601927361,
+       0.09333222826506436
+      ]
+     },
+     "draw_sd_auroc": 0.012106614136816409
+    },
+    "r7_dcama|n8": {
+     "pixel_auroc": {
+      "mean": 0.7768640007490537,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.7530469917469955,
+       0.8008893446343942
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.37129076204769995,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.2820944372649723,
+       0.4638183088272639
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.20015820141701246,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.15374842638479105,
+       0.24741678475123446
+      ]
+     },
+     "cnr": {
+      "mean": 0.7089567307225016,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.6029235597386807,
+       0.8170896728658856
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.30195114204220713,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.21846620958175078,
+       0.39347281448347504
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06512243416277914,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.05565395001950193,
+       0.07833199323963771
+      ]
+     },
+     "draw_sd_auroc": 0.008163927603810682
+    },
+    "r7_memory|n1": {
+     "pixel_auroc": {
+      "mean": 0.7011366049802115,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.6740164426446107,
+       0.7260010888416245
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3511153549298514,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.2796170230421005,
+       0.4184482501698385
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1653456490886635,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.13481038922448602,
+       0.19396898490252745
+      ]
+     },
+     "cnr": {
+      "mean": 0.5572785652740938,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.4681014062631022,
+       0.6511783397965647
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.28056195422040536,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.2133068777828235,
+       0.34419209765588116
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.09272963661445006,
+      "rows": 320,
+      "patients": 64,
+      "ci95": [
+       0.08041427250106574,
+       0.10731639331449061
+      ]
+     },
+     "draw_sd_auroc": 0.015340084431636241
+    },
+    "r7_memory|n2": {
+     "pixel_auroc": {
+      "mean": 0.7206165610318861,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.692701031820972,
+       0.7466804333702063
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.36528488053003405,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.28896062197846456,
+       0.43491933752775774
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1770249832557526,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.14629745439314654,
+       0.20561209437333636
+      ]
+     },
+     "cnr": {
+      "mean": 0.6136397928540449,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.51782263359364,
+       0.7135613858511489
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.29345697906682994,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.22021904228771882,
+       0.361634731878718
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.08187319327729838,
+      "rows": 318,
+      "patients": 64,
+      "ci95": [
+       0.07337483071632207,
+       0.09520570848457706
+      ]
+     },
+     "draw_sd_auroc": 0.02118926129021503
+    },
+    "r7_memory|n4": {
+     "pixel_auroc": {
+      "mean": 0.7438691441242344,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.7202731119585553,
+       0.7680687189340712
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3680263945918621,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.2883201718926679,
+       0.4409750524870194
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1914059833022766,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.15487366458378568,
+       0.22525966607273382
+      ]
+     },
+     "cnr": {
+      "mean": 0.6611495230229998,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.5742544118163567,
+       0.7669614296942615
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.30171511306629384,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.22696785419190885,
+       0.37163993110123394
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.08178022495508054,
+      "rows": 312,
+      "patients": 64,
+      "ci95": [
+       0.0679931844285123,
+       0.09685633663199811
+      ]
+     },
+     "draw_sd_auroc": 0.01978653432043793
+    },
+    "r7_memory|n8": {
+     "pixel_auroc": {
+      "mean": 0.7457107289744171,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.713319719771409,
+       0.7765379500331094
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3633455958540788,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.2840217795056856,
+       0.43774105234727534
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.18573783500765986,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.15212698987559337,
+       0.21684946035595198
+      ]
+     },
+     "cnr": {
+      "mean": 0.6552338440088492,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.5376391968365304,
+       0.7729484235933043
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.29903213599747647,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.2244126259504727,
+       0.3770692014471995
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06427321791325535,
+      "rows": 298,
+      "patients": 63,
+      "ci95": [
+       0.05532464928030942,
+       0.07576120240855103
+      ]
+     },
+     "draw_sd_auroc": 0.015168608005156544
+    },
+    "r7_fsdiff_n0|n0": {
+     "pixel_auroc": {
+      "mean": 0.6607003304560003,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.6356081437591226,
+       0.6910609438494526
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.35139104689903605,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.26974675136332876,
+       0.42983836773948786
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17266508755536014,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.1366372460871723,
+       0.20793068273423945
+      ]
+     },
+     "cnr": {
+      "mean": 0.36329255787117426,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.31207539399888806,
+       0.43877155418509795
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.31930387025251517,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.24288533296397713,
+       0.39502966690926167
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.027597852560892894,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.02216217694226273,
+       0.03426668985473581
+      ]
+     }
+    },
+    "arm_a_supervised|n0": {
+     "pixel_auroc": {
+      "mean": 0.711031428658328,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.673987284449775,
+       0.7542292948227054
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3483563279389634,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.24728501009875425,
+       0.45263334732501626
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.19601115264867708,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.14312664957598764,
+       0.2491397646814868
+      ]
+     },
+     "cnr": {
+      "mean": 0.7526648962329906,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.6504134625789166,
+       0.9065249046310354
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.27832653624486586,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.19907050473011903,
+       0.3567299867598293
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.10745196607529907,
+      "rows": 321,
+      "patients": 64,
+      "ci95": [
+       0.08605934352832657,
+       0.13344245577534816
+      ]
+     }
+    },
+    "random_pointing": {
+     "mean": 0.10086298546757277,
+     "rows": 321,
+     "patients": 64
+    }
+   },
+   "original|-": {
+    "r7_fsdiff|n1": {
+     "pixel_auroc": {
+      "mean": 0.7361607053301154,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.7036050538296679,
+       0.7656102986340618
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.31350250444197586,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.21723863458644155,
+       0.40673039769218156
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1721768022182984,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.12003584189902879,
+       0.21940831624645768
+      ]
+     },
+     "cnr": {
+      "mean": 0.5690453492275771,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.4818537315299546,
+       0.6610371306359873
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2652187063422149,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.18012028898057372,
+       0.3427655547339653
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07396333052726597,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.062794489717286,
+       0.0859852801587105
+      ]
+     },
+     "draw_sd_auroc": 0.008867658696170979
+    },
+    "r7_fsdiff|n2": {
+     "pixel_auroc": {
+      "mean": 0.7770558440933957,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.7483152932834757,
+       0.8033893093278232
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3107810010692946,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.21099659441077914,
+       0.39888449616280863
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1762446318856291,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.12257706501071508,
+       0.22415621836012192
+      ]
+     },
+     "cnr": {
+      "mean": 0.5873153476163346,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.5089744331784031,
+       0.6871624572550804
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.26715071222571585,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.18042229224994377,
+       0.34070086473947564
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06915404446572998,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.06206824668565882,
+       0.07740470642895618
+      ]
+     },
+     "draw_sd_auroc": 0.008382600625810059
+    },
+    "r7_fsdiff|n4": {
+     "pixel_auroc": {
+      "mean": 0.8119293317254032,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.7815403579860881,
+       0.8392511563713193
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3266615186615187,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.21104137723783906,
+       0.42740424255723797
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.18541280493483273,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.1285161016005016,
+       0.23496942235862317
+      ]
+     },
+     "cnr": {
+      "mean": 0.648919531630352,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.5445526150852718,
+       0.7946098637961178
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2647337719313322,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.1765137779722075,
+       0.3367520344729527
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06217045724635639,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.05533081074259381,
+       0.0700779570861785
+      ]
+     },
+     "draw_sd_auroc": 0.0078056589913884315
+    },
+    "r7_fsdiff|n8": {
+     "pixel_auroc": {
+      "mean": 0.8325614595079742,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.803318653987135,
+       0.8599208858343388
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3301204819277108,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.22104579630895418,
+       0.4320981922355033
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.19679668324497457,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.13363738594324964,
+       0.25409905543809247
+      ]
+     },
+     "cnr": {
+      "mean": 0.6515908125722389,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.5575810178106266,
+       0.7638749921693851
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.27334269860498805,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.17672939085499756,
+       0.35797536195568075
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05482029641473806,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.04616501629720264,
+       0.0648584319633782
+      ]
+     },
+     "draw_sd_auroc": 0.0025375479640337628
+    },
+    "r7_dcama|n1": {
+     "pixel_auroc": {
+      "mean": 0.7561794368475073,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.7247745950112977,
+       0.7854244467463273
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.31733034276512534,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.22424494070586012,
+       0.4094070237674426
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17855185170709775,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.12637926223816578,
+       0.22787903344363708
+      ]
+     },
+     "cnr": {
+      "mean": 0.569720464407786,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.4770898581735949,
+       0.6715503155320205
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.26786093595085775,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.18794112069184868,
+       0.3381437910324329
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07386602788725817,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.05887246787971987,
+       0.0896512570639057
+      ]
+     },
+     "draw_sd_auroc": 0.012580421857221802
+    },
+    "r7_dcama|n2": {
+     "pixel_auroc": {
+      "mean": 0.7673445902007058,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.7359421273177744,
+       0.7960661345408809
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2997135722313484,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.21322931007245768,
+       0.380608231639364
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1735202092499943,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.12291835990397867,
+       0.218111751606302
+      ]
+     },
+     "cnr": {
+      "mean": 0.5644071446400606,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.4795408950300843,
+       0.6527680347140219
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2544028432155681,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.17609298414920535,
+       0.3219451858186324
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06526073728948226,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.05563623724414833,
+       0.07550292015180192
+      ]
+     },
+     "draw_sd_auroc": 0.011050020324492146
+    },
+    "r7_dcama|n4": {
+     "pixel_auroc": {
+      "mean": 0.7735596904081539,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.7463048019373273,
+       0.802115643168229
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.31233119137397947,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.21320532769641587,
+       0.4010431228104621
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17230202655657356,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.11778714308182452,
+       0.21956278997102974
+      ]
+     },
+     "cnr": {
+      "mean": 0.5760366010694316,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.4879120531637593,
+       0.6805017558060893
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.24912424939170075,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.16503783497584215,
+       0.31992846155030086
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.060216938539476544,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.052690776612140264,
+       0.06804504174733894
+      ]
+     },
+     "draw_sd_auroc": 0.007137284470410158
+    },
+    "r7_dcama|n8": {
+     "pixel_auroc": {
+      "mean": 0.7723938940610917,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.7345894375950972,
+       0.8046220981530895
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.32626489275176185,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.22415726277509082,
+       0.4172330174482391
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1762841521314377,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.11517978839718872,
+       0.23354797997466062
+      ]
+     },
+     "cnr": {
+      "mean": 0.5460671604673059,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.45345211423801673,
+       0.6446398731478349
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2484201053291577,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.15781471518805532,
+       0.32583227490372807
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.045893961177313834,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.03680159339883429,
+       0.0563274886647854
+      ]
+     },
+     "draw_sd_auroc": 0.006237764179133018
+    },
+    "r7_memory|n1": {
+     "pixel_auroc": {
+      "mean": 0.7086048961351326,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.6734237666751357,
+       0.7395328905160311
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2771754241148956,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.18997973005180102,
+       0.3643243003238218
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.16617914201922457,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.11573085703349643,
+       0.2126397789361626
+      ]
+     },
+     "cnr": {
+      "mean": 0.5310469756695694,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.4434552602159708,
+       0.6224994803171172
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.25404664994630155,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.17457024898126117,
+       0.3265032325021925
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07140408777476485,
+      "rows": 207,
+      "patients": 42,
+      "ci95": [
+       0.061151192261398576,
+       0.08166959921909873
+      ]
+     },
+     "draw_sd_auroc": 0.011908935452479265
+    },
+    "r7_memory|n2": {
+     "pixel_auroc": {
+      "mean": 0.7268726503298119,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.6904311900009961,
+       0.7564785276563858
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2844344352017619,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.1991862132794579,
+       0.3623405668373944
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.16759598954659424,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.12022951157485652,
+       0.20855574721601972
+      ]
+     },
+     "cnr": {
+      "mean": 0.5312491600730278,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.4509488113460853,
+       0.6210903944796801
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.25129396674484394,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.1748865071083012,
+       0.317989489502746
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06663452216901433,
+      "rows": 202,
+      "patients": 42,
+      "ci95": [
+       0.05989695857049076,
+       0.07299835090430147
+      ]
+     },
+     "draw_sd_auroc": 0.023063224694712225
+    },
+    "r7_memory|n4": {
+     "pixel_auroc": {
+      "mean": 0.7355773235216168,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.7045637459636479,
+       0.768698039148879
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2829695121695122,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.18707154598901524,
+       0.3709530601740504
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17023531428313107,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.11804464270031412,
+       0.21584304178138805
+      ]
+     },
+     "cnr": {
+      "mean": 0.5420617622870302,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.45238211265815675,
+       0.6479149799825402
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2584468353321028,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.1755716443035505,
+       0.32850792820352104
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06155371822436619,
+      "rows": 185,
+      "patients": 41,
+      "ci95": [
+       0.05518120486537301,
+       0.06863508056904388
+      ]
+     },
+     "draw_sd_auroc": 0.01288798121245761
+    },
+    "r7_memory|n8": {
+     "pixel_auroc": {
+      "mean": 0.7459833892335643,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.7042253165154182,
+       0.7824664600163239
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3088595200398664,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.20273726465017827,
+       0.4099405923412806
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.17998986079764326,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.12166700020381575,
+       0.23421473180787608
+      ]
+     },
+     "cnr": {
+      "mean": 0.5422279118165015,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.45677663672505964,
+       0.6354000008439153
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2775247899944885,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.18426368614675176,
+       0.36486462787517765
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.057544504032672,
+      "rows": 166,
+      "patients": 38,
+      "ci95": [
+       0.04967339791248571,
+       0.06685126801386201
+      ]
+     },
+     "draw_sd_auroc": 0.0069105662086555225
+    },
+    "r7_fsdiff_n0|n0": {
+     "pixel_auroc": {
+      "mean": 0.598609023020966,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.5476525408007286,
+       0.6380791804408474
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2766420182688125,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.1689449619051418,
+       0.3772153219914413
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13899178662745956,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.0904377106844399,
+       0.18213931741685066
+      ]
+     },
+     "cnr": {
+      "mean": 0.42255800308653585,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.36784230384794864,
+       0.48357528605016736
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.23772609172281908,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.15438530027414624,
+       0.31270603496890675
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.032487041298360574,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.02629077486162946,
+       0.03868997285319383
+      ]
+     }
+    },
+    "arm_a_supervised|n0": {
+     "pixel_auroc": {
+      "mean": 0.6634255984742794,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.6332069338433179,
+       0.6968988105431271
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.3142289619511626,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.21223459676054376,
+       0.40496034687447363
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.14405779518556083,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.09899987480132998,
+       0.186922680858046
+      ]
+     },
+     "cnr": {
+      "mean": 0.5835208908411804,
+      "rows": 206,
+      "patients": 42,
+      "ci95": [
+       0.4926651745787632,
+       0.699243792701325
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.2585469200490563,
+      "rows": 206,
+      "patients": 42,
+      "ci95": [
+       0.17527315442827657,
+       0.3314897438944214
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.09124227159277751,
+      "rows": 209,
+      "patients": 42,
+      "ci95": [
+       0.07273196723212759,
+       0.1139792864685373
+      ]
+     }
+    },
+    "random_pointing": {
+     "mean": 0.09621478410100769,
+     "rows": 209,
+     "patients": 42
+    }
+   },
+   "reversed|main": {
+    "r7_fsdiff|n1": {
+     "pixel_auroc": {
+      "mean": 0.6735237547479901,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6122286764001124,
+       0.7149137701526663
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.196048632218845,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.11139436619718307,
+       0.3455544455544455
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1080854241723703,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06465510792763639,
+       0.18820873598507082
+      ]
+     },
+     "cnr": {
+      "mean": 0.5065822222647879,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4037661863095704,
+       0.6500912847434152
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.16419581743777795,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.09635252999429711,
+       0.29503208676931486
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06280972315519578,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.04759310031892699,
+       0.07225881278597636
+      ]
+     },
+     "draw_sd_auroc": 0.02967773579681699
+    },
+    "r7_fsdiff|n2": {
+     "pixel_auroc": {
+      "mean": 0.6723285858601502,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6129277620780336,
+       0.7328160448159988
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.22902534003047575,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.14682194960212205,
+       0.3825371078558465
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13113053592113938,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07890538161439614,
+       0.2292508675879291
+      ]
+     },
+     "cnr": {
+      "mean": 0.5208749417243774,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4261426550422024,
+       0.6984613239024963
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1856617330649978,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.10762305799380097,
+       0.3356927252672849
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.03801747552812331,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.02386657287347361,
+       0.06273436438006855
+      ]
+     },
+     "draw_sd_auroc": 0.028796125541697266
+    },
+    "r7_fsdiff|n4": {
+     "pixel_auroc": {
+      "mean": 0.6597868029280932,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.6009337896433162,
+       0.7248405393528264
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.23043478260869565,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.13112227711655067,
+       0.4000625
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12400678246175546,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.07176153741259139,
+       0.2150112835425098
+      ]
+     },
+     "cnr": {
+      "mean": 0.5691339658109505,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.453390753149494,
+       0.7791750763504934
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.15983406576730733,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.08737151849105015,
+       0.2904314511828646
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.03418743103808159,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.022465743917140877,
+       0.054709401383008
+      ]
+     },
+     "draw_sd_auroc": 0.023366485351087596
+    },
+    "r7_fsdiff|n8": {
+     "pixel_auroc": {
+      "mean": 0.6420066065782767,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.5698990085995127,
+       0.7102258761696421
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.23166666666666663,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.1351862490733877,
+       0.3941897058823528
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12830399027445705,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.07232049199617997,
+       0.22545576325819697
+      ]
+     },
+     "cnr": {
+      "mean": 0.5956019656780657,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.4750821747284798,
+       0.7807363479165746
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.16474713486491577,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08823878425529054,
+       0.3056451361528243
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.03132966986892611,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.017465964742551316,
+       0.05717564581635842
+      ]
+     },
+     "draw_sd_auroc": 0.02061335373165296
+    },
+    "r7_dcama|n1": {
+     "pixel_auroc": {
+      "mean": 0.6484150923202698,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6157047331087395,
+       0.689267271830784
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.1957446808510638,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.12585837438423644,
+       0.3286071428571428
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.10738888923194978,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.0694150789211303,
+       0.1820783362891167
+      ]
+     },
+     "cnr": {
+      "mean": 0.4542033478196817,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.3818369283291997,
+       0.5791087896540951
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.16650288466696392,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.10657769572821214,
+       0.2779262595772023
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06919175263601615,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.049289656863235186,
+       0.08132250046917831
+      ]
+     },
+     "draw_sd_auroc": 0.0400700391634801
+    },
+    "r7_dcama|n2": {
+     "pixel_auroc": {
+      "mean": 0.6792087864166076,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6308523509061346,
+       0.7250431585810665
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.23829787234042552,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.15116149870801032,
+       0.3858630952380951
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12582156343893316,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08439141427576627,
+       0.20535035138735236
+      ]
+     },
+     "cnr": {
+      "mean": 0.5308069117706273,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4284471841563463,
+       0.7189120405153229
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17218278401971554,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.11734693932668884,
+       0.2731197289134699
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.04500849026103598,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.030271036368868968,
+       0.07189799143300576
+      ]
+     },
+     "draw_sd_auroc": 0.03691876744102301
+    },
+    "r7_dcama|n4": {
+     "pixel_auroc": {
+      "mean": 0.6757474002455698,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.6157917368454038,
+       0.7218321661734077
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.18478260869565216,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.09198658536585366,
+       0.3312544642857143
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11190987181118386,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.0657658957151811,
+       0.19058711171895493
+      ]
+     },
+     "cnr": {
+      "mean": 0.5461258715013245,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.44509047505071203,
+       0.69107666572514
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.13986741827425153,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.08174728573027083,
+       0.23440256957223973
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.047348611978846475,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.03523936950622316,
+       0.06213853289640374
+      ]
+     },
+     "draw_sd_auroc": 0.02727481789529228
+    },
+    "r7_dcama|n8": {
+     "pixel_auroc": {
+      "mean": 0.684873716962993,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6131977841481754,
+       0.731318078543964
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.1968,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09564306134603931,
+       0.3714143010752688
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11941383423853845,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.07001251867185855,
+       0.19946078040807255
+      ]
+     },
+     "cnr": {
+      "mean": 0.6090440552771835,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.47404228792845715,
+       0.7793700547905101
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.15237833494378272,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08770986853333926,
+       0.2696399256319936
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05058113855075429,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.03639647173176533,
+       0.07296001355703935
+      ]
+     },
+     "draw_sd_auroc": 0.023861731630071506
+    },
+    "r7_memory|n1": {
+     "pixel_auroc": {
+      "mean": 0.6364836772216533,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.5892083756891564,
+       0.6729485126680309
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.13617021276595745,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06944166666666667,
+       0.255924688057041
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.09507105628624861,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06006484725037736,
+       0.15829758195064492
+      ]
+     },
+     "cnr": {
+      "mean": 0.4522893278375859,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.3728430099846366,
+       0.5883369410214683
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.13120639252494834,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07860381772449758,
+       0.22228094520219607
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.0783201675520585,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06120445506939109,
+       0.09287301760639212
+      ]
+     },
+     "draw_sd_auroc": 0.027597925461200216
+    },
+    "r7_memory|n2": {
+     "pixel_auroc": {
+      "mean": 0.6448980262267924,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.600140567031718,
+       0.7069014434010908
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.16170212765957445,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07108928571428572,
+       0.3184605263157895
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11325518208387424,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06803287585233705,
+       0.19698161805253317
+      ]
+     },
+     "cnr": {
+      "mean": 0.5087155603764374,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4015355156819357,
+       0.7149568219746959
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1488214658925622,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08774953812927992,
+       0.26064167508237945
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.053964157831279315,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.03648045915154328,
+       0.08507288583408987
+      ]
+     },
+     "draw_sd_auroc": 0.035620028512686544
+    },
+    "r7_memory|n4": {
+     "pixel_auroc": {
+      "mean": 0.6560674035791368,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.5992187721762172,
+       0.6993262098822031
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.1760869565217391,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.0721974885844749,
+       0.34838954056695987
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.10705543471705195,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.06473711439263839,
+       0.17924240329608343
+      ]
+     },
+     "cnr": {
+      "mean": 0.5297768197817154,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.4305659706355009,
+       0.6673458514136249
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.13484669572098845,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.08173348038515482,
+       0.22690595406568545
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05297277975822058,
+      "rows": 46,
+      "patients": 20,
+      "ci95": [
+       0.039980638720971844,
+       0.06807282981087057
+      ]
+     },
+     "draw_sd_auroc": 0.021665497346913646
+    },
+    "r7_memory|n8": {
+     "pixel_auroc": {
+      "mean": 0.6698376308959693,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.5933163396224549,
+       0.7190396677057216
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.17333333333333334,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09053893178893181,
+       0.3187620192307692
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11481955638533164,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.06960524455748326,
+       0.19492867188731153
+      ]
+     },
+     "cnr": {
+      "mean": 0.5746141266223506,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.4371528355533979,
+       0.7505697016972029
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1523179641126656,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09221815498128691,
+       0.2568368484269421
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.046448374818764016,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.03397741979509232,
+       0.0680998996326411
+      ]
+     },
+     "draw_sd_auroc": 0.030200352323481
+    },
+    "r7_fsdiff_n0|n0": {
+     "pixel_auroc": {
+      "mean": 0.6382699945026059,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.577287685288327,
+       0.7413767516004632
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.1702127659574468,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08695652173913043,
+       0.3103448275862069
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11147172721443332,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.05496985048664965,
+       0.21551860177635804
+      ]
+     },
+     "cnr": {
+      "mean": 0.37254115914793534,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.27966246354221047,
+       0.5821654325133634
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17224894955188616,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08709367998522546,
+       0.32622745087917443
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.02361314881418179,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.013676545434757966,
+       0.04058615070795063
+      ]
+     }
+    },
+    "arm_a_supervised|n0": {
+     "pixel_auroc": {
+      "mean": 0.6819257969758757,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6220603405015022,
+       0.74950144729639
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.26029732882811696,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.14338890514426558,
+       0.4553868005024021
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12561499371880958,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06475178842357537,
+       0.24726700869937793
+      ]
+     },
+     "cnr": {
+      "mean": 0.6379349142363436,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.43834594658989773,
+       0.9830084490188696
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.12363712375454466,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06686314522904593,
+       0.24357078405280683
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.09643523908089251,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06346379407930683,
+       0.147961565977262
+      ]
+     }
+    },
+    "random_pointing": {
+     "mean": 0.04922019439336418,
+     "rows": 47,
+     "patients": 21
+    }
+   },
+   "reversed|+": {
+    "r7_fsdiff|n1": {
+     "pixel_auroc": {
+      "mean": 0.6970439152642071,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.635989474593957,
+       0.7531662648743489
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.21063829787234048,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.12133191489361703,
+       0.3764819004524887
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13005956612072286,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07901399322496805,
+       0.22053043456613525
+      ]
+     },
+     "cnr": {
+      "mean": 0.575318849990984,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.46146809222392055,
+       0.7529977918801878
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17195970919743944,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.10240482509299996,
+       0.30524920053403
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.060033071134670685,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.047352259590281595,
+       0.07851745920004022
+      ]
+     },
+     "draw_sd_auroc": 0.01882139082893043
+    },
+    "r7_fsdiff|n2": {
+     "pixel_auroc": {
+      "mean": 0.7294822308131895,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6789719070435946,
+       0.7864162370639172
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.20790273556231004,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.12393500643500642,
+       0.3603773041474654
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13929359244849968,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08410582823099988,
+       0.23913282557411888
+      ]
+     },
+     "cnr": {
+      "mean": 0.6301149692625624,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.5119326866152324,
+       0.8036490506820473
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1823307965224593,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.10878494259310363,
+       0.3217322578571949
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.057043386549946264,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.044232399885519434,
+       0.07800761867542806
+      ]
+     },
+     "draw_sd_auroc": 0.020005631186215417
+    },
+    "r7_fsdiff|n4": {
+     "pixel_auroc": {
+      "mean": 0.763731684477546,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.706810342613322,
+       0.8125473478018751
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2365079365079365,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.14666379310344826,
+       0.3980102040816327
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1433303229421999,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08025931646055369,
+       0.2629061103352049
+      ]
+     },
+     "cnr": {
+      "mean": 0.6819806559022197,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.5604441165370949,
+       0.9328566402170895
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17249481313319037,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09554787187316352,
+       0.31920240612222944
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.061065025419765766,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.04359897165775594,
+       0.09386271074133218
+      ]
+     },
+     "draw_sd_auroc": 0.02593831605412195
+    },
+    "r7_fsdiff|n8": {
+     "pixel_auroc": {
+      "mean": 0.795168423042733,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.7402825772239826,
+       0.8382545806360782
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.2511111111111111,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.13283432539682538,
+       0.4781361607142857
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.15373315067914617,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08619862546930888,
+       0.2775084971561548
+      ]
+     },
+     "cnr": {
+      "mean": 0.76678440696808,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6229833051696492,
+       1.0322780877301376
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17314679122550225,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.0918761312278064,
+       0.3197233858241407
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.057924636796204854,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.03896875750232017,
+       0.09363550255181222
+      ]
+     },
+     "draw_sd_auroc": 0.015896956558586986
+    },
+    "r7_dcama|n1": {
+     "pixel_auroc": {
+      "mean": 0.696750098755721,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6395144337358665,
+       0.7362249001506994
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.19574468085106378,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.12285175202156333,
+       0.3241594827586206
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11884485443120167,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07872276057422177,
+       0.19700082444209044
+      ]
+     },
+     "cnr": {
+      "mean": 0.53580252141771,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4283239256020102,
+       0.6548109799295365
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.15859086964956454,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.1013987635609969,
+       0.2684141929416551
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.0672884434886351,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.04995609123717797,
+       0.08600644609566632
+      ]
+     },
+     "draw_sd_auroc": 0.018446607374841717
+    },
+    "r7_dcama|n2": {
+     "pixel_auroc": {
+      "mean": 0.711712694214622,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6474448365291892,
+       0.7551814154599679
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.23768824015184598,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.14903337347018372,
+       0.39445892951775297
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1301873028087616,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08713901190546969,
+       0.20894638608428776
+      ]
+     },
+     "cnr": {
+      "mean": 0.6132122264124313,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.5049164060543342,
+       0.7209248167347093
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17602295513426633,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.11555359428968225,
+       0.28657507822013867
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.061982769303208285,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.04758687054461658,
+       0.08063196500822822
+      ]
+     },
+     "draw_sd_auroc": 0.017718872710721933
+    },
+    "r7_dcama|n4": {
+     "pixel_auroc": {
+      "mean": 0.7295424259025143,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6535749466883265,
+       0.7799626542082971
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.22594017094017096,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.1230063406126231,
+       0.4103557810723758
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12954112947619797,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.07648116764576761,
+       0.2226528451691584
+      ]
+     },
+     "cnr": {
+      "mean": 0.640883692041491,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.5280653352898527,
+       0.8562767740893793
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.16787744753473055,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09968364800303331,
+       0.2902148269874129
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06418942634749306,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.048919022439693746,
+       0.09230037198057615
+      ]
+     },
+     "draw_sd_auroc": 0.023547316819651172
+    },
+    "r7_dcama|n8": {
+     "pixel_auroc": {
+      "mean": 0.7349322867775661,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6578566908026489,
+       0.7885538004421699
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.25555555555555554,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.13,
+       0.4846527777777778
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13662888506582552,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08718674434411784,
+       0.22779801937359762
+      ]
+     },
+     "cnr": {
+      "mean": 0.6974114540531567,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.5570911223352714,
+       0.9234903330653904
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17384865148400216,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09847491486309662,
+       0.3224830848832349
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.05673445806708267,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.040331534904882185,
+       0.0868934686068076
+      ]
+     },
+     "draw_sd_auroc": 0.008835844910136182
+    },
+    "r7_memory|n1": {
+     "pixel_auroc": {
+      "mean": 0.6521909129055964,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6011995846501217,
+       0.6988080265884987
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.15106382978723407,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08094470046082948,
+       0.2735460151802656
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.10058308898766245,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06233691463119526,
+       0.1710973493856082
+      ]
+     },
+     "cnr": {
+      "mean": 0.5328500866050085,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.4246510212750835,
+       0.6739706190097153
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1299699425797469,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08176523659735356,
+       0.21417311652906368
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.07893889200832672,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.061520266125755715,
+       0.10040071642002046
+      ]
+     },
+     "draw_sd_auroc": 0.020013766401561623
+    },
+    "r7_memory|n2": {
+     "pixel_auroc": {
+      "mean": 0.6782585048723063,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6234701186418663,
+       0.72580854686445
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.19574468085106386,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.12061904761904763,
+       0.335806277056277
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11965314346825974,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.07928088066397256,
+       0.19631039709213624
+      ]
+     },
+     "cnr": {
+      "mean": 0.5907487767023543,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.47231698180726167,
+       0.7377428039922135
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.15341758047752044,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.09710334330550417,
+       0.2564397213795406
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06272100000758721,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.048863713459043605,
+       0.0875944471572006
+      ]
+     },
+     "draw_sd_auroc": 0.02777576769243476
+    },
+    "r7_memory|n4": {
+     "pixel_auroc": {
+      "mean": 0.6972522849356739,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6379873567541491,
+       0.7589185108361466
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.17777777777777778,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.0966513157894737,
+       0.3156510416666667
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.1237528590911124,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.07780878829938247,
+       0.2080806678730684
+      ]
+     },
+     "cnr": {
+      "mean": 0.6164142394502649,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.4898875145776657,
+       0.8558007889379862
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.15407652734566624,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09487548585402747,
+       0.2637477327527539
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.06425191948365218,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.045020382121182666,
+       0.10005897856599377
+      ]
+     },
+     "draw_sd_auroc": 0.03114688342599229
+    },
+    "r7_memory|n8": {
+     "pixel_auroc": {
+      "mean": 0.71072043051542,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.6430131143505488,
+       0.7646264070196319
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.21175213675213675,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.11833976182660393,
+       0.38535606971153835
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.13467558251815118,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.08693288715465264,
+       0.22048318059692407
+      ]
+     },
+     "cnr": {
+      "mean": 0.6450161767403877,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.49640268900184004,
+       0.8845665942422031
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.1660226507081703,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.09859928292599977,
+       0.2937139443551258
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.055318426792758967,
+      "rows": 45,
+      "patients": 20,
+      "ci95": [
+       0.04012373617680733,
+       0.08356452691618291
+      ]
+     },
+     "draw_sd_auroc": 0.02150699863689953
+    },
+    "r7_fsdiff_n0|n0": {
+     "pixel_auroc": {
+      "mean": 0.6382699945026059,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.577287685288327,
+       0.7413767516004632
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.1702127659574468,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08695652173913043,
+       0.3103448275862069
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.11147172721443332,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.05496985048664965,
+       0.21551860177635804
+      ]
+     },
+     "cnr": {
+      "mean": 0.37254115914793534,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.27966246354221047,
+       0.5821654325133634
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.17224894955188616,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.08709367998522546,
+       0.32622745087917443
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.02361314881418179,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.013676545434757966,
+       0.04058615070795063
+      ]
+     }
+    },
+    "arm_a_supervised|n0": {
+     "pixel_auroc": {
+      "mean": 0.6819257969758757,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.6220603405015022,
+       0.74950144729639
+      ]
+     },
+     "pointing_accuracy": {
+      "mean": 0.26029732882811696,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.14338890514426558,
+       0.4553868005024021
+      ]
+     },
+     "area_matched_iou": {
+      "mean": 0.12561499371880958,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06475178842357537,
+       0.24726700869937793
+      ]
+     },
+     "cnr": {
+      "mean": 0.6379349142363436,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.43834594658989773,
+       0.9830084490188696
+      ]
+     },
+     "energy_in_box": {
+      "mean": 0.12363712375454466,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06686314522904593,
+       0.24357078405280683
+      ]
+     },
+     "area_above_threshold": {
+      "mean": 0.09643523908089251,
+      "rows": 47,
+      "patients": 21,
+      "ci95": [
+       0.06346379407930683,
+       0.147961565977262
+      ]
+     }
+    },
+    "random_pointing": {
+     "mean": 0.04922019439336418,
+     "rows": 47,
+     "patients": 21
+    }
+   },
+   "reversed|-": {}
+  },
+  "paired": {
+   "r7_fsdiff|n1 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.01207506019445115,
+     "rows": 530,
+     "ci95": [
+      -0.009850978112947394,
+      0.03476747907315613
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.002879471841861545,
+     "rows": 530,
+     "ci95": [
+      -0.036881357065315624,
+      0.02878381219186654
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.012404756722502956,
+     "rows": 530,
+     "ci95": [
+      -0.024240057274703693,
+      0.0005632582643149132
+     ]
+    },
+    "cnr": {
+     "difference": 0.06157925871646727,
+     "rows": 530,
+     "ci95": [
+      0.024691545002406074,
+      0.10737866976132729
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.015427284428009606,
+     "rows": 530,
+     "ci95": [
+      -0.03546639563001818,
+      0.006401325882818261
+     ]
+    }
+   },
+   "r7_fsdiff|n1 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.043968235640812425,
+     "rows": 530,
+     "ci95": [
+      -0.0792113228911124,
+      -0.008643842122255682
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.01586348399927256,
+     "rows": 530,
+     "ci95": [
+      -0.07125161522006597,
+      0.035672957573768045
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.028542271219857487,
+     "rows": 530,
+     "ci95": [
+      -0.05564544303891268,
+      -0.0032153600625739577
+     ]
+    },
+    "cnr": {
+     "difference": -0.23766927404877922,
+     "rows": 527,
+     "ci95": [
+      -0.33183104713432526,
+      -0.1524459402921583
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.0025347220615254493,
+     "rows": 527,
+     "ci95": [
+      -0.02737804099326463,
+      0.02936254857109017
+     ]
+    }
+   },
+   "r7_fsdiff|n1: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.08281938623538918,
+     "rows": 527,
+     "ci95": [
+      0.07182752581402128,
+      0.09372030504719728
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.04461759030443349,
+     "rows": 527,
+     "ci95": [
+      0.026618694541588994,
+      0.06174731809651084
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.03801029973553052,
+     "rows": 527,
+     "ci95": [
+      0.026299239900498896,
+      0.048079151994104605
+     ]
+    },
+    "cnr": {
+     "difference": 0.13131213828147503,
+     "rows": 527,
+     "ci95": [
+      0.09867659038048793,
+      0.16639834685040156
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.02624969784941594,
+     "rows": 527,
+     "ci95": [
+      0.015049115327934775,
+      0.03876213064622411
+     ]
+    }
+   },
+   "r7_fsdiff|n2 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.018875158573259953,
+     "rows": 527,
+     "ci95": [
+      -0.0001402474237967815,
+      0.038103546508499314
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.023501632994931253,
+     "rows": 527,
+     "ci95": [
+      -0.006927591871176242,
+      0.051021878290249165
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.00021203482689389447,
+     "rows": 527,
+     "ci95": [
+      -0.008606374882436377,
+      0.00958744858744196
+     ]
+    },
+    "cnr": {
+     "difference": 0.09787550714236795,
+     "rows": 527,
+     "ci95": [
+      0.06300406495705675,
+      0.14188929285744276
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.0029954370845096377,
+     "rows": 527,
+     "ci95": [
+      -0.014111247737699196,
+      0.020843129564049222
+     ]
+    }
+   },
+   "r7_fsdiff|n2 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.038310249756838916,
+     "rows": 527,
+     "ci95": [
+      -0.07219091688651587,
+      -0.0025431376972497336
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.0066486416411782375,
+     "rows": 527,
+     "ci95": [
+      -0.043692877273481846,
+      0.053732283118342106
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.016622546239196467,
+     "rows": 527,
+     "ci95": [
+      -0.04056942534308228,
+      0.005746987773681598
+     ]
+    },
+    "cnr": {
+     "difference": -0.20306434544083865,
+     "rows": 524,
+     "ci95": [
+      -0.2936113856400683,
+      -0.12332298849243971
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.01999619028428903,
+     "rows": 524,
+     "ci95": [
+      -0.007714766099351675,
+      0.045078544629614005
+     ]
+    }
+   },
+   "r7_fsdiff|n2: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.11295208880319965,
+     "rows": 520,
+     "ci95": [
+      0.0993007520106954,
+      0.12816650895366316
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.02402290960936156,
+     "rows": 520,
+     "ci95": [
+      0.007965590843889384,
+      0.03884795266270015
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.03691518707286855,
+     "rows": 520,
+     "ci95": [
+      0.024053912895535157,
+      0.04798339246933699
+     ]
+    },
+    "cnr": {
+     "difference": 0.1533833822587255,
+     "rows": 520,
+     "ci95": [
+      0.11065385026251631,
+      0.19340432966392532
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.011358105073344161,
+     "rows": 520,
+     "ci95": [
+      0.00299826527081822,
+      0.020307509913966546
+     ]
+    }
+   },
+   "r7_fsdiff|n4 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.012658908694080187,
+     "rows": 521,
+     "ci95": [
+      -0.006786950580566846,
+      0.031264457928001706
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.032431564699328855,
+     "rows": 521,
+     "ci95": [
+      0.0020655728745335254,
+      0.06384608246901029
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -9.57610186484086e-05,
+     "rows": 521,
+     "ci95": [
+      -0.008346071938737657,
+      0.01000471875959362
+     ]
+    },
+    "cnr": {
+     "difference": 0.12950424503360053,
+     "rows": 521,
+     "ci95": [
+      0.09041698915018033,
+      0.18256301955833706
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.002376429253853637,
+     "rows": 521,
+     "ci95": [
+      -0.01634711256085406,
+      0.022821541505392822
+     ]
+    }
+   },
+   "r7_fsdiff|n4 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.043131885330624974,
+     "rows": 521,
+     "ci95": [
+      -0.07857720654405312,
+      -0.007545463826334216
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.014350973563264795,
+     "rows": 521,
+     "ci95": [
+      -0.034829623203285434,
+      0.05835348975385505
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.01554633293980062,
+     "rows": 521,
+     "ci95": [
+      -0.03939165081695694,
+      0.005088906357354057
+     ]
+    },
+    "cnr": {
+     "difference": -0.17210182883946706,
+     "rows": 518,
+     "ci95": [
+      -0.26482009860392525,
+      -0.09250845373612761
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.02170473329712712,
+     "rows": 518,
+     "ci95": [
+      -0.006444922895978295,
+      0.048088512068698526
+     ]
+    }
+   },
+   "r7_fsdiff|n4: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.15819844953333131,
+     "rows": 497,
+     "ci95": [
+      0.14289807157025092,
+      0.17826450467232813
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.043594910342593364,
+     "rows": 497,
+     "ci95": [
+      0.027463693496971597,
+      0.05869965698292354
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.05383313863386205,
+     "rows": 497,
+     "ci95": [
+      0.036945818413926766,
+      0.06937127907675032
+     ]
+    },
+    "cnr": {
+     "difference": 0.20357329470255894,
+     "rows": 497,
+     "ci95": [
+      0.16656457780728426,
+      0.2529508490957773
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.018450229746071495,
+     "rows": 497,
+     "ci95": [
+      0.00979631517556513,
+      0.02709133517314299
+     ]
+    }
+   },
+   "r7_fsdiff|n8 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.008207240739551723,
+     "rows": 488,
+     "ci95": [
+      -0.008007981080998918,
+      0.02218507158674689
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.04455886139684395,
+     "rows": 488,
+     "ci95": [
+      0.017659103095878405,
+      0.07961186512686608
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.006428463580762707,
+     "rows": 488,
+     "ci95": [
+      -0.002102932954524943,
+      0.01537144234410258
+     ]
+    },
+    "cnr": {
+     "difference": 0.16276210537756003,
+     "rows": 488,
+     "ci95": [
+      0.10845431173191131,
+      0.23314010419032855
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.0062355758385408445,
+     "rows": 488,
+     "ci95": [
+      -0.009032514775852521,
+      0.024014801765237483
+     ]
+    }
+   },
+   "r7_fsdiff|n8 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.050042384067553916,
+     "rows": 488,
+     "ci95": [
+      -0.08987947693012634,
+      -0.018683656383151045
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.02117790007841068,
+     "rows": 488,
+     "ci95": [
+      -0.03425212343982494,
+      0.06985100106145263
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.009860575489012825,
+     "rows": 488,
+     "ci95": [
+      -0.03678802726119262,
+      0.013807181601810334
+     ]
+    },
+    "cnr": {
+     "difference": -0.14615012671829372,
+     "rows": 485,
+     "ci95": [
+      -0.25800452490161013,
+      -0.056076596382330514
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.02082588935076844,
+     "rows": 485,
+     "ci95": [
+      -0.0066096852787990296,
+      0.04701385215475179
+     ]
+    }
+   },
+   "r7_fsdiff|n8: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.18369818935310872,
+     "rows": 464,
+     "ci95": [
+      0.16699753852241767,
+      0.2104329325371889
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.03472485626463325,
+     "rows": 464,
+     "ci95": [
+      0.014105765765780562,
+      0.050692565293841266
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.055631179531597796,
+     "rows": 464,
+     "ci95": [
+      0.038875320257658726,
+      0.07346914977177256
+     ]
+    },
+    "cnr": {
+     "difference": 0.21695358573245482,
+     "rows": 464,
+     "ci95": [
+      0.17155506410568816,
+      0.27640122852017557
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.014290750858156365,
+     "rows": 464,
+     "ci95": [
+      0.0037551778713533026,
+      0.024046908251888724
+     ]
+    }
+   },
+   "r7_dcama|n1 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.000584567516038906,
+     "rows": 530,
+     "ci95": [
+      -0.021663715782584386,
+      0.02445607576095148
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.03361256252262661,
+     "rows": 530,
+     "ci95": [
+      -0.08050733128476699,
+      0.001500603861150721
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.019453011168883583,
+     "rows": 530,
+     "ci95": [
+      -0.031901495806713684,
+      -0.00650496970704233
+     ]
+    },
+    "cnr": {
+     "difference": 0.04527510952691429,
+     "rows": 530,
+     "ci95": [
+      0.004071487331945052,
+      0.08945657939564183
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.038724057329758824,
+     "rows": 530,
+     "ci95": [
+      -0.06842895829086033,
+      -0.01415325726518116
+     ]
+    }
+   },
+   "r7_dcama|n1 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.05545872831922468,
+     "rows": 530,
+     "ci95": [
+      -0.09074193472204034,
+      -0.020179731158219548
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.04659657468003762,
+     "rows": 530,
+     "ci95": [
+      -0.10485270037785557,
+      0.003663673175437519
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.03559052566623811,
+     "rows": 530,
+     "ci95": [
+      -0.06371558996941956,
+      -0.009678380056322312
+     ]
+    },
+    "cnr": {
+     "difference": -0.25375444879756814,
+     "rows": 527,
+     "ci95": [
+      -0.35176309877892253,
+      -0.16687207250549976
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.020884105344491463,
+     "rows": 527,
+     "ci95": [
+      -0.05823246673250252,
+      0.010085883829603253
+     ]
+    }
+   },
+   "r7_dcama|n1: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.10246414320491647,
+     "rows": 527,
+     "ci95": [
+      0.09054089689601301,
+      0.11225064853459404
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.05000296056968199,
+     "rows": 527,
+     "ci95": [
+      0.034310237872197065,
+      0.06942888211312975
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.03849778943382624,
+     "rows": 527,
+     "ci95": [
+      0.028233073567295045,
+      0.04780054062771074
+     ]
+    },
+    "cnr": {
+     "difference": 0.13810236014672134,
+     "rows": 527,
+     "ci95": [
+      0.09858355841252286,
+      0.18079658630675952
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.038669117558672285,
+     "rows": 527,
+     "ci95": [
+      0.0262800808455301,
+      0.05083378683856008
+     ]
+    }
+   },
+   "r7_dcama|n2 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.009722192131888185,
+     "rows": 527,
+     "ci95": [
+      -0.011341984180210572,
+      0.031059191543152065
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.0010024743004953597,
+     "rows": 527,
+     "ci95": [
+      -0.03715617948330824,
+      0.026374207528256356
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.007712949680157299,
+     "rows": 527,
+     "ci95": [
+      -0.0184709709998491,
+      0.0019763777112224157
+     ]
+    },
+    "cnr": {
+     "difference": 0.08680031859242117,
+     "rows": 527,
+     "ci95": [
+      0.04825295764271208,
+      0.13075242228177997
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.019125003658288887,
+     "rows": 527,
+     "ci95": [
+      -0.044840963086045627,
+      -2.8302650898461423e-05
+     ]
+    }
+   },
+   "r7_dcama|n2 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.047463216198210686,
+     "rows": 527,
+     "ci95": [
+      -0.08528443026871302,
+      -0.011430885723446948
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.017855465654248386,
+     "rows": 527,
+     "ci95": [
+      -0.07503220007958422,
+      0.03301616125013425
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.02412346109245987,
+     "rows": 527,
+     "ci95": [
+      -0.05194093033767353,
+      0.0007377198837208962
+     ]
+    },
+    "cnr": {
+     "difference": -0.21383091808737903,
+     "rows": 524,
+     "ci95": [
+      -0.30939669949353404,
+      -0.12680942372408882
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.002203340131257485,
+     "rows": 524,
+     "ci95": [
+      -0.03763297683068096,
+      0.02709179587362917
+     ]
+    }
+   },
+   "r7_dcama|n2: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.1125969149170374,
+     "rows": 520,
+     "ci95": [
+      0.09931335914907438,
+      0.12503526628451475
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.024717773619529267,
+     "rows": 520,
+     "ci95": [
+      0.009981831784554187,
+      0.044198843669844626
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.03291211340551331,
+     "rows": 520,
+     "ci95": [
+      0.02338554714723408,
+      0.04355856891175877
+     ]
+    },
+    "cnr": {
+     "difference": 0.13794823656916283,
+     "rows": 520,
+     "ci95": [
+      0.09401194582919327,
+      0.17907055396926408
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.01964853863789921,
+     "rows": 520,
+     "ci95": [
+      0.007393180461896557,
+      0.032147222576474566
+     ]
+    }
+   },
+   "r7_dcama|n4 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.007324145107086601,
+     "rows": 521,
+     "ci95": [
+      -0.01634151347764945,
+      0.027972346866886252
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.004882176722687487,
+     "rows": 521,
+     "ci95": [
+      -0.0421258620842522,
+      0.04200577898789452
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.006753646043173554,
+     "rows": 521,
+     "ci95": [
+      -0.017871839569909672,
+      0.00252610940396107
+     ]
+    },
+    "cnr": {
+     "difference": 0.12381084308203012,
+     "rows": 521,
+     "ci95": [
+      0.08176522687804559,
+      0.17425700249866147
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.0263156207570173,
+     "rows": 521,
+     "ci95": [
+      -0.05389833110541818,
+      -0.0038710469089877505
+     ]
+    }
+   },
+   "r7_dcama|n4 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.04846664891761855,
+     "rows": 521,
+     "ci95": [
+      -0.08796457717417001,
+      -0.009475375799546647
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.013198414413376582,
+     "rows": 521,
+     "ci95": [
+      -0.07560593314742436,
+      0.03865384081462676
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.022204217964325763,
+     "rows": 521,
+     "ci95": [
+      -0.05020496179185936,
+      0.0026051389856079233
+     ]
+    },
+    "cnr": {
+     "difference": -0.17683404525064306,
+     "rows": 518,
+     "ci95": [
+      -0.2776198286957808,
+      -0.08246174287214011
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.007117912080267424,
+     "rows": 518,
+     "ci95": [
+      -0.04602481200546919,
+      0.023641485740771847
+     ]
+    }
+   },
+   "r7_dcama|n4: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.1287205200590421,
+     "rows": 497,
+     "ci95": [
+      0.11611408611275727,
+      0.14300465176886526
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.04043851334584771,
+     "rows": 497,
+     "ci95": [
+      0.024688448937777763,
+      0.053712724227940906
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.04142359104766984,
+     "rows": 497,
+     "ci95": [
+      0.028336509413007464,
+      0.054766118316547055
+     ]
+    },
+    "cnr": {
+     "difference": 0.14326471467151483,
+     "rows": 497,
+     "ci95": [
+      0.11150790598790002,
+      0.17788812570090753
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.026669874173980573,
+     "rows": 497,
+     "ci95": [
+      0.01522331782943529,
+      0.03852016656328214
+     ]
+    }
+   },
+   "r7_dcama|n8 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.006779367832817041,
+     "rows": 488,
+     "ci95": [
+      -0.015015384169441506,
+      0.02567554962968409
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.005039863945619072,
+     "rows": 488,
+     "ci95": [
+      -0.03378865002795327,
+      0.04040499981823539
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.0003337837010107422,
+     "rows": 488,
+     "ci95": [
+      -0.009125680163396994,
+      0.009404001808069551
+     ]
+    },
+    "cnr": {
+     "difference": 0.15235369809537483,
+     "rows": 488,
+     "ci95": [
+      0.09534228996594446,
+      0.20966535781097853
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.024787350478362762,
+     "rows": 488,
+     "ci95": [
+      -0.04868170856812204,
+      -0.004160388333046277
+     ]
+    }
+   },
+   "r7_dcama|n8 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.05147025697428859,
+     "rows": 488,
+     "ci95": [
+      -0.09384389691785207,
+      -0.018613580042632433
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.01834109737281419,
+     "rows": 488,
+     "ci95": [
+      -0.0896449186499313,
+      0.04261389507401764
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.01595525536876479,
+     "rows": 488,
+     "ci95": [
+      -0.04473401029937122,
+      0.007701487929284537
+     ]
+    },
+    "cnr": {
+     "difference": -0.15681225547765232,
+     "rows": 485,
+     "ci95": [
+      -0.28028210969871886,
+      -0.06001228750742509
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.01040333458532454,
+     "rows": 485,
+     "ci95": [
+      -0.04723892625095614,
+      0.01895904912293983
+     ]
+    }
+   },
+   "r7_dcama|n8: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.12645313407792577,
+     "rows": 464,
+     "ci95": [
+      0.11126338562457094,
+      0.14274530762447155
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.039719893229192234,
+     "rows": 464,
+     "ci95": [
+      0.024804693445670326,
+      0.058601192537435065
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.03331225581323916,
+     "rows": 464,
+     "ci95": [
+      0.022008864007321324,
+      0.04471944998738238
+     ]
+    },
+    "cnr": {
+     "difference": 0.1029470367534761,
+     "rows": 464,
+     "ci95": [
+      0.08300426383042102,
+      0.12527378092483352
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.027064094576138644,
+     "rows": 464,
+     "ci95": [
+      0.017651157570174377,
+      0.03876171778803705
+     ]
+    }
+   },
+   "r7_memory|n1 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": -0.0006398305654602547,
+     "rows": 530,
+     "ci95": [
+      -0.024450167913439444,
+      0.024197266807476164
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.02993109063105403,
+     "rows": 530,
+     "ci95": [
+      -0.07389209038764528,
+      0.01073774203363357
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.016829194392322677,
+     "rows": 530,
+     "ci95": [
+      -0.028653277863484396,
+      -0.003915384187149193
+     ]
+    },
+    "cnr": {
+     "difference": 0.06699718709753803,
+     "rows": 530,
+     "ci95": [
+      0.023008239074462148,
+      0.11231099160838866
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.040575716358838304,
+     "rows": 530,
+     "ci95": [
+      -0.06574708563605378,
+      -0.017258357008001365
+     ]
+    }
+   },
+   "r7_memory|n1 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.05668312640072384,
+     "rows": 530,
+     "ci95": [
+      -0.09227429957813474,
+      -0.020306270741613328
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.04291510278846505,
+     "rows": 530,
+     "ci95": [
+      -0.09556250129233615,
+      0.006652431908328815
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.03296670888967721,
+     "rows": 530,
+     "ci95": [
+      -0.05966280149631067,
+      -0.007835363474018902
+     ]
+    },
+    "cnr": {
+     "difference": -0.23172762112829806,
+     "rows": 527,
+     "ci95": [
+      -0.32896695206456117,
+      -0.14707940146183834
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.02268254525148981,
+     "rows": 527,
+     "ci95": [
+      -0.0550302771051578,
+      0.007959091395753074
+     ]
+    }
+   },
+   "r7_memory|n1: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.06891241912553406,
+     "rows": 527,
+     "ci95": [
+      0.059135388923608576,
+      0.07829114735300172
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.028806445030402413,
+     "rows": 527,
+     "ci95": [
+      0.017712554458144698,
+      0.04200877017606333
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.02241988776364757,
+     "rows": 527,
+     "ci95": [
+      0.015978734090278883,
+      0.02932976043568548
+     ]
+    },
+    "cnr": {
+     "difference": 0.09164247710809474,
+     "rows": 527,
+     "ci95": [
+      0.06269365943089693,
+      0.12263342247677833
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.022815946754997714,
+     "rows": 527,
+     "ci95": [
+      0.014492680336541976,
+      0.032684038488376324
+     ]
+    }
+   },
+   "r7_memory|n2 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.004320062311099826,
+     "rows": 527,
+     "ci95": [
+      -0.01874859707726709,
+      0.027508765014405617
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.017642355777242966,
+     "rows": 527,
+     "ci95": [
+      -0.058972971600471207,
+      0.01925477306733424
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.00917308911862049,
+     "rows": 527,
+     "ci95": [
+      -0.019698873079152805,
+      0.0013011302426149142
+     ]
+    },
+    "cnr": {
+     "difference": 0.10567561938536685,
+     "rows": 527,
+     "ci95": [
+      0.06271719278298256,
+      0.15441113544110244
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.03150921162726348,
+     "rows": 527,
+     "ci95": [
+      -0.05453874816648479,
+      -0.011654816720596444
+     ]
+    }
+   },
+   "r7_memory|n2 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.052865346018999046,
+     "rows": 527,
+     "ci95": [
+      -0.08883254639699804,
+      -0.016744523879343078
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.03449534713099599,
+     "rows": 527,
+     "ci95": [
+      -0.0914747442208133,
+      0.015602557170263313
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.025583600530923057,
+     "rows": 527,
+     "ci95": [
+      -0.050633093834424284,
+      -0.000907106785316014
+     ]
+    },
+    "cnr": {
+     "difference": -0.19468056632068428,
+     "rows": 524,
+     "ci95": [
+      -0.29353082708517514,
+      -0.10424299221574168
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.014621908883079297,
+     "rows": 524,
+     "ci95": [
+      -0.04761933880335976,
+      0.014755824621512327
+     ]
+    }
+   },
+   "r7_memory|n2: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.08260779404036463,
+     "rows": 520,
+     "ci95": [
+      0.06903755686015876,
+      0.09635226249956975
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.033652233732964214,
+     "rows": 520,
+     "ci95": [
+      0.02079787163697707,
+      0.048788448863292366
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.023288481055878378,
+     "rows": 520,
+     "ci95": [
+      0.016590689090107722,
+      0.032295392092046835
+     ]
+    },
+    "cnr": {
+     "difference": 0.0863307977829792,
+     "rows": 520,
+     "ci95": [
+      0.0517891325625153,
+      0.1228387986281286
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.02263318487464077,
+     "rows": 520,
+     "ci95": [
+      0.012213695687423682,
+      0.03505673741150481
+     ]
+    }
+   },
+   "r7_memory|n4 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.0015332156697872518,
+     "rows": 521,
+     "ci95": [
+      -0.02317342325590531,
+      0.02522045014444183
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.017412636334618235,
+     "rows": 521,
+     "ci95": [
+      -0.05848100619003602,
+      0.01830952282827913
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.007517442207704408,
+     "rows": 521,
+     "ci95": [
+      -0.018260514005823323,
+      0.003602954167690306
+     ]
+    },
+    "cnr": {
+     "difference": 0.10789768083870153,
+     "rows": 521,
+     "ci95": [
+      0.06584594368570196,
+      0.15569114783256977
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.029014807528121193,
+     "rows": 521,
+     "ci95": [
+      -0.053035559520233144,
+      -0.008401174098311174
+     ]
+    }
+   },
+   "r7_memory|n4 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.0542575783549179,
+     "rows": 521,
+     "ci95": [
+      -0.09276303490043715,
+      -0.014018096554861605
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.035493227470682294,
+     "rows": 521,
+     "ci95": [
+      -0.09269809368642147,
+      0.012463650062511124
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.022968014128856625,
+     "rows": 521,
+     "ci95": [
+      -0.04983467094399165,
+      0.001495671766221616
+     ]
+    },
+    "cnr": {
+     "difference": -0.19290230000815986,
+     "rows": 518,
+     "ci95": [
+      -0.29984215890066784,
+      -0.09567575429488566
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.00978799989288091,
+     "rows": 518,
+     "ci95": [
+      -0.04465985518075762,
+      0.018289666530020357
+     ]
+    }
+   },
+   "r7_memory|n4: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.10201741429690175,
+     "rows": 497,
+     "ci95": [
+      0.09017515346951116,
+      0.1172417987081792
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.03535076873248688,
+     "rows": 497,
+     "ci95": [
+      0.02158643234894182,
+      0.05390216767550323
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.031188246032609047,
+     "rows": 497,
+     "ci95": [
+      0.02270397066465824,
+      0.041283131652654875
+     ]
+    },
+    "cnr": {
+     "difference": 0.11821028901685224,
+     "rows": 497,
+     "ci95": [
+      0.09250754669405703,
+      0.1553286015980516
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.026895021767044027,
+     "rows": 497,
+     "ci95": [
+      0.017798652208739472,
+      0.03803805700985117
+     ]
+    }
+   },
+   "r7_memory|n8 - r7_fsdiff_n0": {
+    "pixel_auroc": {
+     "difference": 0.00472569055383102,
+     "rows": 488,
+     "ci95": [
+      -0.018691319569554228,
+      0.027218069251295607
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.009229492651567027,
+     "rows": 488,
+     "ci95": [
+      -0.048357631023433816,
+      0.03540734134448909
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.0015754395876001052,
+     "rows": 488,
+     "ci95": [
+      -0.012009025034639258,
+      0.009785970201602474
+     ]
+    },
+    "cnr": {
+     "difference": 0.14714513333493365,
+     "rows": 488,
+     "ci95": [
+      0.08551423043083105,
+      0.21234038502079888
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.022020487721184354,
+     "rows": 488,
+     "ci95": [
+      -0.0420714857797967,
+      0.0022745473240613073
+     ]
+    }
+   },
+   "r7_memory|n8 - arm_a_supervised": {
+    "pixel_auroc": {
+     "difference": -0.053523934253274605,
+     "rows": 488,
+     "ci95": [
+      -0.09103950772794721,
+      -0.02043039102462948
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": -0.03261045397000029,
+     "rows": 488,
+     "ci95": [
+      -0.0968170628728927,
+      0.024387310839842496
+     ]
+    },
+    "area_matched_iou": {
+     "difference": -0.017864478657375636,
+     "rows": 488,
+     "ci95": [
+      -0.04413374665345774,
+      0.008367448052446743
+     ]
+    },
+    "cnr": {
+     "difference": -0.1622610074491958,
+     "rows": 485,
+     "ci95": [
+      -0.27445481418504064,
+      -0.06448387060143565
+     ]
+    },
+    "energy_in_box": {
+     "difference": -0.007562129191561853,
+     "rows": 485,
+     "ci95": [
+      -0.038505494514683596,
+      0.020557969442642935
+     ]
+    }
+   },
+   "r7_memory|n8: direction - main": {
+    "pixel_auroc": {
+     "difference": 0.10160208837908788,
+     "rows": 464,
+     "ci95": [
+      0.08505750720844828,
+      0.11746003108286716
+     ]
+    },
+    "pointing_accuracy": {
+     "difference": 0.044004124937041304,
+     "rows": 464,
+     "ci95": [
+      0.031252282655393086,
+      0.05988794249274429
+     ]
+    },
+    "area_matched_iou": {
+     "difference": 0.028005457383964438,
+     "rows": 464,
+     "ci95": [
+      0.019968161394807015,
+      0.03575387073977245
+     ]
+    },
+    "cnr": {
+     "difference": 0.078975274706404,
+     "rows": 464,
+     "ci95": [
+      0.05549204642798296,
+      0.10201931227626816
+     ]
+    },
+    "energy_in_box": {
+     "difference": 0.032734789635949856,
+     "rows": 464,
+     "ci95": [
+      0.022565171627613026,
+      0.04459484549445914
+     ]
+    }
+   }
+  },
+  "controls": {
+   "r7_fsdiff|wrong_finding": {
+    "pixel_auroc": {
+     "mean": 0.6425032191594243,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6252113697073929,
+      0.6597499467740315
+     ],
+     "vs": {
+      "difference": -0.006394789944177342,
+      "rows": 521,
+      "ci95": [
+       -0.014013531883096382,
+       0.002824563782099725
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.3049485665099663,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.22681120247900477,
+      0.3781861405592108
+     ],
+     "vs": {
+      "difference": -0.04624738654696494,
+      "rows": 521,
+      "ci95": [
+       -0.06764328097184888,
+       -0.025962128892024816
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.14694280085880518,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.11380803900968814,
+      0.17833739045033858
+     ],
+     "vs": {
+      "difference": -0.013444408610279839,
+      "rows": 521,
+      "ci95": [
+       -0.019181775191599946,
+       -0.008114960128063568
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.4503638118348957,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.39940547742186827,
+      0.5027480427688505
+     ],
+     "vs": {
+      "difference": -0.06620999260342243,
+      "rows": 521,
+      "ci95": [
+       -0.10164061737527831,
+       -0.04050572547910416
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.2614366550594219,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.1895571898627511,
+      0.33125422393976106
+     ],
+     "vs": {
+      "difference": -0.02939345267721468,
+      "rows": 521,
+      "ci95": [
+       -0.04207071894434048,
+       -0.01763729954782016
+      ]
+     }
+    }
+   },
+   "r7_fsdiff|shuffled_masks": {
+    "pixel_auroc": {
+     "mean": 0.6330781954800816,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6130014619613167,
+      0.6518166824375845
+     ],
+     "vs": {
+      "difference": -0.015819813623520106,
+      "rows": 521,
+      "ci95": [
+       -0.021604027100670442,
+       -0.009660177915319396
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.3028814185977581,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.22364157920409547,
+      0.37879374088809875
+     ],
+     "vs": {
+      "difference": -0.048314534459173136,
+      "rows": 521,
+      "ci95": [
+       -0.07051609924904695,
+       -0.029679172012905982
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.1413076983929598,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.10899050386228251,
+      0.17330415206802682
+     ],
+     "vs": {
+      "difference": -0.01907951107612521,
+      "rows": 521,
+      "ci95": [
+       -0.026212151682178667,
+       -0.012828410255924417
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.44895421581327294,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.40070962352915734,
+      0.4985169286609137
+     ],
+     "vs": {
+      "difference": -0.06761958862504516,
+      "rows": 521,
+      "ci95": [
+       -0.10129303844308599,
+       -0.04425475595797056
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.25876170447279867,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.18500508272141405,
+      0.32956549675251645
+     ],
+     "vs": {
+      "difference": -0.03206840326383786,
+      "rows": 521,
+      "ci95": [
+       -0.044995524946797955,
+       -0.021152744600961847
+      ]
+     }
+    }
+   },
+   "r7_dcama|wrong_finding": {
+    "pixel_auroc": {
+     "mean": 0.6329969600490575,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6143095874893768,
+      0.6509773302452656
+     ],
+     "vs": {
+      "difference": -0.010566285467550498,
+      "rows": 521,
+      "ci95": [
+       -0.019351364465289584,
+       -0.0015460901333593218
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.281851649948209,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.20765570692934573,
+      0.35484801525061377
+     ],
+     "vs": {
+      "difference": -0.04179491513208088,
+      "rows": 521,
+      "ci95": [
+       -0.054841782501609565,
+       -0.02970547956149195
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.14358382903847067,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.10818022896889185,
+      0.17904393678206348
+     ],
+     "vs": {
+      "difference": -0.01014549540608918,
+      "rows": 521,
+      "ci95": [
+       -0.016030686107950783,
+       -0.004471959052936335
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.4469341739274153,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.4038788210681917,
+      0.4945492553372966
+     ],
+     "vs": {
+      "difference": -0.06394622855933246,
+      "rows": 521,
+      "ci95": [
+       -0.09382216221909956,
+       -0.035687702653977284
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.24370898735493401,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.1745826266015786,
+      0.31509163294300846
+     ],
+     "vs": {
+      "difference": -0.01842907037083162,
+      "rows": 521,
+      "ci95": [
+       -0.025938743778136843,
+       -0.011522263317305263
+      ]
+     }
+    }
+   },
+   "r7_dcama|shuffled_masks": {
+    "pixel_auroc": {
+     "mean": 0.6324054105209975,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6132623983708557,
+      0.6496788386930817
+     ],
+     "vs": {
+      "difference": -0.011157834995610466,
+      "rows": 521,
+      "ci95": [
+       -0.018809899599030816,
+       -0.003765550458104739
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.2977449428671524,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.219697261700594,
+      0.37360467993134844
+     ],
+     "vs": {
+      "difference": -0.025901622213137476,
+      "rows": 521,
+      "ci95": [
+       -0.0411915074814032,
+       -0.013569941691065507
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.14216077803926921,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.10937522557915456,
+      0.1747297756352552
+     ],
+     "vs": {
+      "difference": -0.011568546405290661,
+      "rows": 521,
+      "ci95": [
+       -0.019063956142597725,
+       -0.005375313600556157
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.4808311174068335,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.41814362212394135,
+      0.5460995707560932
+     ],
+     "vs": {
+      "difference": -0.03004928507991422,
+      "rows": 521,
+      "ci95": [
+       -0.05336787886686883,
+       -0.013005526017761112
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.24282730150954027,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.17425770550622632,
+      0.3137427485027972
+     ],
+     "vs": {
+      "difference": -0.019310756216225362,
+      "rows": 521,
+      "ci95": [
+       -0.029355838658040697,
+       -0.011100955322308759
+      ]
+     }
+    }
+   },
+   "r7_memory|wrong_finding": {
+    "pixel_auroc": {
+     "mean": 0.6226211670821671,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6042725753516187,
+      0.6404804869593701
+     ],
+     "vs": {
+      "difference": -0.015151148997141619,
+      "rows": 521,
+      "ci95": [
+       -0.023238047783113194,
+       -0.006875728982774631
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.2651795988519721,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.19261276209554568,
+      0.3385930057362032
+     ],
+     "vs": {
+      "difference": -0.036172153171012085,
+      "rows": 521,
+      "ci95": [
+       -0.052152757663642725,
+       -0.021373128198460666
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.13727419303670332,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.10435181634248797,
+      0.1693549886616543
+     ],
+     "vs": {
+      "difference": -0.015691335243325683,
+      "rows": 521,
+      "ci95": [
+       -0.020580974286704308,
+       -0.010854683858619435
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.41660565822784806,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.3703955079601886,
+      0.4697697277912878
+     ],
+     "vs": {
+      "difference": -0.07836158201557107,
+      "rows": 521,
+      "ci95": [
+       -0.10781333720765769,
+       -0.05625932352317156
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.23623500853786114,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.1706194387027879,
+      0.29920353099834973
+     ],
+     "vs": {
+      "difference": -0.023203862416800582,
+      "rows": 521,
+      "ci95": [
+       -0.032212273962981326,
+       -0.01340582911553811
+      ]
+     }
+    }
+   },
+   "r7_memory|shuffled_masks": {
+    "pixel_auroc": {
+     "mean": 0.6232097817691318,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.6055112788814689,
+      0.6404760680444498
+     ],
+     "vs": {
+      "difference": -0.014562534310176834,
+      "rows": 521,
+      "ci95": [
+       -0.02119676200108921,
+       -0.006260709135536375
+      ]
+     }
+    },
+    "pointing_accuracy": {
+     "mean": 0.2622266312653813,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.18586535361379292,
+      0.3346816370471387
+     ],
+     "vs": {
+      "difference": -0.03912512075760289,
+      "rows": 521,
+      "ci95": [
+       -0.054047683976704924,
+       -0.02656084237243508
+      ]
+     }
+    },
+    "area_matched_iou": {
+     "mean": 0.1340660145414122,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.10201289408084983,
+      0.1637326286376527
+     ],
+     "vs": {
+      "difference": -0.01889951373861678,
+      "rows": 521,
+      "ci95": [
+       -0.026554583303848873,
+       -0.011541796761396475
+      ]
+     }
+    },
+    "cnr": {
+     "mean": 0.4267421941794253,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.37656204218043765,
+      0.48113719033029656
+     ],
+     "vs": {
+      "difference": -0.06822504606399384,
+      "rows": 521,
+      "ci95": [
+       -0.0944993449101644,
+       -0.04627616657291329
+      ]
+     }
+    },
+    "energy_in_box": {
+     "mean": 0.23424645932046037,
+     "rows": 521,
+     "patients": 68,
+     "ci95": [
+      0.16950842004597583,
+      0.2982879444515782
+     ],
+     "vs": {
+      "difference": -0.025192411634201394,
+      "rows": 521,
+      "ci95": [
+       -0.037115451355565765,
+       -0.014215903494016415
+      ]
+     }
+    }
+   }
+  },
+  "breakdown": {
+   "r7_fsdiff|n4": {
+    "finding": {
+     "atelectasis": {
+      "pixel_auroc": {
+       "mean": 0.621367006717002,
+       "rows": 62,
+       "patients": 28
+      },
+      "pointing_accuracy": {
+       "mean": 0.28875034732992144,
+       "rows": 62,
+       "patients": 28
+      },
+      "area_matched_iou": {
+       "mean": 0.1191322270110349,
+       "rows": 62,
+       "patients": 28
+      }
+     },
+     "cardiomegaly": {
+      "pixel_auroc": {
+       "mean": 0.6817031262624169,
+       "rows": 14,
+       "patients": 9
+      },
+      "pointing_accuracy": {
+       "mean": 0.7882746119859522,
+       "rows": 14,
+       "patients": 9
+      },
+      "area_matched_iou": {
+       "mean": 0.31284778612816744,
+       "rows": 14,
+       "patients": 9
+      }
+     },
+     "consolidation": {
+      "pixel_auroc": {
+       "mean": 0.6939089646798671,
+       "rows": 41,
+       "patients": 19
+      },
+      "pointing_accuracy": {
+       "mean": 0.4577942735949098,
+       "rows": 41,
+       "patients": 19
+      },
+      "area_matched_iou": {
+       "mean": 0.23109703922508915,
+       "rows": 41,
+       "patients": 19
+      }
+     },
+     "enlarged cardiomediastinum": {
+      "pixel_auroc": {
+       "mean": 0.7506004648324348,
+       "rows": 5,
+       "patients": 3
+      },
+      "pointing_accuracy": {
+       "mean": 0.4,
+       "rows": 5,
+       "patients": 3
+      },
+      "area_matched_iou": {
+       "mean": 0.21383814971887177,
+       "rows": 5,
+       "patients": 3
+      }
+     },
+     "lung lesion": {
+      "pixel_auroc": {
+       "mean": 0.650978891148729,
+       "rows": 5,
+       "patients": 3
+      },
+      "pointing_accuracy": {
+       "mean": 0.8,
+       "rows": 5,
+       "patients": 3
+      },
+      "area_matched_iou": {
+       "mean": 0.25314802897420685,
+       "rows": 5,
+       "patients": 3
+      }
+     },
+     "lung opacity": {
+      "pixel_auroc": {
+       "mean": 0.6709998375256592,
+       "rows": 202,
+       "patients": 47
+      },
+      "pointing_accuracy": {
+       "mean": 0.41288674386620533,
+       "rows": 202,
+       "patients": 47
+      },
+      "area_matched_iou": {
+       "mean": 0.19362739637753834,
+       "rows": 202,
+       "patients": 47
+      }
+     },
+     "pleural effusion": {
+      "pixel_auroc": {
+       "mean": 0.6075304909580509,
+       "rows": 153,
+       "patients": 42
+      },
+      "pointing_accuracy": {
+       "mean": 0.22132050955580365,
+       "rows": 153,
+       "patients": 42
+      },
+      "area_matched_iou": {
+       "mean": 0.10356396386227057,
+       "rows": 153,
+       "patients": 42
+      }
+     },
+     "pneumonia": {
+      "pixel_auroc": {
+       "mean": 0.8016357327013142,
+       "rows": 10,
+       "patients": 6
+      },
+      "pointing_accuracy": {
+       "mean": 0.76,
+       "rows": 10,
+       "patients": 6
+      },
+      "area_matched_iou": {
+       "mean": 0.312920687293575,
+       "rows": 10,
+       "patients": 6
+      }
+     },
+     "pneumothorax": {
+      "pixel_auroc": {
+       "mean": 0.6220210552858627,
+       "rows": 29,
+       "patients": 11
+      },
+      "pointing_accuracy": {
+       "mean": 0.1517241379310345,
+       "rows": 29,
+       "patients": 11
+      },
+      "area_matched_iou": {
+       "mean": 0.0654666254860289,
+       "rows": 29,
+       "patients": 11
+      }
+     }
+    },
+    "finding_random_pointing": {
+     "atelectasis": {
+      "mean": 0.06652721666619771,
+      "rows": 62,
+      "patients": 28
+     },
+     "cardiomegaly": {
+      "mean": 0.2275548046616493,
+      "rows": 14,
+      "patients": 9
+     },
+     "consolidation": {
+      "mean": 0.1154569681590233,
+      "rows": 41,
+      "patients": 19
+     },
+     "enlarged cardiomediastinum": {
+      "mean": 0.14634039463141027,
+      "rows": 5,
+      "patients": 3
+     },
+     "lung lesion": {
+      "mean": 0.27456599976205587,
+      "rows": 5,
+      "patients": 3
+     },
+     "lung opacity": {
+      "mean": 0.11722146275265313,
+      "rows": 202,
+      "patients": 47
+     },
+     "pleural effusion": {
+      "mean": 0.07862527878340027,
+      "rows": 153,
+      "patients": 42
+     },
+     "pneumonia": {
+      "mean": 0.10093450289013153,
+      "rows": 10,
+      "patients": 6
+     },
+     "pneumothorax": {
+      "mean": 0.026709333335854124,
+      "rows": 29,
+      "patients": 11
+     }
+    },
+    "progression": {
+     "Improved": {
+      "pixel_auroc": {
+       "mean": 0.6215872929095988,
+       "rows": 197,
+       "patients": 39
+      },
+      "pointing_accuracy": {
+       "mean": 0.2963658087689613,
+       "rows": 197,
+       "patients": 39
+      },
+      "area_matched_iou": {
+       "mean": 0.13391746322805081,
+       "rows": 197,
+       "patients": 39
+      }
+     },
+     "New": {
+      "pixel_auroc": {
+       "mean": 0.7193661053861611,
+       "rows": 95,
+       "patients": 41
+      },
+      "pointing_accuracy": {
+       "mean": 0.3623767513742217,
+       "rows": 95,
+       "patients": 41
+      },
+      "area_matched_iou": {
+       "mean": 0.19307259924676198,
+       "rows": 95,
+       "patients": 41
+      }
+     },
+     "Resolved": {
+      "pixel_auroc": {
+       "mean": 0.5731980798714821,
+       "rows": 7,
+       "patients": 7
+      },
+      "pointing_accuracy": {
+       "mean": 0.21428571428571427,
+       "rows": 7,
+       "patients": 7
+      },
+      "area_matched_iou": {
+       "mean": 0.06351841367556463,
+       "rows": 7,
+       "patients": 7
+      }
+     },
+     "Worse": {
+      "pixel_auroc": {
+       "mean": 0.6453648624729721,
+       "rows": 222,
+       "patients": 48
+      },
+      "pointing_accuracy": {
+       "mean": 0.39938394520101234,
+       "rows": 222,
+       "patients": 48
+      },
+      "area_matched_iou": {
+       "mean": 0.17294355879863038,
+       "rows": 222,
+       "patients": 48
+      }
+     }
+    },
+    "progression_random_pointing": {
+     "Improved": {
+      "mean": 0.09792132269750753,
+      "rows": 197,
+      "patients": 39
+     },
+     "New": {
+      "mean": 0.08677276798434937,
+      "rows": 95,
+      "patients": 41
+     },
+     "Resolved": {
+      "mean": 0.03821988507504865,
+      "rows": 7,
+      "patients": 7
+     },
+     "Worse": {
+      "mean": 0.10738553362677646,
+      "rows": 222,
+      "patients": 48
+     }
+    },
+    "finding_macro": {
+     "pixel_auroc": 0.6778606189012597,
+     "pointing_accuracy": 0.4756389582515363,
+     "area_matched_iou": 0.20062687823075365
+    }
+   },
+   "r7_fsdiff_n0|n0": {
+    "finding": {
+     "atelectasis": {
+      "pixel_auroc": {
+       "mean": 0.6197467306392276,
+       "rows": 62,
+       "patients": 28
+      },
+      "pointing_accuracy": {
+       "mean": 0.22287390029325513,
+       "rows": 62,
+       "patients": 28
+      },
+      "area_matched_iou": {
+       "mean": 0.10918134538794257,
+       "rows": 62,
+       "patients": 28
+      }
+     },
+     "cardiomegaly": {
+      "pixel_auroc": {
+       "mean": 0.6166674654398425,
+       "rows": 14,
+       "patients": 9
+      },
+      "pointing_accuracy": {
+       "mean": 0.35714285714285715,
+       "rows": 14,
+       "patients": 9
+      },
+      "area_matched_iou": {
+       "mean": 0.24008731961723423,
+       "rows": 14,
+       "patients": 9
+      }
+     },
+     "consolidation": {
+      "pixel_auroc": {
+       "mean": 0.6977990354671654,
+       "rows": 41,
+       "patients": 19
+      },
+      "pointing_accuracy": {
+       "mean": 0.3902439024390244,
+       "rows": 41,
+       "patients": 19
+      },
+      "area_matched_iou": {
+       "mean": 0.23561095830581757,
+       "rows": 41,
+       "patients": 19
+      }
+     },
+     "enlarged cardiomediastinum": {
+      "pixel_auroc": {
+       "mean": 0.4614975805985583,
+       "rows": 8,
+       "patients": 6
+      },
+      "pointing_accuracy": {
+       "mean": 0.5,
+       "rows": 8,
+       "patients": 6
+      },
+      "area_matched_iou": {
+       "mean": 0.1433742364568094,
+       "rows": 8,
+       "patients": 6
+      }
+     },
+     "lung lesion": {
+      "pixel_auroc": {
+       "mean": 0.6834000913717706,
+       "rows": 7,
+       "patients": 5
+      },
+      "pointing_accuracy": {
+       "mean": 0.6483516483516484,
+       "rows": 7,
+       "patients": 5
+      },
+      "area_matched_iou": {
+       "mean": 0.23178204260042,
+       "rows": 7,
+       "patients": 5
+      }
+     },
+     "lung opacity": {
+      "pixel_auroc": {
+       "mean": 0.6743975927048529,
+       "rows": 202,
+       "patients": 47
+      },
+      "pointing_accuracy": {
+       "mean": 0.4220696263174704,
+       "rows": 202,
+       "patients": 47
+      },
+      "area_matched_iou": {
+       "mean": 0.20981375854210726,
+       "rows": 202,
+       "patients": 47
+      }
+     },
+     "pleural effusion": {
+      "pixel_auroc": {
+       "mean": 0.5838707745337748,
+       "rows": 153,
+       "patients": 42
+      },
+      "pointing_accuracy": {
+       "mean": 0.17647058823529413,
+       "rows": 153,
+       "patients": 42
+      },
+      "area_matched_iou": {
+       "mean": 0.09233050419682048,
+       "rows": 153,
+       "patients": 42
+      }
+     },
+     "pleural other": {
+      "pixel_auroc": {
+       "mean": 0.7149106969443548,
+       "rows": 4,
+       "patients": 3
+      },
+      "pointing_accuracy": {
+       "mean": 0.5,
+       "rows": 4,
+       "patients": 3
+      },
+      "area_matched_iou": {
+       "mean": 0.05993380029055478,
+       "rows": 4,
+       "patients": 3
+      }
+     },
+     "pneumonia": {
+      "pixel_auroc": {
+       "mean": 0.8114095584900912,
+       "rows": 10,
+       "patients": 6
+      },
+      "pointing_accuracy": {
+       "mean": 0.8,
+       "rows": 10,
+       "patients": 6
+      },
+      "area_matched_iou": {
+       "mean": 0.35405664156156413,
+       "rows": 10,
+       "patients": 6
+      }
+     },
+     "pneumothorax": {
+      "pixel_auroc": {
+       "mean": 0.5695388872654238,
+       "rows": 29,
+       "patients": 11
+      },
+      "pointing_accuracy": {
+       "mean": 0.1724137931034483,
+       "rows": 29,
+       "patients": 11
+      },
+      "area_matched_iou": {
+       "mean": 0.056053281273204504,
+       "rows": 29,
+       "patients": 11
+      }
+     }
+    },
+    "finding_random_pointing": {
+     "atelectasis": {
+      "mean": 0.06652721666619771,
+      "rows": 62,
+      "patients": 28
+     },
+     "cardiomegaly": {
+      "mean": 0.22755480466164926,
+      "rows": 14,
+      "patients": 9
+     },
+     "consolidation": {
+      "mean": 0.11545696815902333,
+      "rows": 41,
+      "patients": 19
+     },
+     "enlarged cardiomediastinum": {
+      "mean": 0.15210743439503205,
+      "rows": 8,
+      "patients": 6
+     },
+     "lung lesion": {
+      "mean": 0.21983861037476862,
+      "rows": 7,
+      "patients": 5
+     },
+     "lung opacity": {
+      "mean": 0.11722146275265313,
+      "rows": 202,
+      "patients": 47
+     },
+     "pleural effusion": {
+      "mean": 0.07862527878340027,
+      "rows": 153,
+      "patients": 42
+     },
+     "pleural other": {
+      "mean": 0.048417311448317304,
+      "rows": 4,
+      "patients": 3
+     },
+     "pneumonia": {
+      "mean": 0.10093450289013153,
+      "rows": 10,
+      "patients": 6
+     },
+     "pneumothorax": {
+      "mean": 0.026709333335854124,
+      "rows": 29,
+      "patients": 11
+     }
+    },
+    "progression": {
+     "Improved": {
+      "pixel_auroc": {
+       "mean": 0.6051040972649435,
+       "rows": 202,
+       "patients": 41
+      },
+      "pointing_accuracy": {
+       "mean": 0.2812781278127813,
+       "rows": 202,
+       "patients": 41
+      },
+      "area_matched_iou": {
+       "mean": 0.14133034950967507,
+       "rows": 202,
+       "patients": 41
+      }
+     },
+     "New": {
+      "pixel_auroc": {
+       "mean": 0.7255517991051271,
+       "rows": 97,
+       "patients": 41
+      },
+      "pointing_accuracy": {
+       "mean": 0.34841779437722237,
+       "rows": 97,
+       "patients": 41
+      },
+      "area_matched_iou": {
+       "mean": 0.19479981333664464,
+       "rows": 97,
+       "patients": 41
+      }
+     },
+     "Resolved": {
+      "pixel_auroc": {
+       "mean": 0.41117973769475596,
+       "rows": 7,
+       "patients": 7
+      },
+      "pointing_accuracy": {
+       "mean": 0.14285714285714285,
+       "rows": 7,
+       "patients": 7
+      },
+      "area_matched_iou": {
+       "mean": 0.07150754345495439,
+       "rows": 7,
+       "patients": 7
+      }
+     },
+     "Worse": {
+      "pixel_auroc": {
+       "mean": 0.6326173284070481,
+       "rows": 224,
+       "patients": 48
+      },
+      "pointing_accuracy": {
+       "mean": 0.35267857142857145,
+       "rows": 224,
+       "patients": 48
+      },
+      "area_matched_iou": {
+       "mean": 0.1630799607661432,
+       "rows": 224,
+       "patients": 48
+      }
+     }
+    },
+    "progression_random_pointing": {
+     "Improved": {
+      "mean": 0.09822450832467955,
+      "rows": 202,
+      "patients": 41
+     },
+     "New": {
+      "mean": 0.08571915836244764,
+      "rows": 97,
+      "patients": 41
+     },
+     "Resolved": {
+      "mean": 0.03821988507504866,
+      "rows": 7,
+      "patients": 7
+     },
+     "Worse": {
+      "mean": 0.10742080345505998,
+      "rows": 224,
+      "patients": 48
+     }
+    },
+    "finding_macro": {
+     "pixel_auroc": 0.6433238413455061,
+     "pointing_accuracy": 0.4189566315882998,
+     "area_matched_iou": 0.17322238882324748
+    }
+   },
+   "arm_a_supervised|n0": {
+    "finding": {
+     "atelectasis": {
+      "pixel_auroc": {
+       "mean": 0.6677270130198302,
+       "rows": 62,
+       "patients": 28
+      },
+      "pointing_accuracy": {
+       "mean": 0.22985939012021392,
+       "rows": 62,
+       "patients": 28
+      },
+      "area_matched_iou": {
+       "mean": 0.11768062278686656,
+       "rows": 62,
+       "patients": 28
+      }
+     },
+     "cardiomegaly": {
+      "pixel_auroc": {
+       "mean": 0.736129602341447,
+       "rows": 14,
+       "patients": 9
+      },
+      "pointing_accuracy": {
+       "mean": 0.6489853624950556,
+       "rows": 14,
+       "patients": 9
+      },
+      "area_matched_iou": {
+       "mean": 0.3271623565044153,
+       "rows": 14,
+       "patients": 9
+      }
+     },
+     "consolidation": {
+      "pixel_auroc": {
+       "mean": 0.705019473777696,
+       "rows": 41,
+       "patients": 19
+      },
+      "pointing_accuracy": {
+       "mean": 0.3664581723486607,
+       "rows": 41,
+       "patients": 19
+      },
+      "area_matched_iou": {
+       "mean": 0.20303930281949936,
+       "rows": 41,
+       "patients": 19
+      }
+     },
+     "enlarged cardiomediastinum": {
+      "pixel_auroc": {
+       "mean": 0.5916899017550674,
+       "rows": 8,
+       "patients": 6
+      },
+      "pointing_accuracy": {
+       "mean": 0.25,
+       "rows": 8,
+       "patients": 6
+      },
+      "area_matched_iou": {
+       "mean": 0.14807263595720566,
+       "rows": 8,
+       "patients": 6
+      }
+     },
+     "lung lesion": {
+      "pixel_auroc": {
+       "mean": 0.7478255640971206,
+       "rows": 7,
+       "patients": 5
+      },
+      "pointing_accuracy": {
+       "mean": 0.42857142857142855,
+       "rows": 7,
+       "patients": 5
+      },
+      "area_matched_iou": {
+       "mean": 0.3172659594825483,
+       "rows": 7,
+       "patients": 5
+      }
+     },
+     "lung opacity": {
+      "pixel_auroc": {
+       "mean": 0.7328044259804694,
+       "rows": 202,
+       "patients": 47
+      },
+      "pointing_accuracy": {
+       "mean": 0.40464404257470227,
+       "rows": 202,
+       "patients": 47
+      },
+      "area_matched_iou": {
+       "mean": 0.21766878711006055,
+       "rows": 202,
+       "patients": 47
+      }
+     },
+     "pleural effusion": {
+      "pixel_auroc": {
+       "mean": 0.6690496038577717,
+       "rows": 153,
+       "patients": 42
+      },
+      "pointing_accuracy": {
+       "mean": 0.2862198400811893,
+       "rows": 153,
+       "patients": 42
+      },
+      "area_matched_iou": {
+       "mean": 0.13985633889288385,
+       "rows": 153,
+       "patients": 42
+      }
+     },
+     "pleural other": {
+      "pixel_auroc": {
+       "mean": 0.6957698198136895,
+       "rows": 4,
+       "patients": 3
+      },
+      "pointing_accuracy": {
+       "mean": 0.25,
+       "rows": 4,
+       "patients": 3
+      },
+      "area_matched_iou": {
+       "mean": 0.11281809479607482,
+       "rows": 4,
+       "patients": 3
+      }
+     },
+     "pneumonia": {
+      "pixel_auroc": {
+       "mean": 0.6311430012372855,
+       "rows": 10,
+       "patients": 6
+      },
+      "pointing_accuracy": {
+       "mean": 0.4421783865259846,
+       "rows": 10,
+       "patients": 6
+      },
+      "area_matched_iou": {
+       "mean": 0.2219705373083123,
+       "rows": 10,
+       "patients": 6
+      }
+     },
+     "pneumothorax": {
+      "pixel_auroc": {
+       "mean": 0.5804296594107079,
+       "rows": 29,
+       "patients": 11
+      },
+      "pointing_accuracy": {
+       "mean": 0.10975365481894611,
+       "rows": 29,
+       "patients": 11
+      },
+      "area_matched_iou": {
+       "mean": 0.04769106108324752,
+       "rows": 29,
+       "patients": 11
+      }
+     }
+    },
+    "finding_random_pointing": {
+     "atelectasis": {
+      "mean": 0.06652721666619771,
+      "rows": 62,
+      "patients": 28
+     },
+     "cardiomegaly": {
+      "mean": 0.22755480466164926,
+      "rows": 14,
+      "patients": 9
+     },
+     "consolidation": {
+      "mean": 0.11545696815902333,
+      "rows": 41,
+      "patients": 19
+     },
+     "enlarged cardiomediastinum": {
+      "mean": 0.15210743439503205,
+      "rows": 8,
+      "patients": 6
+     },
+     "lung lesion": {
+      "mean": 0.21983861037476862,
+      "rows": 7,
+      "patients": 5
+     },
+     "lung opacity": {
+      "mean": 0.11722146275265313,
+      "rows": 202,
+      "patients": 47
+     },
+     "pleural effusion": {
+      "mean": 0.07862527878340027,
+      "rows": 153,
+      "patients": 42
+     },
+     "pleural other": {
+      "mean": 0.048417311448317304,
+      "rows": 4,
+      "patients": 3
+     },
+     "pneumonia": {
+      "mean": 0.10093450289013153,
+      "rows": 10,
+      "patients": 6
+     },
+     "pneumothorax": {
+      "mean": 0.026709333335854124,
+      "rows": 29,
+      "patients": 11
+     }
+    },
+    "progression": {
+     "Improved": {
+      "pixel_auroc": {
+       "mean": 0.6643010028474552,
+       "rows": 202,
+       "patients": 41
+      },
+      "pointing_accuracy": {
+       "mean": 0.3152170942960049,
+       "rows": 202,
+       "patients": 41
+      },
+      "area_matched_iou": {
+       "mean": 0.14493844616449003,
+       "rows": 202,
+       "patients": 41
+      }
+     },
+     "New": {
+      "pixel_auroc": {
+       "mean": 0.710256138443475,
+       "rows": 97,
+       "patients": 41
+      },
+      "pointing_accuracy": {
+       "mean": 0.34388480838443225,
+       "rows": 97,
+       "patients": 41
+      },
+      "area_matched_iou": {
+       "mean": 0.18802337145893322,
+       "rows": 97,
+       "patients": 41
+      }
+     },
+     "Resolved": {
+      "pixel_auroc": {
+       "mean": 0.6381639294197756,
+       "rows": 7,
+       "patients": 7
+      },
+      "pointing_accuracy": {
+       "mean": 0.2857142857142857,
+       "rows": 7,
+       "patients": 7
+      },
+      "area_matched_iou": {
+       "mean": 0.11864472407931882,
+       "rows": 7,
+       "patients": 7
+      }
+     },
+     "Worse": {
+      "pixel_auroc": {
+       "mean": 0.7113671570102955,
+       "rows": 224,
+       "patients": 48
+      },
+      "pointing_accuracy": {
+       "mean": 0.35029265560320233,
+       "rows": 224,
+       "patients": 48
+      },
+      "area_matched_iou": {
+       "mean": 0.19947014718173575,
+       "rows": 224,
+       "patients": 48
+      }
+     }
+    },
+    "progression_random_pointing": {
+     "Improved": {
+      "mean": 0.09822450832467955,
+      "rows": 202,
+      "patients": 41
+     },
+     "New": {
+      "mean": 0.08571915836244764,
+      "rows": 97,
+      "patients": 41
+     },
+     "Resolved": {
+      "mean": 0.03821988507504866,
+      "rows": 7,
+      "patients": 7
+     },
+     "Worse": {
+      "mean": 0.10742080345505998,
+      "rows": 224,
+      "patients": 48
+     }
+    },
+    "finding_macro": {
+     "pixel_auroc": 0.6757588065291086,
+     "pointing_accuracy": 0.3416670277536181,
+     "area_matched_iou": 0.1853225696741114
+    }
+   }
+  },
+  "undefined": {
+   "cnr": 51,
+   "energy_in_box": 51
+  }
+ },
+ "heads": {
+  "r7_fsdiff": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "fsdiff",
+   "sha256": "ce6343d085de68a66be98edc4560b38cb220ff15bc43de3b7c568c3239af6f82",
+   "epoch": 14,
+   "val_selection_score": 0.6005751548505165
+  },
+  "r7_dcama": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "dcama",
+   "sha256": "a44995c52326a4887aab8ca5ba495a4487ef1f6ea850f62878cc0bd367fdd026",
+   "epoch": 14,
+   "val_selection_score": 0.6153135091907326
+  },
+  "r7_memory": {
+   "run_root": "/cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_wide_empty",
+   "head": "memory",
+   "sha256": "e9d382727fd6975bf54e615bd1efb36acfa45db48d7092c9222431eb56b3cb28",
+   "epoch": 14,
+   "val_selection_score": 0.5670712976793286
+  }
+ },
+ "arm_a": {
+  "sha256": "68c8733f9047ea4799a0835056c4513c48949f48b7db2bc2fe3ce481925cf8d1",
+  "epoch": 17
+ }
+}
