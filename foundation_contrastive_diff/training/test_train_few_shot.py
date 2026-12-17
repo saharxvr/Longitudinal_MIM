@@ -653,6 +653,45 @@ class FewShotTrainingTests(unittest.TestCase):
         self.assertTrue(np.isnan(rho[1]))
         self.assertAlmostEqual(icu_support_sets.quarter_gap(score, feature)[0], 2.0)
 
+        # Pre-declared selection by direction: every strategy on the same candidate subsets, fixed thresholds.
+        from evaluation import icu_support_selection
+
+        selection_arguments = ["--heads", f"a={self.root / 'eval_run'}:fsdiff", "--clinical_root", "unused",
+                               "--fixed", "a=0.5", "a_n0=0.5", "--primary", "a", "--n_values", "1", "2",
+                               "--draws", "3", "--groups", "3", "--bootstrap", "40", "--workers", "0",
+                               "--work_dir", str(self.root / "selection_work"), "--device", "cpu",
+                               "--precision", "fp32"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_selection.main(selection_arguments + ["--output", str(self.root / "selection")])
+        selected = json.loads((self.root / "selection" / "summary.json").read_text())
+        self.assertEqual(set(selected["table"]["a"]), set(icu_support_selection.STRATEGIES))
+        self.assertEqual(set(selected["table"]["a_n0"]), {"support-free"})
+        primary = selected["table"]["a"]["direction:n0"]["n2"]["vs_random"]
+        self.assertIn("ci_adjusted", primary)  # Bonferroni over 2 rules x 2 sizes
+        self.assertLessEqual(primary["ci_adjusted"][0], primary["ci95"][0])
+        self.assertNotIn("ci_adjusted", selected["table"]["a"]["matched:true"]["n2"]["vs_random"])
+        self.assertEqual(selected["comparisons"], 4)
+        self.assertTrue((self.root / "selection" / "index.md").read_text().startswith("# ICU support selection"))
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()), \
+                patch.object(icu_support_selection, "run_kind", side_effect=AssertionError("rescored")), \
+                patch.object(icu_support_selection, "run_free", side_effect=AssertionError("rescored")):
+            icu_support_selection.main(selection_arguments + ["--output", str(self.root / "selection_resumed")])
+        # Ranking: highest score first, ties in random order; every strategy uses the draw's candidate subset.
+        scores = np.array([[0.0, 3.0, 1.0, 3.0]])
+        picks = {tuple(icu_support_selection.ranked(scores[0], [1, 2, 3], 2, np.random.default_rng(seed)))
+                 for seed in range(20)}
+        self.assertEqual({frozenset(pick) for pick in picks}, {frozenset({1, 3})})
+        self.assertEqual(len(picks), 2)  # tie between candidates 1 and 3 broken both ways
+        manifests = icu_support_selection.selection_manifests(
+            ["p0", "p1", "p2", "p3"], allowed, dict(p0=0, p1=0, p2=1, p3=1), (1,), 2, 1.0, 0,
+            {"rule": np.arange(16, dtype=float).reshape(4, 4)})
+        self.assertEqual([entry["support"] for entry in manifests["rule"]["entries"] if entry["queries"] == ["p0"]],
+                         [["p3"], ["p3"]])
+        np.testing.assert_allclose(icu_support_selection.appearing_share(
+            np.array([[[[1.0]], [[3.0]]], [[[0.0]], [[0.0]]]])), [0.25, 0.5])
+
     def test_heldout_missions_per_epoch_and_evaluation(self):
         import copy as copy_module
 

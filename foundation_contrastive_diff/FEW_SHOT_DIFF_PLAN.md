@@ -597,6 +597,26 @@ better sets resemble the query by the retrieval rule?
   similarity (the retrieval rule) and its cues, label match with the query (uses the answer), label area, sign gap
   and redundancy; best minus worst quarter; within-query regression on combined, label match, label area and sign
   gap. 95% CIs resample patients.
+- Result (2026-12-17, `review_outputs/few_shot_support_sets_20261217_1005`): a pair's F1 depends strongly on its
+  random supports at small n (fsdiff per-pair range 0.58 at n = 1, 0.38 at n = 4, 0.23 at n = 16; share of the
+  per-pair variance within queries 0.49 / 0.24 / 0.13; dcama 0.67 at n = 1). Within queries the better sets match
+  the query's direction (appearing vs resolving share of the labels; rank correlation of F1 with the mismatch -0.37
+  to -0.43 at n = 1, still -0.17 to -0.24 at n = 16 for dcama and memory) and its labels (+0.33 to +0.41); the
+  'combined' retrieval similarity barely (+0.08 to +0.11 at n = 1, about 0 at n = 16); larger support labels raise
+  F1 only through scored area (pixel Dice falls at n = 16); diversity has no effect.
+
+### Support selection by direction (pre-declared 2026-12-17, [icu_support_selection.py](evaluation/icu_support_selection.py))
+
+- Rules (test-time information only): direction:n0, supports whose appearing share of the union labels is closest to
+  the query's share estimated from the support-free FSDiff map (sum of max(S, 0) / sum of |S|); direction:cls, nearest
+  frozen RAD-DINO CLS difference. Controls: matched:true / mismatched:true by the query's own label share (uses the
+  answer). Baseline: random.
+- Every strategy draws 10 support sets per query and n within the same random 80% of the query's candidates (pairs
+  of the other patient groups); union labels; n = 1 / 4 / 16.
+- Primary: r7_fsdiff, both rules vs random at n = 1, 4 and 16 (six comparisons), pooled region F1 at the fixed
+  synthetic-validation threshold 0.1, patient bootstrap (2000), Bonferroni-adjusted 99.17% intervals; a rule helps at
+  an n if the adjusted interval is above 0. Secondary: dcama (0.2) and memory (0.1), pixel Dice, scored area,
+  controls, the direction estimate's accuracy and what each rule chose (direction gap, label match, label area).
 
 ### CheXTemporal gold (declared 2026-12-17, [evaluate_chextemporal.py](evaluation/evaluate_chextemporal.py))
 

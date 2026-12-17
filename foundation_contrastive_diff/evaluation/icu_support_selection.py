@@ -1,0 +1,392 @@
+"""Pre-declared ICU support-selection test: choose supports by the direction of change (FEW_SHOT_DIFF_PLAN.md section 6,
+declared 2026-12-17 before running).
+
+Why: in the random support-set study (icu_support_sets) the sets whose share of appearing vs resolving labels matched
+the query's own scored clearly higher (within-query rank correlation of F1 with the mismatch -0.37 to -0.43 at n = 1),
+while the frozen-feature similarity used before ('combined') barely mattered (+0.08 to +0.11). This test selects
+supports by direction with information available at test time and compares with random supports.
+
+Strategies (per query, n and draw; every draw ranks within the same random 80% of the query's candidates, the pairs
+of the other patient groups, so all strategies have the same number of support sets and the same candidates):
+    random              n candidates at random
+    direction:n0        the query's appearing share estimated from the support-free FSDiff map (`--guide`, default
+                        <primary>_n0): sum of max(S, 0) / sum of |S|; candidates ranked by |their label share - the
+                        estimate| (label share = appearing / (appearing + resolving) area of the union labels)
+    direction:cls       nearest by the frozen RAD-DINO CLS difference (current - prior), the cue that tracked the
+                        direction of change in the CPU check
+    matched:true        control: ranked by |label share - the query's own label share| (uses the answer)
+    mismatched:true     control: the largest such difference (should score below random)
+Ties are broken at random within the draw.
+
+Primary (pre-declared): head --primary (r7_fsdiff), direction:n0 and direction:cls vs random at n = 1, 4, 16 (six
+comparisons): pooled region F1 at the head's fixed threshold from synthetic validation (`--fixed`), patient bootstrap,
+Bonferroni-adjusted intervals (1 - 0.05 / 6); a rule helps at an n if its adjusted interval is above 0. Everything else
+is secondary: the other heads, pixel Dice, scored area, the controls, and the diagnostics (how well the support-free
+map estimates the query's direction; the chosen supports' direction gap, label match and label area).
+
+    python -m evaluation.icu_support_selection --runs_root RUNS --clinical_root CLIN --arm_a_checkpoint A \
+        --heads r7_fsdiff=run_few_shot_6_9_12_run7_wide_empty:fsdiff ... --primary r7_fsdiff \
+        --fixed r7_fsdiff=0.1 r7_dcama=0.2 r7_memory=0.1 r7_fsdiff_n0=0.05 arm_a_supervised=0.4 --output OUT
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.stats import spearmanr
+
+from evaluation import evaluate_few_shot, few_shot_eval, few_shot_manifests
+from evaluation.evaluate_clinical import icu_patients
+from evaluation.icu_breakdown import load_heads, parse_heads
+from evaluation.icu_support_kinds import (FREE, REFERENCE_KIND, Scorer, _f, assemble, by_threshold, cross_validate,
+                                          load_kind, patient_weights, run_free, run_kind, save_kind)
+from evaluation.icu_support_retrieval import chosen_overlap, frozen_descriptors, guide_grids, label_grids, \
+    signed_overlap
+from evaluation.icu_support_study import SupportModes
+
+STRATEGIES = ("random", "direction:n0", "direction:cls", "matched:true", "mismatched:true")
+RULES = ("direction:n0", "direction:cls")
+CONTROLS = ("matched:true", "mismatched:true")
+DESCRIPTIONS = {
+    "random": "n candidates at random",
+    "direction:n0": "label share closest to the share estimated from the support-free FSDiff map",
+    "direction:cls": "nearest frozen RAD-DINO CLS difference (current - prior)",
+    "matched:true": "label share closest to the query's own (uses the answer; control)",
+    "mismatched:true": "label share farthest from the query's own (control)"}
+
+
+# ---------------------------------------------------------------------------- direction
+def appearing_share(grids):
+    """[pairs, 2, g, g] (appearing, resolving parts) -> appearing / (appearing + resolving); 0.5 when both are 0."""
+    appearing, resolving = grids[:, 0].sum((1, 2)), grids[:, 1].sum((1, 2))
+    total = appearing + resolving
+    return np.where(total > 0, appearing / np.maximum(total, 1e-12), 0.5)
+
+
+def ranked(scores, candidates, n, rng):
+    """The n candidates with the highest score; ties in random order."""
+    candidates = np.asarray(candidates)
+    jitter = rng.random(len(candidates))
+    order = np.lexsort((jitter, -scores[candidates]))
+    return [int(index) for index in candidates[order[:n]]]
+
+
+def selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores):
+    """{strategy: manifest} with one entry per (query, n, draw); scores {strategy: [queries, candidates]} (random
+    needs none). The candidate subset of a (query, draw) is shared by every strategy and n."""
+    entries = {strategy: [] for strategy in ("random", *scores)}
+    for row, key in enumerate(pairs):
+        candidates = np.flatnonzero(allowed[row])
+        keep = max(max(n_values), int(round(fraction * len(candidates))))
+        if keep > len(candidates):
+            raise ValueError(f"{key}: {len(candidates)} candidates for n = {max(n_values)}")
+        for draw in range(draws):
+            subset = np.sort(np.random.default_rng([seed, row, draw]).permutation(candidates)[:keep])
+            for n in n_values:
+                base = dict(n=int(n), draw=draw, group=int(group_of[key]), queries=[key])
+                pick = np.random.default_rng([seed, row, draw, n])
+                entries["random"].append(dict(base, support=[pairs[index] for index in
+                                                             np.sort(pick.choice(subset, n, replace=False))]))
+                for strategy, matrix in scores.items():
+                    chosen = ranked(matrix[row], subset, n, np.random.default_rng([seed, row, draw, n, 1]))
+                    entries[strategy].append(dict(base, support=[pairs[index] for index in chosen]))
+    manifests = {}
+    for strategy, items in entries.items():
+        manifest = dict(meta=dict(kind="icu_support_selection", strategy=strategy, n_values=list(n_values)),
+                        entries=items)
+        manifest["meta"]["sha256"] = few_shot_manifests.manifest_hash(manifest)
+        manifests[strategy] = manifest
+    return manifests
+
+
+def set_direction_gap(manifest, share, position):
+    """Mean |pooled appearing share of the chosen set - the query's own share| per n."""
+    values = {}
+    for entry in manifest["entries"]:
+        query = position[entry["queries"][0]]
+        chosen = [position[key] for key in entry["support"]]
+        values.setdefault(entry["n"], []).append(abs(float(np.mean(share[chosen])) - share[query]))
+    return {f"n{n}": float(np.mean(found)) for n, found in sorted(values.items())}
+
+
+def support_area(manifest, marked, position):
+    values = {}
+    for entry in manifest["entries"]:
+        values.setdefault(entry["n"], []).append(float(np.mean([marked[position[key]] for key in entry["support"]])))
+    return {f"n{n}": float(np.mean(found)) for n, found in sorted(values.items())}
+
+
+# ---------------------------------------------------------------------------- statistics
+def fixed_row(slot, index, group, refs, weights):
+    """Pooled F1 / pixel Dice / scored area at one threshold, with bootstrap samples."""
+    terms, pixels, area = by_threshold(slot)
+    cv = cross_validate(terms[index:index + 1], group, refs, weights, pixels[index:index + 1], area[index:index + 1])
+    row = dict(f1=cv["f1"], dice=cv["dice"], area=cv["area"])
+    if "ci95" in cv:
+        row["ci95"] = cv["ci95"]
+    return row, cv.get("samples")
+
+
+def difference(first, second, samples_first, samples_second, alpha=0.05):
+    row = dict(difference=float(first - second))
+    if samples_first is not None and samples_second is not None:
+        delta = samples_first - samples_second
+        row["ci95"] = [float(np.quantile(delta, 0.025)), float(np.quantile(delta, 0.975))]
+        if alpha != 0.05:
+            row["ci_adjusted"] = [float(np.quantile(delta, alpha / 2)), float(np.quantile(delta, 1 - alpha / 2))]
+            row["helps"] = bool(row["ci_adjusted"][0] > 0)
+    return row
+
+
+# ---------------------------------------------------------------------------- the test
+def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, n_values=(1, 4, 16), draws=10,
+             groups=10, fraction=0.8, bootstrap=2000, seed=20261217, query_chunk=8, work_dir=None, heads_meta=None):
+    supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
+    free = {name: predictor for name, predictor in predictors.items() if not predictor.uses_support}
+    guide = guide or f"{primary}_n0"
+    missing = sorted(set(predictors) - set(fixed))
+    if missing:
+        raise ValueError(f"--fixed needs a synthetic-validation threshold for every predictor; missing {missing}")
+    if primary not in supported:
+        raise ValueError(f"--primary must be a head with supports: {sorted(supported)}")
+    if guide not in free:
+        raise ValueError(f"--guide must be a support-free predictor: {sorted(free)}")
+    grid = sorted({float(value) for value in fixed.values()})
+    index_of = {name: grid.index(float(fixed[name])) for name in predictors}
+    pairs = sorted(source.cases)
+    position = {key: index for index, key in enumerate(pairs)}
+    patients = icu_patients(source.cases) or {key: key for key in pairs}
+    pool = [key for key in pairs if source.nonempty(key, REFERENCE_KIND)]
+    base = few_shot_manifests.icu_manifest(pairs, pool, patients=patients, n_values=(1,), draws=1, groups=groups,
+                                           seed=seed)
+    group_of = {key: entry["group"] for entry in base["entries"] for key in entry["queries"]}
+    in_pool = np.array([key in set(pool) for key in pairs])
+    group_array = np.array([group_of[key] for key in pairs])
+    allowed = (group_array[:, None] != group_array[None]) & in_pool[None]
+
+    def loader(key):
+        return source.item(key, REFERENCE_KIND)
+
+    labels = label_grids(source, pairs)
+    share = appearing_share(labels)
+    estimate = appearing_share(guide_grids(free[guide], pairs, extractor, loader))
+    change = frozen_descriptors(extractor, pairs, loader)["change"]
+    scores = {"direction:n0": -np.abs(share[None, :] - estimate[:, None]),
+              "direction:cls": change @ change.T,
+              "matched:true": -np.abs(share[None, :] - share[:, None]),
+              "mismatched:true": np.abs(share[None, :] - share[:, None])}
+    manifests = selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores)
+    overlap = signed_overlap(labels, labels)
+    marked = labels.max(1).reshape(len(pairs), -1).mean(1)
+    setting = dict(heads=heads_meta or {}, thresholds=grid, pairs=pairs, labels=REFERENCE_KIND)
+    results, info = {}, {}
+    for strategy, manifest in manifests.items():
+        meta = dict(setting, strategy=strategy, manifest_sha256=manifest["meta"]["sha256"])
+        tag = f"selection_{strategy.replace(':', '_')}"
+        cached = load_kind(work_dir, tag, meta) if work_dir else None
+        if cached is None:
+            print(f"[support selection] {strategy}: n {list(n_values)}, {draws} draws", flush=True)
+            cached = assemble(run_kind(manifest, source, extractor, supported, REFERENCE_KIND, scorer, query_chunk),
+                              pairs, draws)
+            if work_dir:
+                save_kind(work_dir, tag, meta, cached)
+        results[strategy] = cached
+        info[strategy] = dict(direction_gap=set_direction_gap(manifest, share, position),
+                              label_match=chosen_overlap(manifest, overlap, position),
+                              support_area=support_area(manifest, marked, position))
+    meta = dict(setting, kind=FREE, predictors=sorted(free))
+    cached = load_kind(work_dir, FREE, meta) if work_dir else None
+    if cached is None:
+        cached = assemble(run_free(pairs, source, extractor, free, scorer, query_chunk), pairs, draws)
+        if work_dir:
+            save_kind(work_dir, FREE, meta, cached)
+    results[FREE] = cached
+
+    group = [group_of[key] for key in pairs]
+    weights = patient_weights(pairs, patients, bootstrap, seed) if bootstrap else None
+    everyone = list(range(len(source.readers)))
+    table, samples = {}, {}
+    for strategy, by_name in results.items():
+        for name, by_n in by_name.items():
+            for n, slot in by_n.items():
+                row, sample = fixed_row(slot, index_of[name], group, everyone, weights)
+                table.setdefault(name, {}).setdefault(strategy, {})[f"n{n}"] = row
+                samples[(name, strategy, n)] = sample
+    comparisons = len(RULES) * len(n_values)
+    for name in supported:
+        for strategy in STRATEGIES[1:]:
+            for n in n_values:
+                row = table[name][strategy][f"n{n}"]
+                alpha = 0.05 / comparisons if name == primary and strategy in RULES else 0.05
+                row["vs_random"] = difference(row["f1"], table[name]["random"][f"n{n}"]["f1"],
+                                              samples[(name, strategy, n)], samples[(name, "random", n)], alpha)
+    rho = spearmanr(estimate, share)
+    primary_rows = {f"{strategy} n{n}": table[primary][strategy][f"n{n}"] for strategy in RULES for n in n_values}
+    return dict(declared="2026-12-17", primary=primary, guide=guide, comparisons=comparisons,
+                fixed_thresholds={name: grid[index_of[name]] for name in predictors}, n_values=list(n_values),
+                draws=draws, groups=groups, fraction=fraction, pairs=len(pairs),
+                patients=len(set(patients.values())), readers=list(source.readers), bootstrap=bootstrap,
+                bootstrap_unit="patient", table=table, info=info, primary_rows=primary_rows,
+                direction_estimate=dict(spearman=float(rho.correlation), mean_abs_error=float(np.mean(np.abs(
+                    estimate - share))), true_share_mean=float(share.mean()), estimate_mean=float(estimate.mean())))
+
+
+# ---------------------------------------------------------------------------- outputs
+def _with_ci(row):
+    return f"{row['f1']:.3f}" + (f" ({row['ci95'][0]:.3f}-{row['ci95'][1]:.3f})" if "ci95" in row else "")
+
+
+def _vs(item, adjusted=False):
+    if not item:
+        return "-"
+    text = f"{item['difference']:+.3f}"
+    key = "ci_adjusted" if adjusted and "ci_adjusted" in item else "ci95"
+    return text + (f" ({item[key][0]:+.3f} to {item[key][1]:+.3f})" if key in item else "")
+
+
+def figures(report, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    heads = [name for name in report["table"] if "random" in report["table"][name]]
+    figure, axes = plt.subplots(1, len(heads), figsize=(5.2 * len(heads), 3.8), squeeze=False)
+    sizes = [f"n{n}" for n in report["n_values"]]
+    for axis, head in zip(axes[0], heads):
+        for strategy in STRATEGIES:
+            axis.plot(report["n_values"], [report["table"][head][strategy][size]["f1"] for size in sizes],
+                      marker="o", label=strategy, linestyle=":" if strategy in CONTROLS else "-",
+                      linewidth=2.2 if strategy in RULES else 1.2)
+        axis.set_xscale("log", base=2)
+        axis.set_xlabel("support size n")
+        axis.set_ylabel("F1 at the fixed threshold")
+        axis.set_title(f"{head} (threshold {report['fixed_thresholds'][head]:g})", fontsize=9)
+        axis.legend(fontsize=7)
+    figure.tight_layout()
+    figure.savefig(output / "selection.png", dpi=110)
+    plt.close(figure)
+
+
+def write_index(report, output, provenance):
+    sizes = [f"n{n}" for n in report["n_values"]]
+    primary, level = report["primary"], 100 * (1 - 0.05 / report["comparisons"])
+    lines = ["# ICU support selection by direction of change (pre-declared 2026-12-17)", "",
+             f"**Primary** ({primary}, region F1 at threshold {report['fixed_thresholds'][primary]:g}, difference vs "
+             f"random supports with a Bonferroni-adjusted {level:.2f}% interval over {report['comparisons']} "
+             "comparisons; a rule helps at an n if the interval is above 0):", "",
+             "| rule | " + " | ".join(sizes) + " |", "|---|" + "---|" * len(sizes)]
+    for strategy in RULES:
+        cells = []
+        for size in sizes:
+            item = report["table"][primary][strategy][size]["vs_random"]
+            cells.append(_vs(item, adjusted=True) + (" **helps**" if item.get("helps") else ""))
+        lines.append(f"| {strategy} | " + " | ".join(cells) + " |")
+    estimate = report["direction_estimate"]
+    lines += ["", f"Setting: queries = all {report['pairs']} ICU pairs ({report['patients']} patients); support labels "
+              f"= union of the {len(report['readers'])} clinicians; candidates = pairs of the other patient groups "
+              f"({report['groups']} groups); per query, n and draw one support set ({report['draws']} draws), every "
+              f"draw ranking within the same random {100 * report['fraction']:.0f}% of the candidates for every "
+              "strategy. Region F1 (components > 250 px, one-to-many, region counts pooled over the pairs, mean of the "
+              "clinicians) at each predictor's fixed threshold from synthetic validation (" + ", ".join(
+                  f"{name} {value:g}" for name, value in report["fixed_thresholds"].items()) + "); 95% CIs resample "
+              f"patients ({report['bootstrap']}). Direction estimate ({report['guide']}): Spearman "
+              f"{estimate['spearman']:+.2f} with the queries' own appearing share, mean absolute error "
+              f"{estimate['mean_abs_error']:.2f} (own share mean {estimate['true_share_mean']:.2f}, estimate mean "
+              f"{estimate['estimate_mean']:.2f}).", "",
+              "Heads: " + "; ".join(f"{label} = {Path(row.get('run_root', '')).name}:{row.get('head', '')} "
+                                    f"(epoch {row.get('epoch')})" for label, row in provenance.items()), "",
+              "## Strategies and what they chose", "",
+              "Direction gap = |appearing share of the chosen set - the query's own|; label match = signed soft Dice of "
+              "the supports' labels with the query's (37 x 37 grid); area = marked share of the supports' labels.", "",
+              "| strategy | how | " + " | ".join(f"gap {size}" for size in sizes) + " | " + " | ".join(
+                  f"match {size}" for size in sizes) + " | " + " | ".join(f"area {size}" for size in sizes) + " |",
+              "|---|---|" + "---|" * (3 * len(sizes))]
+    for strategy in STRATEGIES:
+        row = report["info"][strategy]
+        lines.append(f"| {strategy} | {DESCRIPTIONS[strategy]} | " + " | ".join(
+            _f(row["direction_gap"][size]) for size in sizes) + " | " + " | ".join(
+            _f(row["label_match"][size]) for size in sizes) + " | " + " | ".join(
+            f"{100 * row['support_area'][size]:.1f}%" for size in sizes) + " |")
+    for head, by_strategy in report["table"].items():
+        if "random" not in by_strategy:
+            continue
+        lines += ["", f"## {head}: F1 at the fixed threshold {report['fixed_thresholds'][head]:g} (difference vs random,"
+                  " 95% CI)", "", "| strategy | " + " | ".join(sizes) + " |", "|---|" + "---|" * len(sizes)]
+        for strategy in STRATEGIES:
+            lines.append(f"| {strategy} | " + " | ".join(
+                _with_ci(by_strategy[strategy][size]) + (f"; {_vs(by_strategy[strategy][size]['vs_random'])}"
+                                                         if "vs_random" in by_strategy[strategy][size] else "")
+                for size in sizes) + " |")
+        lines += ["", "Pixel Dice / scored area:", "", "| strategy | " + " | ".join(sizes) + " |",
+                  "|---|" + "---|" * len(sizes)]
+        for strategy in STRATEGIES:
+            lines.append(f"| {strategy} | " + " | ".join(
+                f"{_f(by_strategy[strategy][size]['dice'])} / {100 * by_strategy[strategy][size]['area']:.1f}%"
+                for size in sizes) + " |")
+    free = {name: by[FREE]["n0"] for name, by in report["table"].items() if FREE in by}
+    lines += ["", "Without supports (fixed thresholds): " + ", ".join(
+        f"{name} {_with_ci(row)} (area {100 * row['area']:.1f}%)" for name, row in sorted(free.items())), "",
+        "![F1 by strategy](selection.png)", ""]
+    (output / "index.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("--heads", nargs="+", required=True, help="label=<run folder or name>:<head>")
+    parser.add_argument("--runs_root", default=".")
+    parser.add_argument("--clinical_root", required=True)
+    parser.add_argument("--arm_a_checkpoint")
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--fixed", nargs="+", required=True,
+                        help="name=threshold for every predictor (heads, <fsdiff head>_n0, arm_a_supervised)")
+    parser.add_argument("--primary", required=True, help="Head of the primary comparisons")
+    parser.add_argument("--guide", help="Support-free predictor estimating the direction (default <primary>_n0)")
+    parser.add_argument("--n_values", nargs="+", type=int, default=[1, 4, 16])
+    parser.add_argument("--draws", type=int, default=10)
+    parser.add_argument("--groups", type=int, default=10)
+    parser.add_argument("--fraction", type=float, default=0.8, help="Share of the candidates per draw")
+    parser.add_argument("--bootstrap", type=int, default=2000)
+    parser.add_argument("--workers", type=int, default=16, help="Scoring processes (0: score in this process)")
+    parser.add_argument("--work_dir", help="Keeps every finished strategy's scores; a rerun resumes there")
+    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--precision", default="bf16", choices=("fp32", "bf16"))
+    parser.add_argument("--chunk", type=int, default=32)
+    parser.add_argument("--query_chunk", type=int, default=8)
+    parser.add_argument("--cache_pairs", type=int, default=1200)
+    parser.add_argument("--seed", type=int, default=20261217)
+    args = parser.parse_args(argv)
+    args.training_free, args.finetune_steps = False, 0
+    fixed = {}
+    for item in args.fixed:
+        name, _, value = item.partition("=")
+        fixed[name] = float(value)
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=False)
+    heads, config, provenance = load_heads(parse_heads(args.heads, args.runs_root), args.device)
+    extractor = evaluate_few_shot.make_extractor(config, args)
+    predictors, extra = evaluate_few_shot.predictors_for(heads, args, config, args.device)
+    source = SupportModes(few_shot_eval.ICUPairSource(args.clinical_root, config["rotation_k"],
+                                                      config["flip_horizontal"], 3))
+    heads_meta = {label: row["sha256"] for label, row in provenance.items()}
+    heads_meta.update({name: row["sha256"] for name, row in extra.items()})
+    scorer = Scorer(source, sorted(set(fixed.values())), 250, args.workers, args.clinical_root)
+    try:
+        report = run_test(source, extractor, predictors, fixed, scorer, args.primary, args.guide,
+                          tuple(args.n_values), args.draws, args.groups, args.fraction, args.bootstrap, args.seed,
+                          args.query_chunk, args.work_dir, heads_meta)
+    finally:
+        scorer.close()
+    report.update(heads=provenance, **extra)
+    figures(report, output)
+    (output / "summary.json").write_text(json.dumps(report, indent=1, default=float) + "\n", encoding="utf-8")
+    write_index(report, output, provenance)
+    print(f"[support selection] {output / 'index.md'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
