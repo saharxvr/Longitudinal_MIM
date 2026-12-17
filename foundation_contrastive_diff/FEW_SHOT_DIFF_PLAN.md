@@ -452,6 +452,16 @@ mission weights, boolean heads fsdiff / memory / dcama / none, EMA weights (0.99
   `val_sweep`, whose region F1 redraws supports and references as ellipses) and ICU (`support_kinds` with union
   supports, the same settings and threshold grid), paired per head (`--compare`). Synthetic pixel Dice against the
   exact map is expected to drop by construction (ellipses cover more than the change); region F1 and ICU decide.
+- Result (2026-12-17; `few_shot_curves_20261217_0733`, `few_shot_val_sweep_20261217_0733`,
+  `few_shot_support_kinds_20261217_0759`): best epochs fsdiff 15, dcama and memory 20 (the last epoch, still rising
+  on ellipse-support validation). Synthetic pixel Dice best 0.609-0.617 (run 7 0.621-0.635); region F1 with ellipse
+  supports and references best 0.565 / 0.631 / 0.627 (run 7 0.539 / 0.625 / 0.586), all at 0.05. ICU (union supports,
+  n = 16, threshold cross-validated): fsdiff 0.520 vs 0.491 (+0.029, CI 0.002-0.083), memory 0.528 vs 0.476 (+0.052,
+  CI 0.011-0.087), dcama 0.503 vs 0.500; arm A 0.517. But the ellipse heads choose lower thresholds and score wider
+  maps (fsdiff 26.8% of the image vs 12.6%, pixel Dice 0.192 vs 0.255). At equal scored area (interpolated over the
+  fixed thresholds) they are equal or below run 7 up to 12-15% and ahead only at 20-25%, so the gain is an area
+  effect: ellipse training makes wide maps score better, not localization sharper. FSDiff without supports gains
+  (0.446 vs 0.376; at 6% area 0.385 vs 0.371).
 
 ## 5. Episodes
 
