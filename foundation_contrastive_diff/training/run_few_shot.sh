@@ -4,7 +4,7 @@
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
 #   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
 #   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | support_sets
-#   | support_selection | heldout | chextemporal | curves | icu_breakdown | val_sweep | sign_audit
+#   | support_selection | support_choices | heldout | chextemporal | curves | icu_breakdown | val_sweep | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -238,6 +238,15 @@ case "$stage" in
       --arm_a_checkpoint "$ARM_A" --work_dir "${SELECTION_WORK:-$(dirname "$RUN")/support_selection_work}" \
       --workers "${WORKERS:-16}" --output "$out" "$@"
     publish "$out" "Few-shot ICU support selection by direction" ;;
+  support_choices)
+    # Which supports the support_selection test chose and how each query scored with them (plan section 6): rebuilds
+    # its support sets (sha256 checked against the cached scores in SELECTION_WORK) and reads those scores; only the
+    # --panels K queries are run again. Pass support_selection's --heads / --primary / --fixed. Published like review.
+    review_inputs
+    out="review_outputs/few_shot_support_choices_$(date +%Y%m%d_%H%M)"
+    python -u -m evaluation.icu_support_choices --runs_root "$(dirname "$RUN")" --clinical_root "$CLINICAL" \
+      --work_dir "${SELECTION_WORK:-$(dirname "$RUN")/support_selection_work}" --output "$out" "$@"
+    publish "$out" "Few-shot ICU support selection: chosen supports" ;;
   chextemporal)
     # CheXTemporal gold (CheXpert images first): few-shot supports from other patient folds' expert boxes, the paper's
     # localization measures (pixel AUROC, pointing, area-matched IoU, CNR, energy in box). Needs the audit and

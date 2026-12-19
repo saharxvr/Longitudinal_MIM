@@ -678,6 +678,36 @@ class FewShotTrainingTests(unittest.TestCase):
                 patch.object(icu_support_selection, "run_kind", side_effect=AssertionError("rescored")), \
                 patch.object(icu_support_selection, "run_free", side_effect=AssertionError("rescored")):
             icu_support_selection.main(selection_arguments + ["--output", str(self.root / "selection_resumed")])
+        # Chosen supports: the same sets rebuilt (sha256 against the cache), per-pair scores from the cache.
+        from evaluation import icu_support_choices
+
+        choices_arguments = ["--heads", f"a={self.root / 'eval_run'}:fsdiff", "--clinical_root", "unused",
+                             "--fixed", "a=0.5", "a_n0=0.5", "--primary", "a", "--n_values", "1", "2",
+                             "--draws", "3", "--groups", "3", "--work_dir", str(self.root / "selection_work"),
+                             "--panels", "2", "--device", "cpu", "--precision", "fp32"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_choices.main(choices_arguments + ["--output", str(self.root / "choices")])
+        chosen = json.loads((self.root / "choices" / "choices.json").read_text())
+        for strategy in icu_support_selection.STRATEGIES:  # pooled F1 from the cache = the test's table
+            for size in ("n1", "n2"):
+                self.assertAlmostEqual(chosen["strategies"][strategy][size]["f1"],
+                                       selected["table"]["a"][strategy][size]["f1"])
+                self.assertAlmostEqual(chosen["strategies"][strategy][size]["gap"],
+                                       selected["info"][strategy]["direction_gap"][size])
+        hub = chosen["hubs"]["direction:n0"]["n1"]
+        self.assertEqual(hub["picks"], len(FakeICU().cases) * 3)
+        self.assertEqual(len(chosen["panels"]), 2)
+        self.assertTrue(all(check["agrees"] for check in chosen["panel_checks"]))
+        self.assertTrue((self.root / "choices" / chosen["panels"][0]["path"]).is_file())
+        with self.assertRaises(ValueError):  # other support sets than the scored ones
+            with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                    patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+                icu_support_choices.main(choices_arguments + ["--seed", "1", "--panels", "0", "--output",
+                                                              str(self.root / "choices_other")])
+        self.assertEqual(icu_support_choices.direction_bin(0.0, 0.1), "only resolved")
+        self.assertEqual(icu_support_choices.direction_bin(0.5, 0.0), "no marks")
+        np.testing.assert_allclose(icu_support_choices.pair_f1(np.array([[2, 2, 1, 1], [0, 0, 0, 0]])), 0.75)
         # Ranking: highest score first, ties in random order; every strategy uses the draw's candidate subset.
         scores = np.array([[0.0, 3.0, 1.0, 3.0]])
         picks = {tuple(icu_support_selection.ranked(scores[0], [1, 2, 3], 2, np.random.default_rng(seed)))

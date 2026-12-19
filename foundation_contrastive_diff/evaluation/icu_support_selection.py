@@ -142,20 +142,17 @@ def difference(first, second, samples_first, samples_second, alpha=0.05):
 
 
 # ---------------------------------------------------------------------------- the test
-def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, n_values=(1, 4, 16), draws=10,
-             groups=10, fraction=0.8, bootstrap=2000, seed=20261217, query_chunk=8, work_dir=None, heads_meta=None):
+def selection_setup(source, extractor, predictors, primary, guide=None, n_values=(1, 4, 16), draws=10, groups=10,
+                    fraction=0.8, seed=20261217):
+    """Candidates, labels, the direction estimate and every strategy's support sets. Deterministic, so
+    icu_support_choices rebuilds the sets this test scored (keep the call order: the extractor caches tokens)."""
     supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
     free = {name: predictor for name, predictor in predictors.items() if not predictor.uses_support}
     guide = guide or f"{primary}_n0"
-    missing = sorted(set(predictors) - set(fixed))
-    if missing:
-        raise ValueError(f"--fixed needs a synthetic-validation threshold for every predictor; missing {missing}")
     if primary not in supported:
         raise ValueError(f"--primary must be a head with supports: {sorted(supported)}")
     if guide not in free:
         raise ValueError(f"--guide must be a support-free predictor: {sorted(free)}")
-    grid = sorted({float(value) for value in fixed.values()})
-    index_of = {name: grid.index(float(fixed[name])) for name in predictors}
     pairs = sorted(source.cases)
     position = {key: index for index, key in enumerate(pairs)}
     patients = icu_patients(source.cases) or {key: key for key in pairs}
@@ -179,6 +176,21 @@ def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, 
               "matched:true": -np.abs(share[None, :] - share[:, None]),
               "mismatched:true": np.abs(share[None, :] - share[:, None])}
     manifests = selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores)
+    return dict(pairs=pairs, position=position, patients=patients, group_of=group_of, labels=labels, share=share,
+                estimate=estimate, manifests=manifests, supported=supported, free=free, guide=guide)
+
+
+def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, n_values=(1, 4, 16), draws=10,
+             groups=10, fraction=0.8, bootstrap=2000, seed=20261217, query_chunk=8, work_dir=None, heads_meta=None):
+    missing = sorted(set(predictors) - set(fixed))
+    if missing:
+        raise ValueError(f"--fixed needs a synthetic-validation threshold for every predictor; missing {missing}")
+    grid = sorted({float(value) for value in fixed.values()})
+    index_of = {name: grid.index(float(fixed[name])) for name in predictors}
+    setup = selection_setup(source, extractor, predictors, primary, guide, n_values, draws, groups, fraction, seed)
+    pairs, position, patients, group_of = setup["pairs"], setup["position"], setup["patients"], setup["group_of"]
+    labels, share, estimate, manifests = setup["labels"], setup["share"], setup["estimate"], setup["manifests"]
+    supported, free, guide = setup["supported"], setup["free"], setup["guide"]
     overlap = signed_overlap(labels, labels)
     marked = labels.max(1).reshape(len(pairs), -1).mean(1)
     setting = dict(heads=heads_meta or {}, thresholds=grid, pairs=pairs, labels=REFERENCE_KIND)
