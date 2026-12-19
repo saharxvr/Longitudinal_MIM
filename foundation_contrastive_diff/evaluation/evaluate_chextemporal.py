@@ -28,6 +28,8 @@ Measures (chextemporal_metrics, provisional, not a reproduction of the paper's n
 + row and max(-S, 0) for a - row (S = p(+) - p(-)); reference = union of that row's current boxes. Pixel AUROC,
 pointing accuracy (random baseline = box share of the image), area-matched IoU, CNR, energy in box; and the share of
 the image where the evidence exceeds the head's fixed threshold (--fixed, synthetic validation; default 0.5).
+Our ICU region F1 at the same threshold: evidence regions > 250 px (scaled to the canvas) against the connected
+regions of the row's boxes, one-to-many with the ICU review's matching; region counts pooled over the rows per draw.
 Aggregate: per row the mean over support draws, then the mean over rows (annotation-weighted); 95% CIs resample
 patients; paired differences on the same rows.
 
@@ -266,6 +268,22 @@ def build_manifest(items, n_values=(1, 2, 4, 8), draws=10, control_n=4, seed=202
 
 
 # ---------------------------------------------------------------------------- scoring
+CC_CUTOFF = 250  # the ICU review's minimum region size (px at 512 x 512, scaled to the canvas)
+
+
+def region_counts(evidence, reference, threshold, cc_cutoff=CC_CUTOFF):
+    """Our ICU F1 terms for one row: (predicted, reference, matched predicted, matched reference) regions of the
+    evidence above the threshold against the boxes' connected regions (one-to-many, the review's 'near' rule), and
+    pixel counts (overlap, predicted, reference)."""
+    from evaluation.icu_breakdown import reference_components
+    from evaluation.icu_support_kinds import score_native
+
+    empty = np.zeros_like(reference)
+    terms, pixels, _ = score_native(np.asarray(evidence, np.float32), reference_components([(reference, empty)]),
+                                    [(reference, empty)], (threshold,), cc_cutoff)
+    return terms[0, 0].tolist(), pixels[0, 0].tolist()
+
+
 def score_rows(signed_canvas, rows, threshold):
     """Measures of every row against one canvas map; evidence of the row's own direction."""
     from evaluation.chextemporal_metrics import grounding_metrics
@@ -278,9 +296,11 @@ def score_rows(signed_canvas, rows, threshold):
         if not 0 < reference.sum() < reference.size:
             continue
         metrics = grounding_metrics(evidence, reference)
+        region_terms, pixel_terms = region_counts(evidence, reference, threshold)
         output.append(dict(row=row["id"], **{name: metrics[name] for name in HEADLINE},
                            random_pointing=metrics["random_pointing_baseline"],
-                           area_above_threshold=float((evidence > threshold).mean())))
+                           area_above_threshold=float((evidence > threshold).mean()),
+                           region_terms=region_terms, pixel_terms=pixel_terms))
     return output
 
 
@@ -415,6 +435,62 @@ def summarize(records, measure, bootstrap=1000, seed=0, other=None):
     return result
 
 
+def _region_f1(counts):
+    """[..., 4] region counts -> one-to-many F1 (no regions on either side: 1)."""
+    total = counts[..., 0] + counts[..., 1]
+    return np.where(total > 0, (counts[..., 2] + counts[..., 3]) / np.maximum(total, 1), 1.0)
+
+
+def _pixel_dice(counts):
+    total = counts[..., 1] + counts[..., 2]
+    return np.where(total > 0, 2 * counts[..., 0] / np.maximum(total, 1), 1.0)
+
+
+def _stacked(records, rows):
+    """Region [draws, rows, 4] and pixel [draws, rows, 3] counts of the given rows."""
+    draws = sorted({record["draw"] for record in records})
+    index, slot = {row: i for i, row in enumerate(rows)}, {draw: i for i, draw in enumerate(draws)}
+    regions, pixels = np.zeros((len(draws), len(rows), 4)), np.zeros((len(draws), len(rows), 3))
+    for record in records:
+        if record.get("region_terms") is not None and record["row"] in index:
+            regions[slot[record["draw"]], index[record["row"]]] = record["region_terms"]
+            pixels[slot[record["draw"]], index[record["row"]]] = record["pixel_terms"]
+    return regions, pixels
+
+
+def pooled_f1(records, bootstrap=1000, seed=0, other=None):
+    """Our ICU region F1 at the head's fixed threshold: region counts summed over the rows per support draw,
+    one-to-many F1, mean over draws (mean = F1, 'dice' = pixel Dice the same way); 95% CI resampling patients. With
+    `other` records also the paired F1 difference on the shared rows (same resamples)."""
+    patients = {record["row"]: record["patient"] for record in records if record.get("region_terms") is not None}
+    rows = sorted(patients)
+    if not rows:
+        return None
+    regions, pixels = _stacked(records, rows)
+    result = dict(mean=float(_region_f1(regions.sum(1)).mean()), dice=float(_pixel_dice(pixels.sum(1)).mean()),
+                  rows=len(rows), patients=len(set(patients.values())))
+
+    def resampled(row_list, stacked):
+        weights = np.stack([np.bincount(indices, minlength=len(row_list)) for indices in
+                            patient_bootstrap(row_list, patients, bootstrap, seed)]).astype(np.float64)
+        return _region_f1(np.einsum("br,drk->bdk", weights, stacked)).mean(1)
+
+    if bootstrap:
+        result["ci95"] = [float(value) for value in np.quantile(resampled(rows, regions), [0.025, 0.975])]
+    if other is not None:
+        theirs = {record["row"] for record in other if record.get("region_terms") is not None}
+        shared = [row for row in rows if row in theirs]
+        if shared:
+            mine, second = _stacked(records, shared)[0], _stacked(other, shared)[0]
+            paired = dict(difference=float(_region_f1(mine.sum(1)).mean() - _region_f1(second.sum(1)).mean()),
+                          rows=len(shared))
+            if bootstrap:
+                delta = resampled(shared, mine) - resampled(shared, second)
+                paired["ci95"] = [float(value) for value in np.quantile(delta, [0.025, 0.975])]
+            result["vs"] = paired
+    return result
+
+
 def draw_spread(records, measure):
     """SD over support draws of the row-mean (each draw's mean over rows)."""
     by_draw = defaultdict(list)
@@ -443,10 +519,12 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
                         table[f"{name}|n{n}"] = {measure: summarize(chosen, measure, bootstrap, seed)
                                                  for measure in MEASURES}
                         table[f"{name}|n{n}"]["draw_sd_auroc"] = draw_spread(chosen, "pixel_auroc")
+                        table[f"{name}|n{n}"]["region_f1"] = pooled_f1(chosen, bootstrap, seed)
             for name in free:
                 chosen = select(records, predictor=name, mission=mission, control="none", n=0, subset=subset)
                 if chosen:
                     table[f"{name}|n0"] = {measure: summarize(chosen, measure, bootstrap, seed) for measure in MEASURES}
+                    table[f"{name}|n0"]["region_f1"] = pooled_f1(chosen, bootstrap, seed)
             baseline = select(records, mission=mission, control="none", subset=subset)
             if baseline:
                 table["random_pointing"] = summarize(baseline, "random_pointing", 0, seed)
@@ -461,18 +539,23 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
                     output["paired"][f"{name}|n{n} - {other}"] = {
                         measure: (summarize(mine, measure, bootstrap, seed, theirs) or {}).get("vs")
                         for measure in HEADLINE}
+                    output["paired"][f"{name}|n{n} - {other}"]["region_f1"] = (
+                        pooled_f1(mine, bootstrap, seed, theirs) or {}).get("vs")
             directional = select(records, predictor=name, n=n, **original)
             directional = [record for record in directional if record["mission"] in DIRECTIONS.values()]
             if mine and directional:
                 output["paired"][f"{name}|n{n}: direction - main"] = {
                     measure: (summarize(directional, measure, bootstrap, seed, mine) or {}).get("vs")
                     for measure in HEADLINE}
+                output["paired"][f"{name}|n{n}: direction - main"]["region_f1"] = (
+                    pooled_f1(directional, bootstrap, seed, mine) or {}).get("vs")
         real = select(records, predictor=name, mission="main", n=control_n, **original)
         for control in ("wrong_finding", "shuffled_masks"):
             chosen = select(records, predictor=name, mission="main", control=control, n=control_n, subset="original")
             if chosen and real:
                 output["controls"][f"{name}|{control}"] = {
                     measure: summarize(chosen, measure, bootstrap, seed, real) for measure in HEADLINE}
+                output["controls"][f"{name}|{control}"]["region_f1"] = pooled_f1(chosen, bootstrap, seed, real)
     shown = [f"{primary}|n{primary_n}"] + [f"{name}|n0" for name in free]
     for label in shown:
         name, n = label.split("|n")
@@ -482,8 +565,9 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
             groups = defaultdict(list)
             for record in chosen:
                 groups[record[field]].append(record)
-            by[field] = {group: {measure: summarize(values, measure, 0, seed) for measure in
-                                 ("pixel_auroc", "pointing_accuracy", "area_matched_iou")}
+            by[field] = {group: {**{measure: summarize(values, measure, 0, seed) for measure in
+                                    ("pixel_auroc", "pointing_accuracy", "area_matched_iou")},
+                                 "region_f1": pooled_f1(values, 0, seed)}
                          for group, values in sorted(groups.items())}
             by[field + "_random_pointing"] = {group: summarize(values, "random_pointing", 0, seed)
                                               for group, values in sorted(groups.items())}
@@ -547,42 +631,60 @@ def figures(summary, output, primary):
     plt.close(figure)
 
 
-def write_panels(panels, items, rows_by_id, source, folder):
+def write_panels(panels, items, rows_by_id, source, folder, thresholds=None):
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
 
+    from evaluation.chextemporal_metrics import grounding_metrics
+    from evaluation.sweep_clinical_postprocessing import masks_for
+
+    thresholds = thresholds or {}
     folder.mkdir(parents=True, exist_ok=True)
     for number, (row_id, maps) in enumerate(sorted(panels.items()), 1):
         row = rows_by_id[row_id]
         item = items[row["item"]]
         shape = item["canvas"]
+        reference = box_mask(row["boxes"], shape)
         images = []
-        for reference in (item["prior"], item["current"]):
-            pixels = load_pixels(Path(reference["path"]), reference["kind"])
+        for image_reference in (item["prior"], item["current"]):
+            pixels = load_pixels(Path(image_reference["path"]), image_reference["kind"])
             images.append(torch.nn.functional.interpolate(torch.from_numpy(pixels.astype(np.float32))[None, None],
                                                           size=shape, mode="bilinear")[0, 0].numpy())
         columns = 2 + len(maps)
-        figure, axes = plt.subplots(1, columns, figsize=(3.2 * columns, 3.6))
-        for axis, image, title in zip(axes, images, ("prior", "current + boxes")):
+        figure, axes = plt.subplots(1, columns, figsize=(3.2 * columns, 3.8))
+        for axis, image, title in zip(axes, images, ("prior", "current + expert boxes")):
             axis.imshow(image, cmap="gray")
             axis.set_title(title, fontsize=8)
         for box in row["boxes"]:
             axes[1].add_patch(Rectangle((box["x1"], box["y1"]), box["x2"] - box["x1"], box["y2"] - box["y1"],
-                                        fill=False, edgecolor="yellow", linewidth=1.2))
+                                        fill=False, edgecolor="lime", linewidth=1.2))
         for axis, ((name, n), canvas) in zip(axes[2:], sorted(maps.items())):
+            canvas = np.asarray(canvas, np.float32)
+            threshold = thresholds.get(name, 0.5)
+            evidence = np.maximum(row["sign"] * canvas, 0.0)
+            region_terms, _ = region_counts(evidence, reference, threshold)
+            auroc = grounding_metrics(evidence, reference)["pixel_auroc"]
+            scored = masks_for(evidence, f"components_{CC_CUTOFF}", threshold)[0]
             axis.imshow(images[1], cmap="gray")
-            axis.imshow(np.asarray(canvas, np.float32), cmap="bwr", vmin=-1, vmax=1, alpha=0.55)
+            axis.imshow(np.ma.masked_where(np.abs(canvas) < 0.1, canvas), cmap="bwr", vmin=-1, vmax=1, alpha=0.55)
+            if scored.any():
+                axis.contour(scored, levels=[0.5], colors="yellow", linewidths=0.9)
             for box in row["boxes"]:
                 axis.add_patch(Rectangle((box["x1"], box["y1"]), box["x2"] - box["x1"], box["y2"] - box["y1"],
-                                         fill=False, edgecolor="yellow", linewidth=1.0))
+                                         fill=False, edgecolor="lime", linewidth=1.0))
+            f1 = float(_region_f1(np.asarray(region_terms, np.float64)))
             axis.set_title(f"{name} n={n}" if n else name, fontsize=8)
-        for axis in axes:
+            axis.set_xlabel(f"F1 {f1:.2f}, AUROC {auroc:.2f} (threshold {threshold:g})", fontsize=7)
+            axis.set_xticks([])
+            axis.set_yticks([])
+        for axis in axes[:2]:
             axis.axis("off")
         figure.suptitle(f"{row['finding']} | {row['progression']} ({'+' if row['sign'] > 0 else '-'}) | "
-                        f"{row['subset']} | red = appeared / worse, blue = improved", fontsize=9)
+                        f"{row['subset']} | red = appeared / worse, blue = improved; yellow = scored regions of the "
+                        "row's direction; lime = expert boxes", fontsize=9)
         figure.tight_layout()
         figure.savefig(folder / f"{number:02d}_{row['finding'].replace(' ', '-')}_{row['progression']}.png", dpi=90)
         plt.close(figure)
@@ -600,7 +702,11 @@ def write_index(summary, output, provenance):
              "against the union of the row's current boxes; per row the mean over support draws, then the mean over "
              f"rows; 95% CIs resample patients ({meta['bootstrap']}). area = share of the image whose evidence exceeds "
              "the head's fixed threshold (" + ", ".join(f"{name} {value:g}" for name, value in
-                                                        meta["thresholds"].items()) + ").", "",
+                                                        meta["thresholds"].items()) + "). Region F1 = our ICU F1 at "
+             "that threshold: evidence regions > 250 px (at 512 x 512, scaled to the canvas) against the connected "
+             "regions of the row's boxes, one-to-many with the ICU review's matching, region counts pooled over the "
+             "rows per support draw, then the mean over draws (pixel Dice the same way); regions on other findings' "
+             "changes count as false positives.", "",
              "The measures follow the paper's grounding family but are provisional implementations "
              "(chextemporal_metrics) on progression-specific boxes and CheXpert images only: not a reproduction of "
              "the paper's numbers. For context only, fine-tuned Prog-JEPA (paper protocol, all sources, text "
@@ -614,45 +720,50 @@ def write_index(summary, output, provenance):
         if not table:
             continue
         lines += [f"## {subset.capitalize()} order, mission: {titles[mission]}", "",
-                  "| predictor | pixel AUROC | pointing | area-matched IoU | CNR | energy in box | area | rows | "
-                  "draw SD (AUROC) |", "|---|---|---|---|---|---|---|---|---|"]
+                  "| predictor | pixel AUROC | pointing | area-matched IoU | CNR | energy in box | area | region F1 | "
+                  "pixel Dice | rows | draw SD (AUROC) |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         for label, row in table.items():
             if label == "random_pointing":
                 continue
             rows = (row.get("pixel_auroc") or {}).get("rows", "-")
             sd = row.get("draw_sd_auroc")
+            f1 = row.get("region_f1")
             lines.append(f"| {_shown(label)} | " + " | ".join(_cell(row.get(measure)) for measure in HEADLINE) +
-                         f" | {_cell(row.get('area_above_threshold'))} | {rows} | "
+                         f" | {_cell(row.get('area_above_threshold'))} | {_cell(f1)} | "
+                         f"{'-' if not f1 else format(f1['dice'], '.3f')} | {rows} | "
                          f"{'-' if sd is None else f'{sd:.3f}'} |")
         if table.get("random_pointing"):
-            lines.append(f"| random point (box share) | 0.5 | {table['random_pointing']['mean']:.3f} | | | | | | |")
+            lines.append(f"| random point (box share) | 0.5 | {table['random_pointing']['mean']:.3f} | | | | | | | | |")
         lines.append("")
     if results["paired"]:
         lines += ["## Paired differences (original order, same rows, 95% CI)", "",
-                  "| comparison | " + " | ".join(HEADLINE) + " |", "|---|" + "---|" * len(HEADLINE)]
+                  "| comparison | " + " | ".join(HEADLINE) + " | region F1 |", "|---|" + "---|" * (len(HEADLINE) + 1)]
         for label, row in results["paired"].items():
-            lines.append(f"| {_shown(label)} | " + " | ".join(_diff(row.get(measure)) for measure in HEADLINE) + " |")
+            lines.append(f"| {_shown(label)} | " + " | ".join(_diff(row.get(measure)) for measure in HEADLINE) +
+                         f" | {_diff(row.get('region_f1'))} |")
         lines.append("")
     if results["controls"]:
         lines += [f"## Controls at n = {meta['control_n']} (control - real supports, same rows)", "",
-                  "| head and control | " + " | ".join(HEADLINE) + " |", "|---|" + "---|" * len(HEADLINE)]
+                  "| head and control | " + " | ".join(HEADLINE) + " | region F1 |",
+                  "|---|" + "---|" * (len(HEADLINE) + 1)]
         for label, row in results["controls"].items():
             lines.append(f"| {label} | " + " | ".join(
                 f"{_cell(row[measure])}; {_diff(row[measure].get('vs'))}" if row.get(measure) else "-"
-                for measure in HEADLINE) + " |")
+                for measure in HEADLINE + ("region_f1",)) + " |")
         lines.append("")
     for label, by in results["breakdown"].items():
         lines += [f"## {_shown(label)}: by finding and by progression (original order, both directions)", "",
-                  "| group | pixel AUROC | pointing (random) | area-matched IoU | rows |", "|---|---|---|---|---|"]
+                  "| group | pixel AUROC | pointing (random) | area-matched IoU | region F1 | rows |",
+                  "|---|---|---|---|---|---|"]
         for field in ("finding", "progression"):
             for group, row in by[field].items():
                 random = by[field + "_random_pointing"].get(group) or {}
                 lines.append(f"| {group} | {_cell(row['pixel_auroc'])} | {_cell(row['pointing_accuracy'])} "
                              f"({random.get('mean', float('nan')):.3f}) | {_cell(row['area_matched_iou'])} | "
-                             f"{(row['pixel_auroc'] or {}).get('rows', '-')} |")
+                             f"{_cell(row.get('region_f1'))} | {(row['pixel_auroc'] or {}).get('rows', '-')} |")
         macro = by["finding_macro"]
         lines += [f"| finding macro | {macro['pixel_auroc']:.3f} | {macro['pointing_accuracy']:.3f} | "
-                  f"{macro['area_matched_iou']:.3f} | |", ""]
+                  f"{macro['area_matched_iou']:.3f} | | |", ""]
     unavailable = Counter((item["mission"], item["finding"], item["n"]) for item in meta["unavailable"])
     if unavailable:
         lines += ["## Support sizes not available", "", "(mission, finding, n): number of query folds without enough "
@@ -762,7 +873,7 @@ def main(argv=None):
     write_index(summary, output, provenance)
     if panels:
         rows_by_id = {row["id"]: dict(row, item=key) for key, item in items.items() for row in item["rows"]}
-        write_panels(panels, items, rows_by_id, source, Path(args.panels_dir))
+        write_panels(panels, items, rows_by_id, source, Path(args.panels_dir), meta["thresholds"])
     print(f"[chextemporal] {output / 'index.md'}")
     return 0
 

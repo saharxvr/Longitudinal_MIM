@@ -115,7 +115,7 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertIn(dict(mission="main", finding="pneumothorax", n=1, fold=0), manifest["unavailable"])
         source = gold.GoldSource(items)
         records, _ = gold.run(manifest, items, source, FakeExtractor(), {"copy": CopySupports(), "zero": Zero()},
-                              {}, gold.RowScorer(0))
+                              {"copy": 0.2, "zero": 0.2}, gold.RowScorer(0))
         summary = gold.report(records, {"copy": CopySupports(), "zero": Zero()}, (1, 2), 2, "copy", 2, 50, 0)
         main = summary["tables"]["original|main"]
         self.assertGreater(main["copy|n1"]["pixel_auroc"]["mean"], 0.98)  # supports' boxes = query's boxes
@@ -127,6 +127,14 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertEqual(summary["tables"]["reversed|main"]["zero|n0"]["pixel_auroc"]["rows"], 1)
         self.assertGreater(summary["paired"]["copy|n2 - zero"]["pixel_auroc"]["difference"], 0.4)
         self.assertIn("copy|shuffled_masks", summary["controls"])
+        # Our region F1 at the fixed threshold: the oracle finds every box and nothing else, the zero map nothing.
+        self.assertGreater(main["copy|n1"]["region_f1"]["mean"], 0.99)
+        self.assertEqual(main["zero|n0"]["region_f1"]["mean"], 0.0)
+        self.assertGreater(summary["paired"]["copy|n2 - zero"]["region_f1"]["difference"], 0.99)
+        self.assertIn("ci95", summary["paired"]["copy|n2 - zero"]["region_f1"])
+        reference = gold.box_mask([BOX_A, BOX_B], (512, 624))
+        evidence = gold.box_mask([BOX_A], (512, 624)).astype(np.float32)
+        self.assertEqual(gold.region_counts(evidence, reference, 0.5)[0], [1, 2, 1, 1])  # F1 = 2 / 3
 
     def test_main_writes_reports_and_panels(self):
         predictors = {"copy": CopySupports(), "zero": Zero()}
@@ -144,6 +152,7 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         index = (output / "index.md").read_text()
         self.assertIn("## Original order, mission: the finding, both directions", index)
         self.assertIn("## Paired differences", index)
+        self.assertIn("region F1", index)
         self.assertTrue((output / "by_n.png").is_file())
         self.assertEqual(len(list(panels.glob("*.png"))), 3)
         with self.assertRaises(SystemExit):  # panels would show X-rays: never inside the repository
