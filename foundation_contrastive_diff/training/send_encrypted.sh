@@ -2,7 +2,7 @@
 # Sends a folder that must not be published (e.g. CheXTemporal panels showing CheXpert X-rays) to Sahar's PC through
 # this repository: tar.gz, encrypted to the public key training/transfer_key.asc (its private key exists only on that
 # PC), committed alone on the branch `transfer` (no checkout, main untouched) and pushed. Refuses while the repository
-# is public. The receiver deletes the branch after decrypting.
+# is public unless ALLOW_PUBLIC=1 (then only the ciphertext is public). The receiver deletes the branch after decrypting.
 # Usage: bash training/send_encrypted.sh <folder> [branch]      PUSH=0: encrypt and commit locally, do not push
 set -euo pipefail
 folder="${1:?folder to send}"
@@ -11,11 +11,14 @@ branch="${2:-transfer}"
 command -v gpg >/dev/null || { echo "gpg not found"; exit 1; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 key="$here/transfer_key.asc"
-if [[ "${PUSH:-1}" == 1 ]]; then
-  slug="$(git -C "$here" remote get-url origin | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
+if [[ "${PUSH:-1}" == 1 && "${ALLOW_PUBLIC:-0}" != 1 ]]; then
+  url="$(git -C "$here" remote get-url origin)"
+  [[ "$url" == *github.com* ]] || { echo "Cannot check the visibility of $url: not sending (ALLOW_PUBLIC=1 sends)"; exit 1; }
+  slug="$(echo "$url" | sed -E 's#^(https://github.com/|git@github.com:)##; s#\.git$##')"
   status="$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/$slug")"
   # Without credentials the API answers 404 for a private repository and 200 for a public one.
-  [[ "$status" == 404 ]] || { echo "github.com/$slug is public or unreachable (HTTP $status): not sending"; exit 1; }
+  [[ "$status" == 404 ]] || { echo "github.com/$slug is public or unreachable (HTTP $status): not sending" \
+                                    "(ALLOW_PUBLIC=1 sends the encrypted file anyway)"; exit 1; }
 fi
 work="$(mktemp -d)"
 export GNUPGHOME="$work/gnupg"
