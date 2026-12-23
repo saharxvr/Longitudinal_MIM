@@ -387,7 +387,9 @@ class RowScorer:
 
 
 def run(manifest, items, source, extractor, predictors, thresholds, scorer, query_chunk=8, panel_rows=(),
-        panel_n=4):
+        panel_n=4, missions=None):
+    """records: one dict per (predictor, mission, control, n, draw, row) with the measures; missions limits the
+    support-free predictors' scoring to those missions (the manifest is filtered by the caller)."""
     """records: one dict per (predictor, mission, control, n, draw, row) with the measures."""
     supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
     free = {name: predictor for name, predictor in predictors.items() if not predictor.uses_support}
@@ -397,6 +399,8 @@ def run(manifest, items, source, extractor, predictors, thresholds, scorer, quer
     extractor = PairTokens(extractor, source)
 
     def scored(name, item, signed, mission, control, n, draw):
+        if missions and mission not in missions:
+            return
         canvas = to_canvas(signed, item["canvas"], source.rotation_k, source.flip)
         rows = [row for row in item["rows"]
                 if mission in ("main",) + HINT_FREE or DIRECTIONS[row["sign"]] == mission]
@@ -569,7 +573,7 @@ def select(records, **conditions):
 def report(records, predictors, n_values, control_n, primary, primary_n, bootstrap, seed):
     supported = [name for name, predictor in predictors.items() if predictor.uses_support]
     free = [name for name, predictor in predictors.items() if not predictor.uses_support]
-    output = dict(tables={}, paired={}, controls={}, breakdown={}, undefined={})
+    output = dict(tables={}, paired={}, controls={}, breakdown={}, breakdown_any={}, undefined={})
     for subset in ("original", "reversed"):
         for mission in ("main", "+", "-") + HINT_FREE:
             table = {}
@@ -637,23 +641,34 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
     for label in shown:
         name, n = label.split("|n")
         chosen = select(records, predictor=name, mission="main", n=int(n), **original)
-        by = {}
-        for field in ("finding", "progression"):
-            groups = defaultdict(list)
-            for record in chosen:
-                groups[record[field]].append(record)
-            by[field] = {group: {**{measure: summarize(values, measure, 0, seed) for measure in
-                                    ("pixel_auroc", "pointing_accuracy", "area_matched_iou")},
-                                 "region_f1": pooled_f1(values, 0, seed)}
-                         for group, values in sorted(groups.items())}
-            by[field + "_random_pointing"] = {group: summarize(values, "random_pointing", 0, seed)
-                                              for group, values in sorted(groups.items())}
-        macro = {measure: float(np.mean([row[measure]["mean"] for row in by["finding"].values() if row[measure]]))
-                 for measure in ("pixel_auroc", "pointing_accuracy", "area_matched_iou")}
-        output["breakdown"][label] = dict(by, finding_macro=macro)
+        if chosen:
+            output["breakdown"][label] = group_breakdown(chosen, 0, seed)
+    for label in [f"{primary}|n{n}" for n in n_values] + [f"{name}|n0" for name in free]:
+        name, n = label.split("|n")
+        chosen = select(records, predictor=name, mission="any", n=int(n), **original)
+        if chosen:  # hint-free: examples of every finding, the per-finding view with patient CIs
+            output["breakdown_any"][label] = group_breakdown(chosen, bootstrap, seed)
     for measure in ("cnr", "energy_in_box"):
         output["undefined"][measure] = sum(record.get(measure) is None for record in records)
     return output
+
+
+def group_breakdown(chosen, bootstrap, seed):
+    """Measures by finding and by progression of one predictor's records, and the finding macro-average."""
+    by = {}
+    for field in ("finding", "progression"):
+        groups = defaultdict(list)
+        for record in chosen:
+            groups[record[field]].append(record)
+        by[field] = {group: {**{measure: summarize(values, measure, bootstrap, seed) for measure in
+                                ("pixel_auroc", "pointing_accuracy", "area_matched_iou")},
+                             "region_f1": pooled_f1(values, bootstrap, seed)}
+                     for group, values in sorted(groups.items())}
+        by[field + "_random_pointing"] = {group: summarize(values, "random_pointing", 0, seed)
+                                          for group, values in sorted(groups.items())}
+    macro = {measure: float(np.mean([row[measure]["mean"] for row in by["finding"].values() if row[measure]]))
+             for measure in ("pixel_auroc", "pointing_accuracy", "area_matched_iou")}
+    return dict(by, finding_macro=macro)
 
 
 # ---------------------------------------------------------------------------- outputs
@@ -837,19 +852,21 @@ def write_index(summary, output, provenance):
                 f"{_cell(row[measure])}; {_diff(row[measure].get('vs'))}" if row.get(measure) else "-"
                 for measure in HEADLINE + ("region_f1",)) + " |")
         lines.append("")
-    for label, by in results["breakdown"].items():
-        lines += [f"## {_shown(label)}: by finding and by progression (original order, both directions)", "",
-                  "| group | pixel AUROC | pointing (random) | area-matched IoU | region F1 | rows |",
-                  "|---|---|---|---|---|---|"]
-        for field in ("finding", "progression"):
-            for group, row in by[field].items():
-                random = by[field + "_random_pointing"].get(group) or {}
-                lines.append(f"| {group} | {_cell(row['pixel_auroc'])} | {_cell(row['pointing_accuracy'])} "
-                             f"({random.get('mean', float('nan')):.3f}) | {_cell(row['area_matched_iou'])} | "
-                             f"{_cell(row.get('region_f1'))} | {(row['pixel_auroc'] or {}).get('rows', '-')} |")
-        macro = by["finding_macro"]
-        lines += [f"| finding macro | {macro['pixel_auroc']:.3f} | {macro['pointing_accuracy']:.3f} | "
-                  f"{macro['area_matched_iou']:.3f} | | |", ""]
+    for key, title in (("breakdown", "original order, both directions"),
+                       ("breakdown_any", "original order, hint-free: examples of every finding and both directions")):
+        for label, by in results.get(key, {}).items():
+            lines += [f"## {_shown(label)}: by finding and by progression ({title})", "",
+                      "| group | pixel AUROC | pointing (random) | area-matched IoU | region F1 | rows |",
+                      "|---|---|---|---|---|---|"]
+            for field in ("finding", "progression"):
+                for group, row in by[field].items():
+                    random = by[field + "_random_pointing"].get(group) or {}
+                    lines.append(f"| {group} | {_cell(row['pixel_auroc'])} | {_cell(row['pointing_accuracy'])} "
+                                 f"({random.get('mean', float('nan')):.3f}) | {_cell(row['area_matched_iou'])} | "
+                                 f"{_cell(row.get('region_f1'))} | {(row['pixel_auroc'] or {}).get('rows', '-')} |")
+            macro = by["finding_macro"]
+            lines += [f"| finding macro | {macro['pixel_auroc']:.3f} | {macro['pointing_accuracy']:.3f} | "
+                      f"{macro['area_matched_iou']:.3f} | | |", ""]
     unavailable = Counter((item["mission"], item["finding"], item["n"]) for item in meta["unavailable"])
     if unavailable:
         lines += ["## Support sizes not available", "", "(mission, finding, n): number of query folds without enough "
@@ -914,6 +931,8 @@ def main(argv=None):
     parser.add_argument("--cache_pairs", type=int, default=700, help="Image pairs whose tokens stay cached (~13 MB "
                                                                        "each)")
     parser.add_argument("--seed", type=int, default=20261217)
+    parser.add_argument("--missions", nargs="+", choices=("main", "+", "-", "any", "pair"),
+                        help="Run only these missions (default all); the support draws stay those of the full run")
     args = parser.parse_args(argv)
     args.training_free, args.finetune_steps = False, 0
     if args.panels and (not args.panels_dir or inside_repository(args.panels_dir)):
@@ -935,6 +954,9 @@ def main(argv=None):
     everything = {**items, **pair_items}
     manifest = build_manifest(items, tuple(args.n_values), args.draws, args.control_n, args.seed,
                               pair_items=pair_items)
+    if args.missions:  # every support set is drawn from its own seed, so a subset keeps the full run's draws
+        manifest["entries"] = [entry for entry in manifest["entries"] if entry["mission"] in args.missions]
+        manifest["meta"].update(missions=sorted(args.missions), sha256=few_shot_manifests.manifest_hash(manifest))
     source = GoldSource(everything, config["rotation_k"], config["flip_horizontal"])
     primary = args.primary or next(name for name, predictor in predictors.items() if predictor.uses_support)
     panel_rows = panel_selection(items, args.panels, args.seed) if args.panels else ()
@@ -943,7 +965,7 @@ def main(argv=None):
     scorer = RowScorer(args.workers)
     try:
         records, panels = run(manifest, everything, source, extractor, predictors, thresholds, scorer,
-                              args.query_chunk, panel_rows, args.primary_n)
+                              args.query_chunk, panel_rows, args.primary_n, args.missions)
     finally:
         scorer.close()
     rows = [row for item in items.values() for row in item["rows"]]

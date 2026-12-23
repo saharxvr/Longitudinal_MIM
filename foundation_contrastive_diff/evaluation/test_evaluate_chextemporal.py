@@ -161,6 +161,10 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertEqual(tables["original|any"]["zero|n0"], tables["original|main"]["zero|n0"])  # same map
         self.assertGreater(summary["paired"]["copy|n2 - zero [pair]"]["region_f1"]["difference"], 0.99)
         self.assertIn("copy|n2: main - any", summary["paired"])
+        by_finding = summary["breakdown_any"]["copy|n1"]["finding"]
+        self.assertEqual(set(by_finding), {"atelectasis", "pleural effusion"})  # original order only
+        self.assertIn("ci95", by_finding["atelectasis"]["region_f1"])
+        self.assertIn("zero|n0", summary["breakdown_any"])
 
     def test_main_writes_reports_and_panels(self):
         predictors = {"copy": CopySupports(), "zero": Zero()}
@@ -182,6 +186,20 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertIn("mission: all changes (hint-free, ICU-like)", index)
         self.assertTrue((output / "by_n.png").is_file())
         self.assertEqual(len(list(panels.glob("*.png"))), 3)
+        # Only some missions: the same support draws, so the same scores.
+        with patch.object(gold, "evaluate_few_shot_specs", return_value=({}, dict(rotation_k=3, flip_horizontal=True),
+                                                                         {})), \
+                patch.object(evaluate_few_shot, "make_extractor", return_value=FakeExtractor()), \
+                patch.object(evaluate_few_shot, "predictors_for", return_value=(predictors, {})):
+            gold.main(["--audit", str(self.audit), "--images", str(self.root / "images.jsonl"), "--heads", "x=y:z",
+                       "--output", str(self.root / "only_any"), "--n_values", "1", "2", "--draws", "2",
+                       "--control_n", "2", "--primary_n", "2", "--bootstrap", "20", "--workers", "0", "--device",
+                       "cpu", "--missions", "any", "pair"])
+        subset = json.loads((self.root / "only_any" / "summary.json").read_text())["results"]
+        self.assertEqual(subset["tables"]["original|any"], summary["results"]["tables"]["original|any"])
+        self.assertEqual(subset["breakdown_any"], summary["results"]["breakdown_any"])
+        self.assertEqual(subset["tables"]["original|main"], {})  # not run
+        self.assertIn("hint-free: examples of every finding", (self.root / "only_any" / "index.md").read_text())
         with self.assertRaises(SystemExit):  # panels would show X-rays: never inside the repository
             gold.main(["--audit", str(self.audit), "--images", "x", "--heads", "x=y:z", "--output",
                        str(self.root / "out2"), "--panels", "2", "--panels_dir", str(Path(gold.__file__).parent)])
