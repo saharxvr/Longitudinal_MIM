@@ -31,9 +31,9 @@ from datasets.episodes import (LABEL_RULES, EpisodeConfig, EpisodeDataset, NoCha
                                describe_episode, fixed_episodes, materialize)
 from evaluation import few_shot_eval, few_shot_manifests
 from losses.few_shot_losses import masked_three_class_loss, soft_grid_loss
-from models.few_shot_head import (LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, VALUE_LABEL_CHANNELS,
-                                  FewShotChangeHead, count_parameters, grid_labels, support_labels,
-                                  value_targets)
+from models.few_shot_head import (GLOBAL_CHANGES, LABEL_CHANNELS, LABEL_VALUES, MATCHING_TYPES, PATCH_FUSIONS,
+                                  VALUE_LABEL_CHANNELS, FewShotChangeHead, count_parameters, grid_labels,
+                                  support_labels, value_targets)
 
 from training.config_yaml import read_config
 
@@ -57,7 +57,8 @@ DEFAULTS = dict(
     benchmark_support=[64, 32, 16], benchmark_episodes=12, benchmark_memory_gb=21.0,
     benchmark_train_episodes=24, budget_hours=24.0, branches=None, ema_decay=0.0,
     extra_corpus_roots=[], nochange_root=None, nochange_store=None, empty_support_prob=0.0, nochange_query_share=0.0,
-    label_rule="semantic", heldout_root=None, heldout_episodes=48, heldout_n=[1, 4, 16])
+    label_rule="semantic", heldout_root=None, heldout_episodes=48, heldout_n=[1, 4, 16],
+    patch_fusion="delta_streams", global_change="difference")
 
 
 def sha256(path):
@@ -101,6 +102,9 @@ def validate(cfg):
         raise ValueError(f"label_rule must be one of {LABEL_RULES}; 'pure' needs semantic_families: []")
     if cfg.heldout_root and (not cfg.heldout_n or min(cfg.heldout_n) < 1 or cfg.heldout_episodes < 1):
         raise ValueError("heldout_n must be positive support sizes and heldout_episodes positive")
+    if cfg.patch_fusion not in PATCH_FUSIONS or cfg.global_change not in GLOBAL_CHANGES:
+        raise ValueError(f"patch_fusion must be one of {sorted(PATCH_FUSIONS)} and global_change one of "
+                         f"{GLOBAL_CHANGES}")
     branches = branch_list(cfg)
     if (any(arm not in MATCHING_TYPES or values not in LABEL_VALUES for _, arm, values in branches)
             or len({name for name, _, _ in branches}) != len(branches)):
@@ -148,13 +152,18 @@ def encode_supports(cfg, gt, ignore, style, values):
 
 def head_spec(cfg, arm, values=None):
     values = values or cfg.label_values
-    return dict(type="few_shot", label_values=values, kwargs=dict(
+    spec = dict(type="few_shot", label_values=values, kwargs=dict(
         matching=arm, backbone_dim=cfg.backbone_dim, feature_layers=list(cfg.feature_layers), grid=cfg.grid,
         channels=cfg.channels, num_heads=cfg.num_heads, attention_depth=cfg.attention_depth,
         memory_layers=cfg.memory_layers, task_tokens=cfg.task_tokens, local_pool=cfg.local_pool,
         local_threshold=cfg.local_threshold, token_budget=cfg.token_budget, crossblocks=cfg.crossblocks,
         label_channels=VALUE_LABEL_CHANNELS if value_mode(values) else LABEL_CHANNELS,
         magnitude_output=value_mode(values)))
+    # Temporal fusion only when not the original head, so earlier specs and checkpoints stay unchanged.
+    for key, default in (("patch_fusion", "delta_streams"), ("global_change", "difference")):
+        if getattr(cfg, key, default) != default:
+            spec["kwargs"][key] = getattr(cfg, key)
+    return spec
 
 
 def cosine_warmup(optimizer, warmup, total):

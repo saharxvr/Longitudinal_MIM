@@ -17,6 +17,11 @@ Label values (V2 continuous / V3 mixed, label_channels=6, magnitude_output=True)
 mean positive / negative change strength per cell and a style flag (support_labels), and the head adds a
 signed strength output in [-1, 1]. Label attention, memory, task tokens and CrossBlocks read the value
 channels; the prototype arms (panet, alpnet) weight prototypes by class fractions only and ignore them.
+
+Temporal fusion (patch_fusion, global_change; defaults = the original head): the pair token mixes
+[current' - prior', current', prior'], [current', prior'] or current' alone after the cross-attention blocks, and
+the decoder adds CLS_current - CLS_prior or nothing. Every mode draws the same initial weights for the other
+modules, so arms trained with one seed differ only in the mixer.
 """
 
 from __future__ import annotations
@@ -30,6 +35,11 @@ import torch.nn.functional as F
 from .dpt_head import BidirectionalCrossAttention, _DPTDecoder
 
 MATCHING_TYPES = ("fsdiff", "dcama", "memory", "panet", "alpnet", "tasktoken", "universeg", "none")
+# Patch fusion after the shared projection and the bidirectional cross-attention blocks (plan section 4.9):
+# the pair token mixes [current' - prior', current', prior'] (default), [current', prior'] or current' alone (the
+# current grid conditioned on the prior, no subtraction). Global path into the decoder: CLS_current - CLS_prior or none.
+PATCH_FUSIONS = {"delta_streams": 3, "streams": 2, "current_conditioned": 1}
+GLOBAL_CHANGES = ("difference", "none")
 LABEL_CHANNELS = 3  # unchanged, positive, negative (same order as three-class logits)
 VALUE_LABEL_CHANNELS = 6  # + positive / negative strength per cell + style flag (1 = continuous labels)
 LABEL_VALUES = ("boolean", "continuous", "mixed")
@@ -211,10 +221,14 @@ class FewShotChangeHead(nn.Module):
     def __init__(self, matching="fsdiff", backbone_dim=768, feature_layers=(6, 9, 12), grid=37,
                  channels=96, num_heads=4, attention_depth=2, memory_layers=2, task_tokens=4,
                  local_pool=4, local_threshold=0.3, token_budget=0, out_size=512, embed_dim=256,
-                 crossblocks=2, label_channels=LABEL_CHANNELS, magnitude_output=False):
+                 crossblocks=2, label_channels=LABEL_CHANNELS, magnitude_output=False,
+                 patch_fusion="delta_streams", global_change="difference"):
         super().__init__()
         if matching not in MATCHING_TYPES:
             raise ValueError(f"Unknown matching type {matching!r}; choose from {MATCHING_TYPES}")
+        if patch_fusion not in PATCH_FUSIONS or global_change not in GLOBAL_CHANGES:
+            raise ValueError(f"patch_fusion must be one of {sorted(PATCH_FUSIONS)} and global_change one of "
+                             f"{GLOBAL_CHANGES}")
         if (not feature_layers or channels % num_heads or attention_depth < 1 or memory_layers < 0
                 or task_tokens < 1 or local_pool < 1 or not 0 < local_threshold <= 1
                 or token_budget < 0 or crossblocks < 1 or label_channels not in (LABEL_CHANNELS, VALUE_LABEL_CHANNELS)):
@@ -229,11 +243,16 @@ class FewShotChangeHead(nn.Module):
         self.local_threshold = local_threshold
         self.token_budget = token_budget
         self.label_channels = label_channels
+        self.patch_fusion, self.global_change = patch_fusion, global_change
 
         self.projection = nn.Conv2d(self.patch_dim, channels, 1)
         self.temporal_blocks = nn.ModuleList([
             BidirectionalCrossAttention(channels, num_heads) for _ in range(attention_depth)])
-        self.pair_mix = nn.Sequential(nn.Linear(3 * channels, channels), nn.LayerNorm(channels))
+        mixer = nn.Linear(3 * channels, channels)  # drawn in every mode, so later modules start from the same weights
+        if PATCH_FUSIONS[patch_fusion] != 3:
+            with torch.random.fork_rng(devices=[]):
+                mixer = nn.Linear(PATCH_FUSIONS[patch_fusion] * channels, channels)
+        self.pair_mix = nn.Sequential(mixer, nn.LayerNorm(channels))
         self.change_logits = nn.Linear(channels, LABEL_CHANNELS)
 
         # single-mechanism arms: dcama = M1, memory = M2, panet/alpnet = M3, tasktoken = M4
@@ -291,6 +310,10 @@ class FewShotChangeHead(nn.Module):
         prior, current = project(p_prior), project(p_curr)
         for block in self.temporal_blocks:
             prior, current = block(prior, current)
+        if self.patch_fusion == "current_conditioned":
+            return self.pair_mix(current)
+        if self.patch_fusion == "streams":
+            return self.pair_mix(torch.cat((current, prior), -1))
         return self.pair_mix(torch.cat((current - prior, current, prior), -1))
 
     def _select_tokens(self, tokens, labels):
@@ -395,6 +418,8 @@ class FewShotChangeHead(nn.Module):
                 supports + self.label_embedding(s_labels) if has_support else None)
             gamma, beta = self.film(context.reshape(1, -1)).chunk(2, -1)
             fused = fused * (1 + gamma[..., None, None]) + beta[..., None, None]
+        if self.global_change == "none":
+            q_cls_prior = q_cls_curr = None  # the decoder's global term is then zero
         logits, _, decoded = self.decoder([fused], q_cls_prior, q_cls_curr, return_features=True)
         if not return_aux:
             return logits

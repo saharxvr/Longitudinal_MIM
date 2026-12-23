@@ -1089,6 +1089,17 @@ class FewShotLossTests(unittest.TestCase):
                     "nochange_query_share", "extra_corpus_roots", "epochs", "arms", "ema_decay", "w_dice"):
             self.assertEqual(getattr(ellipse, key), getattr(run7, key))  # only the labels differ from run 7
         self.assertEqual(len({run2.run_root, run6.run_root, run7.run_root, ablation.run_root, ellipse.run_root}), 5)
+        # Current-only fusion: run 7 with one FSDiff head whose spec carries the fusion; run 7's spec is unchanged.
+        current = trainer.load_config(root / "few_shot_6_9_12_run7_current.yaml")
+        self.assertEqual((current.arms, current.patch_fusion, current.global_change),
+                         (["fsdiff"], "current_conditioned", "difference"))
+        for key in ("label_rule", "corpus_tiers", "level_weights", "label_values", "label_mode", "empty_support_prob",
+                    "nochange_query_share", "extra_corpus_roots", "epochs", "ema_decay", "seed", "max_support"):
+            self.assertEqual(getattr(current, key), getattr(run7, key))
+        self.assertEqual(trainer.head_spec(current, "fsdiff")["kwargs"]["patch_fusion"], "current_conditioned")
+        self.assertNotIn("global_change", trainer.head_spec(current, "fsdiff")["kwargs"])
+        self.assertFalse({"patch_fusion", "global_change"} & set(trainer.head_spec(run7, "fsdiff")["kwargs"]))
+        self.assertNotIn(current.run_root, (run7.run_root, ellipse.run_root))
         self.assertNotIn(run6.run_root, (base.run_root, combined.run_root))
         self.assertEqual(trainer.episode_config(run6).label_mode, "coarse_both")
         printed = subprocess.run([sys.executable, "-m", "training.config_yaml",

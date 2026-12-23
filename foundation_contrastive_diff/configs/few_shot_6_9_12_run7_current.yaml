@@ -1,0 +1,14 @@
+# Run 7 with prior-conditioned current tokens (declared 2026-12-23; FEW_SHOT_DIFF_PLAN.md section 4.9, arm
+# current_conditioned, global CLS difference kept): run 7 unchanged (same corpora, pure missions and mission weights,
+# epochs, EMA, empty supports, seed, validation selection), one FSDiff head whose pair token is the current stream after
+# the two bidirectional cross-attention blocks (the current tokens that attended to the prior), without the
+# current' - prior' and prior' terms. The decoder still adds CLS_current - CLS_prior (the global path is a separate
+# factor of section 4.9). Compared with run 7's FSDiff head: same episodes and seed, and every module except the mixer
+# starts from the same weights. Compare: curves (run 7 vs this run), val_sweep, support_kinds / support_sets with the
+# same fixed thresholds, review, chextemporal (main, direction and hint-free missions).
+# Launch: copy benchmark.json and val_selection_manifest.json from run 7's run_root into run_root first, then
+#   CONFIG=configs/few_shot_6_9_12_run7_current.yaml bash training/run_few_shot.sh train
+base: few_shot_6_9_12_run7_wide_empty.yaml
+arms: [fsdiff]
+patch_fusion: current_conditioned
+run_root: /cs/labs/josko/sahar_aharon/fcd_runs/run_few_shot_6_9_12_run7_current

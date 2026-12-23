@@ -4,7 +4,7 @@ import unittest
 
 import torch
 
-from models.few_shot_head import (MATCHING_TYPES, FewShotChangeHead, grid_labels,
+from models.few_shot_head import (GLOBAL_CHANGES, MATCHING_TYPES, PATCH_FUSIONS, FewShotChangeHead, grid_labels,
                                   log_uniform_support_size, support_labels)
 
 
@@ -97,6 +97,37 @@ class FewShotHeadTests(unittest.TestCase):
                 frozen = [name for name in frozen
                           if not name.startswith(("task_encoder.null", "null_cross"))]
                 self.assertEqual(frozen, [])
+
+    def test_temporal_fusion_modes(self):
+        reference = head("fsdiff").state_dict()
+        for fusion, width in PATCH_FUSIONS.items():
+            for global_change in GLOBAL_CHANGES:
+                with self.subTest(fusion=fusion, global_change=global_change):
+                    model = head("fsdiff", patch_fusion=fusion, global_change=global_change).train()
+                    self.assertEqual(model.pair_mix[0].in_features, width * 16)
+                    state = model.state_dict()
+                    for name, value in reference.items():  # only the mixer's first layer may start differently
+                        if not name.startswith("pair_mix.0."):
+                            torch.testing.assert_close(state[name], value, msg=name)
+                    if fusion == "delta_streams":
+                        torch.testing.assert_close(state["pair_mix.0.weight"], reference["pair_mix.0.weight"])
+                    logits, aux = model(*self.query, *self.support[:2], self.labels, return_aux=True)
+                    self.assertEqual(logits.shape, (2, 3, 24, 24))
+                    (logits.logsumexp(1).mean() + aux["change_logits"].square().mean()).backward()
+                    for module in (model.projection, model.pair_mix[0], model.temporal_blocks[-1].attention):
+                        grads = [parameter.grad for parameter in module.parameters()]
+                        self.assertTrue(all(grad is not None and grad.abs().sum() > 0 for grad in grads))
+                    self.assertEqual(model.decoder.cls_proj.weight.grad is None, global_change == "none")
+                    with torch.no_grad():  # queries and supports are encoded independently
+                        joint = model.encode_pairs(torch.cat((self.query[0], self.support[0])),
+                                                   torch.cat((self.query[1], self.support[1])))
+                        torch.testing.assert_close(joint[:2], model.encode_pairs(*self.query[:2]),
+                                                   rtol=1e-4, atol=1e-5)
+                        other = (self.query[0], self.query[1], self.query[2] + 1, self.query[3] - 1)
+                        moved = float((model(*other) - model(*self.query)).abs().max())
+                    self.assertEqual(moved == 0, global_change == "none")  # the CLS pair is the global path
+        with self.assertRaises(ValueError):
+            head("fsdiff", patch_fusion="ratio")
 
     def test_token_budget_keeps_changed_tokens(self):
         model = head("dcama", token_budget=40)
