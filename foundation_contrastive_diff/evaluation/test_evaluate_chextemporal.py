@@ -113,8 +113,25 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertEqual({entry["control"] for entry in manifest["entries"]},
                          {"none", "wrong_finding", "shuffled_masks"})
         self.assertIn(dict(mission="main", finding="pneumothorax", n=1, fold=0), manifest["unavailable"])
-        source = gold.GoldSource(items)
-        records, _ = gold.run(manifest, items, source, FakeExtractor(), {"copy": CopySupports(), "zero": Zero()},
+        pair_items = gold.build_pair_items(items)
+        self.assertEqual(len(pair_items), 11)  # 10 original pairs (2 findings each) + the reversed pair
+        whole = pair_items["pair0original|original|all changes"]
+        self.assertEqual(whole["findings"], ["atelectasis", "pleural effusion"])
+        self.assertEqual([(row["sign"], len(row["boxes"])) for row in whole["rows"]], [(1, 2), (-1, 2)])
+        manifest = gold.build_manifest(items, n_values=(1, 2), draws=2, control_n=2, seed=0, pair_items=pair_items)
+        free = [entry for entry in manifest["entries"] if entry["mission"] in gold.HINT_FREE]
+        self.assertEqual(len(free), 5 * 2 * 2 * 2)  # folds x n x draws x (any, pair)
+        for entry in free:
+            chosen = [key.split(":")[1] for key in entry["support"]]
+            self.assertTrue(all(pair_items[key]["fold"] != entry["fold"] and pair_items[key]["subset"] == "original"
+                                for key in chosen))
+        shared = {}
+        for entry in free:  # 'any' and 'pair' share each support set
+            shared.setdefault((entry["fold"], entry["n"], entry["draw"]), set()).add(tuple(entry["support"]))
+        self.assertTrue(all(len(sets) == 1 for sets in shared.values()))
+        everything = {**items, **pair_items}
+        source = gold.GoldSource(everything)
+        records, _ = gold.run(manifest, everything, source, FakeExtractor(), {"copy": CopySupports(), "zero": Zero()},
                               {"copy": 0.2, "zero": 0.2}, gold.RowScorer(0))
         summary = gold.report(records, {"copy": CopySupports(), "zero": Zero()}, (1, 2), 2, "copy", 2, 50, 0)
         main = summary["tables"]["original|main"]
@@ -135,6 +152,15 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         reference = gold.box_mask([BOX_A, BOX_B], (512, 624))
         evidence = gold.box_mask([BOX_A], (512, 624)).astype(np.float32)
         self.assertEqual(gold.region_counts(evidence, reference, 0.5)[0], [1, 2, 1, 1])  # F1 = 2 / 3
+        # Hint-free missions: rows of every finding ('any'), whole pairs per direction ('pair').
+        tables = summary["tables"]
+        self.assertEqual(tables["original|any"]["copy|n1"]["pixel_auroc"]["rows"], 40)
+        self.assertEqual(tables["original|pair"]["copy|n1"]["pixel_auroc"]["rows"], 20)  # 10 pairs x (+, -)
+        self.assertEqual(tables["reversed|pair"]["zero|n0"]["pixel_auroc"]["rows"], 1)
+        self.assertGreater(tables["original|pair"]["copy|n1"]["region_f1"]["mean"], 0.99)
+        self.assertEqual(tables["original|any"]["zero|n0"], tables["original|main"]["zero|n0"])  # same map
+        self.assertGreater(summary["paired"]["copy|n2 - zero [pair]"]["region_f1"]["difference"], 0.99)
+        self.assertIn("copy|n2: main - any", summary["paired"])
 
     def test_main_writes_reports_and_panels(self):
         predictors = {"copy": CopySupports(), "zero": Zero()}
@@ -153,6 +179,7 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertIn("## Original order, mission: the finding, both directions", index)
         self.assertIn("## Paired differences", index)
         self.assertIn("region F1", index)
+        self.assertIn("mission: all changes (hint-free, ICU-like)", index)
         self.assertTrue((output / "by_n.png").is_file())
         self.assertEqual(len(list(panels.glob("*.png"))), 3)
         with self.assertRaises(SystemExit):  # panels would show X-rays: never inside the repository

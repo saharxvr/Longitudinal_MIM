@@ -18,6 +18,13 @@ Missions.
                 Every scorable row of the query is scored with the evidence of its own direction.
     direction   the finding and one direction: supports carry only that direction's boxes, from items that have it;
                 the query's rows of that direction are scored.
+    any         hint-free: supports are whole pairs of any finding (original order), labelled with every finding's
+                boxes signed; every finding item is a query and each of its rows is scored against its own boxes.
+    pair        hint-free and ICU-like: the same supports; queries are whole pairs, scored per direction against all
+                of the pair's boxes of that direction (every finding), so other findings' changes are not false
+                positives. 'any' and 'pair' share one support set per (fold, n, draw).
+The finding missions give FSDiff a hint the supervised arm does not get (the query's finding, and for 'direction' its
+progression); 'any' and 'pair' do not.
 Supports come from the other patient folds (5 folds of the audit, original and reversed items of a patient in the same
 fold), at most one item per support patient; n in --n_values, --draws support sets per (mission, fold, n), shared by
 every predictor. Support-free predictors (FSDiff n = 0, the supervised arm A) give one map per query.
@@ -134,6 +141,34 @@ def item_label(item, mission):
     return positive & ~ignore, negative & ~ignore, ignore
 
 
+ALL_CHANGES = "all changes"
+HINT_FREE = ("any", "pair")  # examples of every finding and both directions: no hint from the query's labels
+PAIR_PROGRESSION = {1: "New/Worse", -1: "Improved/Resolved"}
+
+
+def build_pair_items(items):
+    """{id: item} of whole image pairs: every finding's boxes of the pair, signed (+ New / Worse, - Improved /
+    Resolved); one row per direction whose reference is all of the pair's boxes of that direction. Supports of the
+    hint-free missions and the queries of mission 'pair'."""
+    groups = defaultdict(list)
+    for item in items.values():
+        groups[(item["pair_id"], item["subset"])].append(item)
+    output = {}
+    for (pair_id, subset), members in sorted(groups.items()):
+        first = members[0]
+        if any(member["prior"]["path"] != first["prior"]["path"] or member["current"]["path"] != first["current"]["path"]
+               for member in members):
+            raise ValueError(f"{pair_id} ({subset}): findings of one pair with different images")
+        key = f"{pair_id}|{subset}|{ALL_CHANGES}"
+        boxes = {sign: [box for member in members for box in member["boxes"][sign]] for sign in DIRECTIONS}
+        rows = [dict(id=f"{key}|{DIRECTIONS[sign]}", progression=PAIR_PROGRESSION[sign], sign=sign, boxes=found,
+                     patient=first["patient"], finding=ALL_CHANGES, subset=subset, source=first["source"])
+                for sign, found in boxes.items() if found]
+        output[key] = dict(first, id=key, finding=ALL_CHANGES, pair_level=True, boxes=boxes, rows=rows,
+                           findings=sorted(member["finding"] for member in members))
+    return output
+
+
 class GoldSource:
     """Loader for keys q:<item> (query), s:<item>:<mission> (support) and x:<image item>:<mask item>:<mission>
     (shuffled-mask control): (prior, current, signed label +-0.5, ignore) in the model frame."""
@@ -223,9 +258,11 @@ def draw_supports(candidates, items, n, rng):
     return [by_patient[patient][int(rng.integers(len(by_patient[patient])))] for patient in chosen]
 
 
-def build_manifest(items, n_values=(1, 2, 4, 8), draws=10, control_n=4, seed=20261217, folds=5):
+def build_manifest(items, n_values=(1, 2, 4, 8), draws=10, control_n=4, seed=20261217, folds=5, pair_items=None):
     """Entries (mission, finding, control, n, draw, fold, queries, support keys); 'unavailable' lists the
-    (mission, finding, n, fold) with too few support patients."""
+    (mission, finding, n, fold) with too few support patients. With pair_items, the hint-free missions 'any' (queries:
+    every finding item of the fold) and 'pair' (queries: the fold's pair items) share one support set per (fold, n,
+    draw): original-order pair items of other folds labelled with all their changes."""
     entries, unavailable = [], []
     task_pools = pools(items)
     for (mission, finding), pool in sorted(task_pools.items()):
@@ -261,6 +298,23 @@ def build_manifest(items, n_values=(1, 2, 4, 8), draws=10, control_n=4, seed=202
                     if masks:
                         entries.append(dict(base, control="shuffled_masks",
                                             support=[f"x:{image}:{mask}:main" for image, mask in zip(chosen, masks)]))
+    for fold in range(folds) if pair_items else ():
+        candidates = sorted(key for key, item in pair_items.items()
+                            if item["fold"] != fold and item["subset"] == "original")
+        queries = {"any": sorted(key for key, item in items.items() if item["fold"] == fold),
+                   "pair": sorted(key for key, item in pair_items.items() if item["fold"] == fold)}
+        for n in n_values:
+            for draw in range(draws):
+                rng = np.random.default_rng([seed, zlib.crc32(ALL_CHANGES.encode()), n, draw, fold])
+                chosen = draw_supports(candidates, pair_items, n, rng)
+                if chosen is None:
+                    unavailable.append(dict(mission="any / pair", finding=ALL_CHANGES, n=n, fold=fold))
+                    break
+                for mission in HINT_FREE:
+                    if queries[mission]:
+                        entries.append(dict(mission=mission, finding=ALL_CHANGES, n=n, draw=draw, fold=fold,
+                                            queries=queries[mission], control="none",
+                                            support=[f"s:{key}:main" for key in chosen]))
     manifest = dict(meta=dict(kind="chextemporal", n_values=list(n_values), draws=draws, control_n=control_n,
                               seed=seed), entries=entries, unavailable=unavailable)
     manifest["meta"]["sha256"] = few_shot_manifests.manifest_hash(manifest)
@@ -344,7 +398,8 @@ def run(manifest, items, source, extractor, predictors, thresholds, scorer, quer
 
     def scored(name, item, signed, mission, control, n, draw):
         canvas = to_canvas(signed, item["canvas"], source.rotation_k, source.flip)
-        rows = [row for row in item["rows"] if mission == "main" or DIRECTIONS[row["sign"]] == mission]
+        rows = [row for row in item["rows"]
+                if mission in ("main",) + HINT_FREE or DIRECTIONS[row["sign"]] == mission]
         scorer.submit((name, mission, control, n, draw), canvas, rows, thresholds.get(name, 0.5))
         for row in rows:
             if (row["id"] in wanted and draw == 0 and control == "none" and mission == "main"
@@ -364,13 +419,19 @@ def run(manifest, items, source, extractor, predictors, thresholds, scorer, quer
         if number % 50 == 0:
             print(f"[chextemporal] {number}/{len(manifest['entries'])} support sets", flush=True)
     keys = sorted(items)
+    hint_free = any(item.get("pair_level") for item in items.values())
     for start in range(0, len(keys), query_chunk):
         chunk = keys[start:start + query_chunk]
         query = extractor.pairs([f"q:{key}" for key in chunk], source)
         for name, predictor in free.items():
             prediction = few_shot_eval.predict(predictor, query, None, None, None)
             for index, key in enumerate(chunk):
+                if items[key].get("pair_level"):
+                    scored(name, items[key], prediction[index], "pair", "none", 0, 0)
+                    continue
                 scored(name, items[key], prediction[index], "main", "none", 0, 0)
+                if hint_free:  # the same map: a support-free predictor gets no hint in any mission
+                    scored(name, items[key], prediction[index], "any", "none", 0, 0)
                 for mission in DIRECTIONS.values():
                     if items[key]["boxes"][1 if mission == "+" else -1]:
                         scored(name, items[key], prediction[index], mission, "none", 0, 0)
@@ -510,7 +571,7 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
     free = [name for name, predictor in predictors.items() if not predictor.uses_support]
     output = dict(tables={}, paired={}, controls={}, breakdown={}, undefined={})
     for subset in ("original", "reversed"):
-        for mission in ("main", "+", "-"):
+        for mission in ("main", "+", "-") + HINT_FREE:
             table = {}
             for name in supported:
                 for n in n_values:
@@ -549,6 +610,22 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
                     for measure in HEADLINE}
                 output["paired"][f"{name}|n{n}: direction - main"]["region_f1"] = (
                     pooled_f1(directional, bootstrap, seed, mine) or {}).get("vs")
+            for mission in HINT_FREE:
+                hinted = select(records, predictor=name, mission=mission, n=n, **original)
+                if not hinted:
+                    continue
+                for other in free:
+                    theirs = select(records, predictor=other, mission=mission, n=0, **original)
+                    if theirs:
+                        output["paired"][f"{name}|n{n} - {other} [{mission}]"] = {
+                            **{measure: (summarize(hinted, measure, bootstrap, seed, theirs) or {}).get("vs")
+                               for measure in HEADLINE},
+                            "region_f1": (pooled_f1(hinted, bootstrap, seed, theirs) or {}).get("vs")}
+                if mission == "any" and mine:  # what the finding hint is worth: same rows, same-finding examples
+                    output["paired"][f"{name}|n{n}: main - any"] = {
+                        **{measure: (summarize(mine, measure, bootstrap, seed, hinted) or {}).get("vs")
+                           for measure in HEADLINE},
+                        "region_f1": (pooled_f1(mine, bootstrap, seed, hinted) or {}).get("vs")}
         real = select(records, predictor=name, mission="main", n=control_n, **original)
         for control in ("wrong_finding", "shuffled_masks"):
             chosen = select(records, predictor=name, mission="main", control=control, n=control_n, subset="original")
@@ -707,6 +784,11 @@ def write_index(summary, output, provenance):
              "regions of the row's boxes, one-to-many with the ICU review's matching, region counts pooled over the "
              "rows per support draw, then the mean over draws (pixel Dice the same way); regions on other findings' "
              "changes count as false positives.", "",
+             f"Hint-free missions: 'any' and 'pair' take their examples from other folds' whole pairs of every finding "
+             f"({meta.get('pairs', '-')} original-order pairs, {meta.get('pair_rows', '-')} pair-direction rows), "
+             "labelled with all their changed boxes, so FSDiff is told neither the query's finding nor its direction; "
+             "the finding missions are given the finding (and the direction missions the progression) through their "
+             "examples. Support-free predictors get the same map in every mission.", "",
              "The measures follow the paper's grounding family but are provisional implementations "
              "(chextemporal_metrics) on progression-specific boxes and CheXpert images only: not a reproduction of "
              "the paper's numbers. For context only, fine-tuned Prog-JEPA (paper protocol, all sources, text "
@@ -714,7 +796,11 @@ def write_index(summary, output, provenance):
              "Heads: " + "; ".join(f"{label} = {Path(row.get('run_root', '')).name}:{row.get('head', '')} "
                                    f"(epoch {row.get('epoch')})" for label, row in provenance.items()), ""]
     titles = {"main": "the finding, both directions", "+": "the finding, New / Worse only",
-              "-": "the finding, Improved / Resolved only"}
+              "-": "the finding, Improved / Resolved only",
+              "any": "any finding (hint-free): examples of every finding and both directions, each row scored "
+                     "against its own boxes",
+              "pair": "all changes (hint-free, ICU-like): examples of every finding and both directions, each pair "
+                      "and direction scored against all of the pair's changed boxes"}
     for key, table in results["tables"].items():
         subset, mission = key.split("|")
         if not table:
@@ -845,21 +931,26 @@ def main(argv=None):
     items = build_items(read_examples(args.audit), load_located(args.images, set(args.sources)), args.frame)
     if not items:
         raise ValueError("No scorable pair-findings with both images available")
-    manifest = build_manifest(items, tuple(args.n_values), args.draws, args.control_n, args.seed)
-    source = GoldSource(items, config["rotation_k"], config["flip_horizontal"])
+    pair_items = build_pair_items(items)
+    everything = {**items, **pair_items}
+    manifest = build_manifest(items, tuple(args.n_values), args.draws, args.control_n, args.seed,
+                              pair_items=pair_items)
+    source = GoldSource(everything, config["rotation_k"], config["flip_horizontal"])
     primary = args.primary or next(name for name, predictor in predictors.items() if predictor.uses_support)
     panel_rows = panel_selection(items, args.panels, args.seed) if args.panels else ()
-    print(f"[chextemporal] {len(items)} pair-findings, {len(manifest['entries'])} support sets, "
-          f"{len(predictors)} predictors", flush=True)
+    print(f"[chextemporal] {len(items)} pair-findings, {len(pair_items)} pairs, {len(manifest['entries'])} support "
+          f"sets, {len(predictors)} predictors", flush=True)
     scorer = RowScorer(args.workers)
     try:
-        records, panels = run(manifest, items, source, extractor, predictors, thresholds, scorer, args.query_chunk,
-                              panel_rows, args.primary_n)
+        records, panels = run(manifest, everything, source, extractor, predictors, thresholds, scorer,
+                              args.query_chunk, panel_rows, args.primary_n)
     finally:
         scorer.close()
     rows = [row for item in items.values() for row in item["rows"]]
     meta = dict(items=len(items), rows=len(rows), rows_original=sum(row["subset"] == "original" for row in rows),
                 rows_reversed=sum(row["subset"] == "reversed" for row in rows),
+                pairs=sum(item["subset"] == "original" for item in pair_items.values()),
+                pair_rows=sum(len(item["rows"]) for item in pair_items.values() if item["subset"] == "original"),
                 patients=len({item["patient"] for item in items.values()}), sources=sorted(args.sources),
                 frame=args.frame, draws=args.draws, n_values=list(args.n_values), control_n=args.control_n,
                 bootstrap=args.bootstrap, manifest_sha256=manifest["meta"]["sha256"],
