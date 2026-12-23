@@ -224,7 +224,7 @@ def plot_panel(source, key, cells, threshold, cc_cutoff, path, title):
     figure.suptitle(f"{title}\nred = appearing, blue = resolving; yellow = scored prediction (components > "
                     f"{cc_cutoff} px); lime = the query's union label; {RULE} / random threshold {threshold:g}",
                     fontsize=9)
-    figure.tight_layout()
+    figure.tight_layout(rect=(0, 0, 1, 0.86))  # room for the two-line title
     figure.savefig(path, dpi=100)
     plt.close(figure)
 
