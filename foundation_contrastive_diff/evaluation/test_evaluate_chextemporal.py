@@ -45,6 +45,15 @@ class Zero:
         return torch.zeros(query[0].shape[0], 1, 512, 512)
 
 
+class FlatSupports:
+    """Uses supports but predicts no change."""
+
+    uses_support = True
+
+    def __call__(self, query, support=None, labels=None, targets=None):
+        return torch.zeros(query[0].shape[0], 1, 512, 512)
+
+
 def row(patient, fold, finding, progression, sign, boxes, prior, current, order="original", label=None):
     return dict(source="chexpert", patient=f"chexpert:{patient}", patient_fold=fold, finding=finding,
                 progression=progression, sign=sign, current_bboxes=boxes, prior_bboxes=boxes,
@@ -131,9 +140,15 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         self.assertTrue(all(len(sets) == 1 for sets in shared.values()))
         everything = {**items, **pair_items}
         source = gold.GoldSource(everything)
-        records, _ = gold.run(manifest, everything, source, FakeExtractor(), {"copy": CopySupports(), "zero": Zero()},
-                              {"copy": 0.2, "zero": 0.2}, gold.RowScorer(0))
-        summary = gold.report(records, {"copy": CopySupports(), "zero": Zero()}, (1, 2), 2, "copy", 2, 50, 0)
+        records, _ = gold.run(manifest, everything, source, FakeExtractor(),
+                              {"copy": CopySupports(), "flat": FlatSupports(), "zero": Zero()},
+                              {"copy": 0.2, "flat": 0.2, "zero": 0.2}, gold.RowScorer(0))
+        summary = gold.report(records, {"copy": CopySupports(), "flat": FlatSupports(), "zero": Zero()}, (1, 2), 2,
+                              "copy", 2, 50, 0, compare=[("copy", "flat"), ("zero", "zero")])
+        compared = summary["compare"]
+        self.assertGreater(compared["copy - flat|pair|n2"]["region_f1"]["difference"], 0.99)
+        self.assertEqual(compared["zero - zero|main|n0"]["region_f1"]["difference"], 0.0)
+        self.assertNotIn("zero - zero|main|n1", compared)
         main = summary["tables"]["original|main"]
         self.assertGreater(main["copy|n1"]["pixel_auroc"]["mean"], 0.98)  # supports' boxes = query's boxes
         self.assertEqual(main["copy|n1"]["pointing_accuracy"]["mean"], 1.0)
@@ -194,8 +209,10 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
             gold.main(["--audit", str(self.audit), "--images", str(self.root / "images.jsonl"), "--heads", "x=y:z",
                        "--output", str(self.root / "only_any"), "--n_values", "1", "2", "--draws", "2",
                        "--control_n", "2", "--primary_n", "2", "--bootstrap", "20", "--workers", "0", "--device",
-                       "cpu", "--missions", "any", "pair"])
+                       "cpu", "--missions", "any", "pair", "--compare", "copy", "zero"])
         subset = json.loads((self.root / "only_any" / "summary.json").read_text())["results"]
+        self.assertIn("copy - zero|pair|n1", subset["compare"])
+        self.assertIn("## Head comparisons", (self.root / "only_any" / "index.md").read_text())
         self.assertEqual(subset["tables"]["original|any"], summary["results"]["tables"]["original|any"])
         self.assertEqual(subset["breakdown_any"], summary["results"]["breakdown_any"])
         self.assertEqual(subset["tables"]["original|main"], {})  # not run

@@ -570,10 +570,22 @@ def select(records, **conditions):
     return [record for record in records if all(record[key] == value for key, value in conditions.items())]
 
 
-def report(records, predictors, n_values, control_n, primary, primary_n, bootstrap, seed):
+def report(records, predictors, n_values, control_n, primary, primary_n, bootstrap, seed, compare=()):
     supported = [name for name, predictor in predictors.items() if predictor.uses_support]
     free = [name for name, predictor in predictors.items() if not predictor.uses_support]
-    output = dict(tables={}, paired={}, controls={}, breakdown={}, breakdown_any={}, undefined={})
+    output = dict(tables={}, paired={}, controls={}, breakdown={}, breakdown_any={}, compare={}, undefined={})
+    original = dict(subset="original", control="none")
+    for first, second in compare:  # heads of two runs on the same rows and support draws (a support-free one at n0)
+        sizes = [0] if first in free and second in free else list(n_values)
+        for mission in ("main", "+", "-") + HINT_FREE:
+            for n in sizes:
+                mine = select(records, predictor=first, mission=mission, n=0 if first in free else n, **original)
+                theirs = select(records, predictor=second, mission=mission, n=0 if second in free else n, **original)
+                if mine and theirs:
+                    output["compare"][f"{first} - {second}|{mission}|n{n}"] = {
+                        **{measure: (summarize(mine, measure, bootstrap, seed, theirs) or {}).get("vs")
+                           for measure in HEADLINE},
+                        "region_f1": (pooled_f1(mine, bootstrap, seed, theirs) or {}).get("vs")}
     for subset in ("original", "reversed"):
         for mission in ("main", "+", "-") + HINT_FREE:
             table = {}
@@ -637,13 +649,13 @@ def report(records, predictors, n_values, control_n, primary, primary_n, bootstr
                 output["controls"][f"{name}|{control}"] = {
                     measure: summarize(chosen, measure, bootstrap, seed, real) for measure in HEADLINE}
                 output["controls"][f"{name}|{control}"]["region_f1"] = pooled_f1(chosen, bootstrap, seed, real)
-    shown = [f"{primary}|n{primary_n}"] + [f"{name}|n0" for name in free]
+    shown = [f"{name}|n{primary_n}" for name in supported] + [f"{name}|n0" for name in free]
     for label in shown:
         name, n = label.split("|n")
         chosen = select(records, predictor=name, mission="main", n=int(n), **original)
         if chosen:
             output["breakdown"][label] = group_breakdown(chosen, 0, seed)
-    for label in [f"{primary}|n{n}" for n in n_values] + [f"{name}|n0" for name in free]:
+    for label in [f"{name}|n{n}" for name in supported for n in n_values] + [f"{name}|n0" for name in free]:
         name, n = label.split("|n")
         chosen = select(records, predictor=name, mission="any", n=int(n), **original)
         if chosen:  # hint-free: examples of every finding, the per-finding view with patient CIs
@@ -843,6 +855,15 @@ def write_index(summary, output, provenance):
             lines.append(f"| {_shown(label)} | " + " | ".join(_diff(row.get(measure)) for measure in HEADLINE) +
                          f" | {_diff(row.get('region_f1'))} |")
         lines.append("")
+    if results.get("compare"):
+        lines += ["## Head comparisons (paired: same rows and support draws, 95% CI)", "",
+                  "| comparison | mission | n | " + " | ".join(HEADLINE) + " | region F1 |",
+                  "|---|---|---|" + "---|" * (len(HEADLINE) + 1)]
+        for label, row in results["compare"].items():
+            pair, mission, size = label.split("|")
+            lines.append(f"| {pair} | {mission} | {size[1:]} | " + " | ".join(
+                _diff(row.get(measure)) for measure in HEADLINE) + f" | {_diff(row.get('region_f1'))} |")
+        lines.append("")
     if results["controls"]:
         lines += [f"## Controls at n = {meta['control_n']} (control - real supports, same rows)", "",
                   "| head and control | " + " | ".join(HEADLINE) + " | region F1 |",
@@ -933,6 +954,8 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=20261217)
     parser.add_argument("--missions", nargs="+", choices=("main", "+", "-", "any", "pair"),
                         help="Run only these missions (default all); the support draws stay those of the full run")
+    parser.add_argument("--compare", nargs=2, action="append", default=[], metavar=("A", "B"),
+                        help="Paired A - B on the same rows and support draws (heads, or their _n0 / arm A)")
     args = parser.parse_args(argv)
     args.training_free, args.finetune_steps = False, 0
     if args.panels and (not args.panels_dir or inside_repository(args.panels_dir)):
@@ -943,6 +966,9 @@ def main(argv=None):
     heads, config, provenance = specs
     extractor = evaluate_few_shot.make_extractor(config, args)
     predictors, extra = evaluate_few_shot.predictors_for(heads, args, config, args.device)
+    unknown = sorted({name for pair in args.compare for name in pair} - set(predictors))
+    if unknown:
+        parser.error(f"--compare names not among the predictors {sorted(predictors)}: {unknown}")
     thresholds = {}
     for item in args.fixed:
         name, _, value = item.partition("=")
@@ -979,7 +1005,7 @@ def main(argv=None):
                 unavailable=manifest["unavailable"],
                 thresholds={name: thresholds.get(name, 0.5) for name in predictors})
     summary = dict(meta=meta, results=report(records, predictors, args.n_values, args.control_n, primary,
-                                             args.primary_n, args.bootstrap, args.seed),
+                                             args.primary_n, args.bootstrap, args.seed, args.compare),
                    heads=provenance, **extra)
     figures(summary, output, primary)
     (output / "summary.json").write_text(json.dumps(summary, indent=1, default=float) + "\n", encoding="utf-8")
