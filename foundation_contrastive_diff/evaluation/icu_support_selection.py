@@ -16,6 +16,8 @@ of the other patient groups, so all strategies have the same number of support s
                         direction of change in the CPU check
     matched:true        control: ranked by |label share - the query's own label share| (uses the answer)
     mismatched:true     control: the largest such difference (should score below random)
+    self:true           ceiling (--oracle, secondary): the query itself with its own union label, plus n - 1 of the
+                        draw's random set; shows how much FSDiff can take from a perfect example
 Ties are broken at random within the draw.
 
 Primary (pre-declared): head --primary (r7_fsdiff), direction:n0 and direction:cls vs random at n = 1, 4, 16 (six
@@ -24,9 +26,15 @@ Bonferroni-adjusted intervals (1 - 0.05 / 6); a rule helps at an n if its adjust
 is secondary: the other heads, pixel Dice, scored area, the controls, and the diagnostics (how well the support-free
 map estimates the query's direction; the chosen supports' direction gap, label match and label area).
 
+Same marked area (secondary, with --area_grid): a strategy can gain F1 only by marking more of the image. With extra
+thresholds scored, every strategy's pooled F1 and pixel Dice are read off its curve (linear in the mean scored area
+between neighbouring thresholds) at the area random supports mark at the fixed threshold, and compared with random
+there (patient bootstrap, 95%).
+
     python -m evaluation.icu_support_selection --runs_root RUNS --clinical_root CLIN --arm_a_checkpoint A \
         --heads r7_fsdiff=run_few_shot_6_9_12_run7_wide_empty:fsdiff ... --primary r7_fsdiff \
-        --fixed r7_fsdiff=0.1 r7_dcama=0.2 r7_memory=0.1 r7_fsdiff_n0=0.05 arm_a_supervised=0.4 --output OUT
+        --fixed r7_fsdiff=0.1 r7_dcama=0.2 r7_memory=0.1 r7_fsdiff_n0=0.05 arm_a_supervised=0.4 --output OUT \
+        [--oracle] [--area_grid 0.02 0.05 0.075 0.1 0.15 0.2 0.3 0.4 0.5 0.75]
 """
 
 from __future__ import annotations
@@ -42,7 +50,8 @@ from evaluation import evaluate_few_shot, few_shot_eval, few_shot_manifests
 from evaluation.evaluate_clinical import icu_patients
 from evaluation.icu_breakdown import load_heads, parse_heads
 from evaluation.icu_support_kinds import (FREE, REFERENCE_KIND, Scorer, _f, assemble, by_threshold, cross_validate,
-                                          load_kind, patient_weights, run_free, run_kind, save_kind)
+                                          load_kind, patient_weights, pixel_dice, region_f1, run_free, run_kind,
+                                          save_kind)
 from evaluation.icu_support_retrieval import chosen_overlap, frozen_descriptors, guide_grids, label_grids, \
     signed_overlap
 from evaluation.icu_support_study import SupportModes
@@ -50,12 +59,14 @@ from evaluation.icu_support_study import SupportModes
 STRATEGIES = ("random", "direction:n0", "direction:cls", "matched:true", "mismatched:true")
 RULES = ("direction:n0", "direction:cls")
 CONTROLS = ("matched:true", "mismatched:true")
+ORACLE = "self:true"
 DESCRIPTIONS = {
     "random": "n candidates at random",
     "direction:n0": "label share closest to the share estimated from the support-free FSDiff map",
     "direction:cls": "nearest frozen RAD-DINO CLS difference (current - prior)",
     "matched:true": "label share closest to the query's own (uses the answer; control)",
-    "mismatched:true": "label share farthest from the query's own (control)"}
+    "mismatched:true": "label share farthest from the query's own (control)",
+    ORACLE: "the query itself with its own label, + n - 1 of the random set (ceiling)"}
 
 
 # ---------------------------------------------------------------------------- direction
@@ -74,10 +85,11 @@ def ranked(scores, candidates, n, rng):
     return [int(index) for index in candidates[order[:n]]]
 
 
-def selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores):
+def selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores, oracle=False):
     """{strategy: manifest} with one entry per (query, n, draw); scores {strategy: [queries, candidates]} (random
-    needs none). The candidate subset of a (query, draw) is shared by every strategy and n."""
-    entries = {strategy: [] for strategy in ("random", *scores)}
+    needs none). The candidate subset of a (query, draw) is shared by every strategy and n. With `oracle` the
+    self:true sets are the query itself + n - 1 of the random set of the same (query, n, draw)."""
+    entries = {strategy: [] for strategy in ("random", *scores, *((ORACLE,) if oracle else ()))}
     for row, key in enumerate(pairs):
         candidates = np.flatnonzero(allowed[row])
         keep = max(max(n_values), int(round(fraction * len(candidates))))
@@ -88,8 +100,10 @@ def selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, see
             for n in n_values:
                 base = dict(n=int(n), draw=draw, group=int(group_of[key]), queries=[key])
                 pick = np.random.default_rng([seed, row, draw, n])
-                entries["random"].append(dict(base, support=[pairs[index] for index in
-                                                             np.sort(pick.choice(subset, n, replace=False))]))
+                drawn = [pairs[index] for index in np.sort(pick.choice(subset, n, replace=False))]
+                entries["random"].append(dict(base, support=drawn))
+                if oracle:
+                    entries[ORACLE].append(dict(base, support=[key] + drawn[:n - 1]))
                 for strategy, matrix in scores.items():
                     chosen = ranked(matrix[row], subset, n, np.random.default_rng([seed, row, draw, n, 1]))
                     entries[strategy].append(dict(base, support=[pairs[index] for index in chosen]))
@@ -141,9 +155,60 @@ def difference(first, second, samples_first, samples_second, alpha=0.05):
     return row
 
 
+def at_area(area, values, target):
+    """values [T] read at `target` on the curve over area [T] (linear between neighbouring thresholds); NaN outside
+    the scored range."""
+    order = np.argsort(area)
+    area, values = np.asarray(area, np.float64)[order], np.asarray(values, np.float64)[order]
+    if not area[0] - 1e-12 <= target <= area[-1] + 1e-12:
+        return float("nan")
+    return float(np.interp(target, area, values))
+
+
+def area_curve(slot, refs, weights=None):
+    """Pooled F1, pixel Dice and mean scored area at every threshold, [T] each; with bootstrap weights [B, pairs]
+    also their samples [B, T]."""
+    terms, pixels, area = by_threshold(slot)  # [T, draws, pairs, readers, k], area [T, draws, pairs]
+    terms = np.asarray(terms, np.float64)[..., refs, :]
+    pixels = np.asarray(pixels, np.float64)[..., refs, :]
+    area = np.asarray(area, np.float64)
+    curve = dict(f1=region_f1(terms.sum(2)), dice=pixel_dice(pixels.sum(2)), area=area.mean((1, 2)))
+    if weights is not None:
+        total = weights.sum(1)[:, None] * area.shape[1]
+        curve["samples"] = dict(f1=region_f1(np.tensordot(weights, terms, axes=([1], [2]))),
+                                dice=pixel_dice(np.tensordot(weights, pixels, axes=([1], [2]))),
+                                area=np.tensordot(weights, area, axes=([1], [2])).sum(-1) / total)
+    return curve
+
+
+def same_area(curves, index, thresholds):
+    """{strategy: row} at the area random supports mark at threshold index `index`: F1, Dice and the threshold
+    where the strategy marks that area, and the difference vs random with its 95% interval."""
+    reference = curves["random"]
+    target = float(reference["area"][index])
+    rows = {}
+    for strategy, curve in curves.items():
+        row = dict(target_area=target, f1=at_area(curve["area"], curve["f1"], target),
+                   dice=at_area(curve["area"], curve["dice"], target),
+                   threshold=at_area(curve["area"], np.asarray(thresholds, np.float64), target))
+        if strategy != "random":
+            for measure in ("f1", "dice"):
+                item = dict(difference=row[measure] - float(reference[measure][index]))
+                if "samples" in curve:
+                    samples, base = curve["samples"], reference["samples"]
+                    delta = np.array([at_area(samples["area"][b], samples[measure][b], base["area"][b, index])
+                                      for b in range(len(samples["area"]))]) - base[measure][:, index]
+                    delta = delta[np.isfinite(delta)]
+                    if len(delta):
+                        item["ci95"] = [float(np.quantile(delta, 0.025)), float(np.quantile(delta, 0.975))]
+                row[f"{measure}_vs_random"] = item
+        rows[strategy] = row
+    return rows
+
+
 # ---------------------------------------------------------------------------- the test
 def selection_setup(source, extractor, predictors, primary, guide=None, n_values=(1, 4, 16), draws=10, groups=10,
-                    fraction=0.8, seed=20261217):
+                    fraction=0.8, seed=20261217, oracle=False):
     """Candidates, labels, the direction estimate and every strategy's support sets. Deterministic, so
     icu_support_choices rebuilds the sets this test scored (keep the call order: the extractor caches tokens)."""
     supported = {name: predictor for name, predictor in predictors.items() if predictor.uses_support}
@@ -175,19 +240,25 @@ def selection_setup(source, extractor, predictors, primary, guide=None, n_values
               "direction:cls": change @ change.T,
               "matched:true": -np.abs(share[None, :] - share[:, None]),
               "mismatched:true": np.abs(share[None, :] - share[:, None])}
-    manifests = selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores)
+    manifests = selection_manifests(pairs, allowed, group_of, n_values, draws, fraction, seed, scores, oracle)
     return dict(pairs=pairs, position=position, patients=patients, group_of=group_of, labels=labels, share=share,
                 estimate=estimate, manifests=manifests, supported=supported, free=free, guide=guide)
 
 
+def threshold_grid(fixed, area_grid=()):
+    return sorted({float(value) for value in fixed.values()} | {float(value) for value in area_grid or ()})
+
+
 def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, n_values=(1, 4, 16), draws=10,
-             groups=10, fraction=0.8, bootstrap=2000, seed=20261217, query_chunk=8, work_dir=None, heads_meta=None):
+             groups=10, fraction=0.8, bootstrap=2000, seed=20261217, query_chunk=8, work_dir=None, heads_meta=None,
+             oracle=False, area_grid=()):
     missing = sorted(set(predictors) - set(fixed))
     if missing:
         raise ValueError(f"--fixed needs a synthetic-validation threshold for every predictor; missing {missing}")
-    grid = sorted({float(value) for value in fixed.values()})
+    grid = threshold_grid(fixed, area_grid)
     index_of = {name: grid.index(float(fixed[name])) for name in predictors}
-    setup = selection_setup(source, extractor, predictors, primary, guide, n_values, draws, groups, fraction, seed)
+    setup = selection_setup(source, extractor, predictors, primary, guide, n_values, draws, groups, fraction, seed,
+                            oracle)
     pairs, position, patients, group_of = setup["pairs"], setup["position"], setup["patients"], setup["group_of"]
     labels, share, estimate, manifests = setup["labels"], setup["share"], setup["estimate"], setup["manifests"]
     supported, free, guide = setup["supported"], setup["free"], setup["guide"]
@@ -228,20 +299,32 @@ def run_test(source, extractor, predictors, fixed, scorer, primary, guide=None, 
                 table.setdefault(name, {}).setdefault(strategy, {})[f"n{n}"] = row
                 samples[(name, strategy, n)] = sample
     comparisons = len(RULES) * len(n_values)
+    strategies = list(manifests)
     for name in supported:
-        for strategy in STRATEGIES[1:]:
+        for strategy in strategies[1:]:
             for n in n_values:
                 row = table[name][strategy][f"n{n}"]
                 alpha = 0.05 / comparisons if name == primary and strategy in RULES else 0.05
                 row["vs_random"] = difference(row["f1"], table[name]["random"][f"n{n}"]["f1"],
                                               samples[(name, strategy, n)], samples[(name, "random", n)], alpha)
+    matched, curves_out = {}, {}
+    if area_grid:
+        for name in supported:
+            for n in n_values:
+                curves = {strategy: area_curve(results[strategy][name][n], everyone, weights)
+                          for strategy in strategies}
+                matched.setdefault(name, {})[f"n{n}"] = same_area(curves, index_of[name], grid)
+                curves_out.setdefault(name, {})[f"n{n}"] = {
+                    strategy: {measure: [float(value) for value in curve[measure]]
+                               for measure in ("area", "f1", "dice")} for strategy, curve in curves.items()}
     rho = spearmanr(estimate, share)
     primary_rows = {f"{strategy} n{n}": table[primary][strategy][f"n{n}"] for strategy in RULES for n in n_values}
     return dict(declared="2026-12-17", primary=primary, guide=guide, comparisons=comparisons,
                 fixed_thresholds={name: grid[index_of[name]] for name in predictors}, n_values=list(n_values),
                 draws=draws, groups=groups, fraction=fraction, pairs=len(pairs),
                 patients=len(set(patients.values())), readers=list(source.readers), bootstrap=bootstrap,
-                bootstrap_unit="patient", table=table, info=info, primary_rows=primary_rows,
+                bootstrap_unit="patient", strategies=strategies, thresholds=grid, table=table, info=info,
+                primary_rows=primary_rows, same_area=matched, area_curves=curves_out,
                 direction_estimate=dict(spearman=float(rho.correlation), mean_abs_error=float(np.mean(np.abs(
                     estimate - share))), true_share_mean=float(share.mean()), estimate_mean=float(estimate.mean())))
 
@@ -265,13 +348,14 @@ def figures(report, output):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    strategies = report.get("strategies", STRATEGIES)
     heads = [name for name in report["table"] if "random" in report["table"][name]]
     figure, axes = plt.subplots(1, len(heads), figsize=(5.2 * len(heads), 3.8), squeeze=False)
     sizes = [f"n{n}" for n in report["n_values"]]
     for axis, head in zip(axes[0], heads):
-        for strategy in STRATEGIES:
+        for strategy in strategies:
             axis.plot(report["n_values"], [report["table"][head][strategy][size]["f1"] for size in sizes],
-                      marker="o", label=strategy, linestyle=":" if strategy in CONTROLS else "-",
+                      marker="o", label=strategy, linestyle=":" if strategy in CONTROLS + (ORACLE,) else "-",
                       linewidth=2.2 if strategy in RULES else 1.2)
         axis.set_xscale("log", base=2)
         axis.set_xlabel("support size n")
@@ -281,10 +365,33 @@ def figures(report, output):
     figure.tight_layout()
     figure.savefig(output / "selection.png", dpi=110)
     plt.close(figure)
+    curves = report.get("area_curves", {}).get(report["primary"])
+    if not curves:
+        return
+    figure, axes = plt.subplots(2, len(sizes), figsize=(4.6 * len(sizes), 7.2), squeeze=False)
+    for column, size in enumerate(sizes):
+        target = report["same_area"][report["primary"]][size]["random"]["target_area"]
+        for row, measure in enumerate(("f1", "dice")):
+            axis = axes[row, column]
+            for strategy in strategies:
+                curve = curves[size][strategy]
+                axis.plot(100 * np.asarray(curve["area"]), curve[measure], marker=".", label=strategy,
+                          linestyle=":" if strategy in CONTROLS + (ORACLE,) else "-",
+                          linewidth=2.2 if strategy in RULES or strategy == "random" else 1.2)
+            axis.axvline(100 * target, color="grey", linewidth=0.8)
+            axis.set_xlabel("marked area (% of the image)")
+            axis.set_ylabel("region F1" if measure == "f1" else "pixel Dice")
+            axis.set_title(f"{report['primary']}, {size} (grey: random's area at the fixed threshold)", fontsize=8)
+            if row == 0 and column == 0:
+                axis.legend(fontsize=7)
+    figure.tight_layout()
+    figure.savefig(output / "same_area.png", dpi=110)
+    plt.close(figure)
 
 
 def write_index(report, output, provenance):
     sizes = [f"n{n}" for n in report["n_values"]]
+    strategies = report.get("strategies", STRATEGIES)
     primary, level = report["primary"], 100 * (1 - 0.05 / report["comparisons"])
     lines = ["# ICU support selection by direction of change (pre-declared 2026-12-17)", "",
              f"**Primary** ({primary}, region F1 at threshold {report['fixed_thresholds'][primary]:g}, difference vs "
@@ -317,7 +424,7 @@ def write_index(report, output, provenance):
               "| strategy | how | " + " | ".join(f"gap {size}" for size in sizes) + " | " + " | ".join(
                   f"match {size}" for size in sizes) + " | " + " | ".join(f"area {size}" for size in sizes) + " |",
               "|---|---|" + "---|" * (3 * len(sizes))]
-    for strategy in STRATEGIES:
+    for strategy in strategies:
         row = report["info"][strategy]
         lines.append(f"| {strategy} | {DESCRIPTIONS[strategy]} | " + " | ".join(
             _f(row["direction_gap"][size]) for size in sizes) + " | " + " | ".join(
@@ -328,17 +435,39 @@ def write_index(report, output, provenance):
             continue
         lines += ["", f"## {head}: F1 at the fixed threshold {report['fixed_thresholds'][head]:g} (difference vs random,"
                   " 95% CI)", "", "| strategy | " + " | ".join(sizes) + " |", "|---|" + "---|" * len(sizes)]
-        for strategy in STRATEGIES:
+        for strategy in strategies:
             lines.append(f"| {strategy} | " + " | ".join(
                 _with_ci(by_strategy[strategy][size]) + (f"; {_vs(by_strategy[strategy][size]['vs_random'])}"
                                                          if "vs_random" in by_strategy[strategy][size] else "")
                 for size in sizes) + " |")
         lines += ["", "Pixel Dice / scored area:", "", "| strategy | " + " | ".join(sizes) + " |",
                   "|---|" + "---|" * len(sizes)]
-        for strategy in STRATEGIES:
+        for strategy in strategies:
             lines.append(f"| {strategy} | " + " | ".join(
                 f"{_f(by_strategy[strategy][size]['dice'])} / {100 * by_strategy[strategy][size]['area']:.1f}%"
                 for size in sizes) + " |")
+    for head, by_size in report.get("same_area", {}).items():
+        lines += ["", f"## {head}: at the same marked area as random supports (secondary)", "",
+                  "Each strategy's pooled F1 and pixel Dice read off its curve over the thresholds "
+                  f"({', '.join(f'{value:g}' for value in report['thresholds'])}; linear in the mean scored area "
+                  f"between neighbours) at the area random supports mark at {report['fixed_thresholds'][head]:g}; "
+                  "difference vs random with a 95% patient-bootstrap interval; '-' = that area is outside the "
+                  "strategy's scored range. Cell: F1 (difference) / Dice (difference) at threshold t.", "",
+                  "| strategy | " + " | ".join(f"{size} (area {100 * by_size[size]['random']['target_area']:.1f}%)"
+                                                for size in sizes) + " |", "|---|" + "---|" * len(sizes)]
+        for strategy in strategies:
+            cells = []
+            for size in sizes:
+                row = by_size[size][strategy]
+                if not np.isfinite(row["f1"]):
+                    cells.append("-")
+                    continue
+                cells.append(f"{row['f1']:.3f}" + (f" ({_vs(row['f1_vs_random'])})" if "f1_vs_random" in row else "")
+                             + f" / {row['dice']:.3f}" + (f" ({_vs(row['dice_vs_random'])})"
+                                                          if "dice_vs_random" in row else "")
+                             + f" at t {row['threshold']:.3f}")
+            lines.append(f"| {strategy} | " + " | ".join(cells) + " |")
+        lines += ["", "![F1 and Dice by marked area](same_area.png)"]
     free = {name: by[FREE]["n0"] for name, by in report["table"].items() if FREE in by}
     lines += ["", "Without supports (fixed thresholds): " + ", ".join(
         f"{name} {_with_ci(row)} (area {100 * row['area']:.1f}%)" for name, row in sorted(free.items())), "",
@@ -370,6 +499,10 @@ def main(argv=None):
     parser.add_argument("--query_chunk", type=int, default=8)
     parser.add_argument("--cache_pairs", type=int, default=1200)
     parser.add_argument("--seed", type=int, default=20261217)
+    parser.add_argument("--oracle", action="store_true",
+                        help="Also score self:true (the query itself as its own support, + n - 1 random ones)")
+    parser.add_argument("--area_grid", nargs="+", type=float, default=[],
+                        help="Extra thresholds to score for the same-marked-area comparison")
     args = parser.parse_args(argv)
     args.training_free, args.finetune_steps = False, 0
     fixed = {}
@@ -385,11 +518,11 @@ def main(argv=None):
                                                       config["flip_horizontal"], 3))
     heads_meta = {label: row["sha256"] for label, row in provenance.items()}
     heads_meta.update({name: row["sha256"] for name, row in extra.items()})
-    scorer = Scorer(source, sorted(set(fixed.values())), 250, args.workers, args.clinical_root)
+    scorer = Scorer(source, threshold_grid(fixed, args.area_grid), 250, args.workers, args.clinical_root)
     try:
         report = run_test(source, extractor, predictors, fixed, scorer, args.primary, args.guide,
                           tuple(args.n_values), args.draws, args.groups, args.fraction, args.bootstrap, args.seed,
-                          args.query_chunk, args.work_dir, heads_meta)
+                          args.query_chunk, args.work_dir, heads_meta, args.oracle, args.area_grid)
     finally:
         scorer.close()
     report.update(heads=provenance, **extra)

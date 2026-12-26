@@ -678,6 +678,34 @@ class FewShotTrainingTests(unittest.TestCase):
                 patch.object(icu_support_selection, "run_kind", side_effect=AssertionError("rescored")), \
                 patch.object(icu_support_selection, "run_free", side_effect=AssertionError("rescored")):
             icu_support_selection.main(selection_arguments + ["--output", str(self.root / "selection_resumed")])
+        # Ceiling and same marked area: self:true = the query + n - 1 of its random set; extra thresholds scored.
+        area_arguments = [str(self.root / "selection_area_work") if item == str(self.root / "selection_work")
+                          else item for item in selection_arguments] + ["--oracle", "--area_grid", "0.2", "0.8"]
+        with patch.object(evaluate_few_shot, "make_extractor", return_value=extractor), \
+                patch.object(few_shot_eval, "ICUPairSource", return_value=FakeICU()):
+            icu_support_selection.main(area_arguments + ["--output", str(self.root / "selection_area")])
+        area_report = json.loads((self.root / "selection_area" / "summary.json").read_text())
+        self.assertEqual(area_report["strategies"], [*icu_support_selection.STRATEGIES, icu_support_selection.ORACLE])
+        self.assertEqual(area_report["thresholds"], [0.2, 0.5, 0.8])
+        for strategy in icu_support_selection.STRATEGIES:  # the declared sets are unchanged by the extra options
+            self.assertAlmostEqual(area_report["table"]["a"][strategy]["n1"]["f1"],
+                                   selected["table"]["a"][strategy]["n1"]["f1"])
+        self.assertIn("ci95", area_report["table"]["a"]["self:true"]["n2"]["vs_random"])
+        for size in ("n1", "n2"):
+            matched = area_report["same_area"]["a"][size]
+            self.assertAlmostEqual(matched["random"]["f1"], area_report["table"]["a"]["random"][size]["f1"])
+            self.assertAlmostEqual(matched["random"]["target_area"],
+                                   area_report["table"]["a"]["random"][size]["area"], places=6)
+            self.assertNotIn("f1_vs_random", matched["random"])
+            self.assertEqual(set(matched), set(area_report["strategies"]))
+        self.assertTrue((self.root / "selection_area" / "same_area.png").is_file())
+        self.assertIn("same marked area", (self.root / "selection_area" / "index.md").read_text())
+        oracle = icu_support_selection.selection_manifests(
+            ["p0", "p1", "p2", "p3"], allowed, dict(p0=0, p1=0, p2=1, p3=1), (2,), 2, 1.0, 0, {}, oracle=True)
+        for drawn, own in zip(oracle["random"]["entries"], oracle["self:true"]["entries"]):
+            self.assertEqual(own["support"], drawn["queries"] + drawn["support"][:1])
+        self.assertAlmostEqual(icu_support_selection.at_area([0.3, 0.2, 0.1], [0.5, 0.6, 0.7], 0.15), 0.65)
+        self.assertTrue(np.isnan(icu_support_selection.at_area([0.3, 0.2, 0.1], [0.5, 0.6, 0.7], 0.4)))
         # Chosen supports: the same sets rebuilt (sha256 against the cache), per-pair scores from the cache.
         from evaluation import icu_support_choices
 
