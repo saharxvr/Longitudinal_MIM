@@ -2,9 +2,10 @@
 # Few-shot pipeline stages (see FEW_SHOT_DIFF_PLAN.md and configs/README.md "Few-shot ...").
 # Usage: bash training/run_few_shot.sh <stage> [extra args]
 #   audit | generate <slice> <num_slices> | generate_bench | generate_launch <workers> | generate_status
-#   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | diagnose | episode_stats
-#   | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval | support_sets
-#   | support_selection | support_choices | heldout | chextemporal | curves | icu_breakdown | val_sweep | sign_audit
+#   | generate_check | manifest | stores | scene_store | nochange_store | benchmark | train | run_summary | diagnose
+#   | episode_stats | eval_synthetic | eval_icu | review | support_study | support_kinds | support_retrieval
+#   | support_sets | support_selection | support_choices | heldout | chextemporal | curves | icu_breakdown | val_sweep
+#   | sign_audit
 # Every stage is resumable/idempotent where possible; no process is stopped by this script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -161,6 +162,12 @@ case "$stage" in
     flock -n 8 || { echo "Few-shot training already running for $RUN"; exit 1; }
     resume=""; [[ -f "$RUN/last.pt" ]] && resume="--resume"
     python -u -m training.train_few_shot --config "$CONFIG" $resume "$@" >> "$RUN/train.log" 2>&1 ;;
+  run_summary)
+    # CONFIG's training results without checkpoints (summary, identity, benchmark, validation per epoch, metrics,
+    # end of train.log), published like review.
+    out="review_outputs/few_shot_train_$(basename "$RUN")_$(date +%Y%m%d_%H%M)"
+    python -u -m training.run_summary --run_root "$RUN" --output "$out" "$@"
+    publish "$out" "Few-shot training results of $(basename "$RUN")" ;;
   eval_synthetic)
     out="$RUN/eval_synthetic_$(date +%Y%m%d_%H%M%S)"
     python -u -m evaluation.evaluate_few_shot synthetic --run_root "$RUN" --dataset_root "$DATA" \
