@@ -1,0 +1,78 @@
+{
+ "results": [
+  {
+   "max_support": 64,
+   "status": "ok",
+   "peak_allocated_gb": 8.440568923950195,
+   "seconds_per_episode": 21.726184172400583,
+   "fits": true
+  },
+  {
+   "max_support": 32,
+   "status": "ok",
+   "peak_allocated_gb": 5.222242832183838,
+   "seconds_per_episode": 1.4942673108695697,
+   "fits": true
+  },
+  {
+   "max_support": 16,
+   "status": "ok",
+   "peak_allocated_gb": 3.9776511192321777,
+   "seconds_per_episode": 0.8697378262877464,
+   "fits": true
+  }
+ ],
+ "chosen_max_support": 64,
+ "arms": [
+  "fsdiff",
+  "dcama",
+  "memory",
+  "panet",
+  "alpnet",
+  "tasktoken",
+  "universeg",
+  "none"
+ ],
+ "timing": {
+  "max_support": 64,
+  "train_s_per_episode": 2.05,
+  "val_pairs": 1225,
+  "val_cache_pairs": 1200,
+  "val_first_extract_s": 230,
+  "validation_s_per_epoch": 528,
+  "epoch_hours": 1.29,
+  "epochs": 30,
+  "projected_hours": 38.6,
+  "budget_hours": 24,
+  "epochs_within_budget": 18
+ },
+ "parameters": {
+  "fsdiff": 2980711,
+  "dcama": 2513190,
+  "memory": 2717574,
+  "panet": 2362375,
+  "alpnet": 2362375,
+  "tasktoken": 2576838,
+  "universeg": 2767974,
+  "none": 2352486
+ },
+ "identity": {
+  "code_sha256": {
+   "training/train_few_shot.py": "4eb15c31cbacf78684c7cfc8b6f8c5e0196c1c32f72eaa219f6fc9e4b89778bb",
+   "models/few_shot_head.py": "fd65e281b41501f6aea2f871fb59aacdafa034949d401b1df9a298bc23b44950",
+   "datasets/episodes.py": "8680247113e8b42838457e2f64f667b255de2c84702a6b374ef03945116dbe02",
+   "losses/few_shot_losses.py": "53af41d1fa49e66aa8f8d3f14ff2f8ce688ce175480e9869eaf1085e2d0ac10c",
+   "evaluation/few_shot_eval.py": "d06f2b3ec1a54e560ec98810170d1a952654c60c381db7e036cf85a69c28c172",
+   "evaluation/few_shot_manifests.py": "1857a82e15ebc9d47bfc8c83582439db79c1e40f709d49f29af9d0968664c81f"
+  },
+  "corpus_manifest_sha256": "568585339a2bd0a38e85fcd2a267fed2e9aa13fa2220d589cebdfa1878540d73",
+  "corpus_scenes": 29552,
+  "corpus_tiers": [
+   "T1",
+   "T2"
+  ],
+  "val_manifest_sha256": "2d3087ccf2f3758854f350244634ffff9a85f05279ea218dd3452132d59e4da2",
+  "config_hash": "7d19929d3dfa210c910c5247bad5a2c4d661dd8f14d467bf8f866a36fb33f70a"
+ },
+ "bf16_min_token_cosine": 0.9998753666877747
+}
