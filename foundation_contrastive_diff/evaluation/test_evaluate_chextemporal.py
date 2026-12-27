@@ -220,6 +220,45 @@ class ChexTemporalEvaluationTests(unittest.TestCase):
         with self.assertRaises(SystemExit):  # panels would show X-rays: never inside the repository
             gold.main(["--audit", str(self.audit), "--images", "x", "--heads", "x=y:z", "--output",
                        str(self.root / "out2"), "--panels", "2", "--panels_dir", str(Path(gold.__file__).parent)])
+        # Best panels: a short run of the both-directions task rebuilds the full run's example set 0, then redraws
+        # the best rows only; panels.json gives every map's F1 and pixel Dice.
+        items = gold.build_items(gold.read_examples(self.audit), gold.load_located(self.root / "images.jsonl",
+                                                                                  {"chexpert"}))
+        full = gold.build_manifest(items, n_values=(1, 2), draws=2, control_n=2, seed=20261217)["entries"]
+        short = gold.build_manifest(items, n_values=(2,), draws=1, control_n=0, seed=20261217)["entries"]
+        self.assertEqual([entry for entry in short if entry["mission"] == "main"],
+                         [entry for entry in full if entry["mission"] == "main" and entry["n"] == 2
+                          and entry["draw"] == 0 and entry["control"] == "none"])
+        best = self.root / "panels_best"
+        with patch.object(gold, "evaluate_few_shot_specs", return_value=({}, dict(rotation_k=3, flip_horizontal=True),
+                                                                         {})), \
+                patch.object(evaluate_few_shot, "make_extractor", return_value=FakeExtractor()), \
+                patch.object(evaluate_few_shot, "predictors_for", return_value=(predictors, {})):
+            gold.main(["--audit", str(self.audit), "--images", str(self.root / "images.jsonl"), "--heads", "x=y:z",
+                       "--output", str(self.root / "best_out"), "--n_values", "2", "--draws", "1", "--control_n", "0",
+                       "--primary", "copy", "--primary_n", "2", "--bootstrap", "20", "--workers", "0", "--missions",
+                       "main", "--panels", "3", "--panels_pick", "best", "--panels_dir", str(best), "--device", "cpu"])
+        written = json.loads((best / "panels.json").read_text())
+        self.assertEqual(len(written), 3)
+        self.assertEqual(sorted(entry["file"] for entry in written), sorted(path.name for path in best.glob("*.png")))
+        self.assertEqual({(score["name"], score["n"]) for score in written[0]["maps"]}, {("copy", 2), ("zero", 0)})
+        self.assertTrue(all(0 <= score["dice"] <= 1 for entry in written for score in entry["maps"]))
+        self.assertEqual(len({(entry["finding"], entry["progression"]) for entry in written}), 3)  # one per group first
+
+    def test_best_panel_rows_ranks_within_groups(self):
+        def record(row, finding, progression, regions, pixels, **changes):
+            return dict(dict(predictor="a", mission="main", control="none", n=4, draw=0, subset="original", row=row,
+                             finding=finding, progression=progression, region_terms=regions, pixel_terms=pixels),
+                        **changes)
+
+        records = [record("r1", "effusion", "New", [1, 1, 0, 0], [0, 10, 10]),  # F1 0
+                   record("r2", "effusion", "New", [1, 1, 1, 1], [5, 10, 10]),  # F1 1, Dice 0.5
+                   record("r3", "effusion", "New", [1, 1, 1, 1], [9, 10, 10]),  # F1 1, Dice 0.9
+                   record("r4", "pneumonia", "Worse", [2, 1, 1, 1], [1, 10, 10]),  # F1 2/3
+                   record("r5", "pneumonia", "Worse", [1, 1, 1, 1], [9, 10, 10], n=2),  # other n: ignored
+                   record("r6", "pneumonia", "Worse", [1, 1, 1, 1], [9, 10, 10], draw=1)]  # other draw: ignored
+        self.assertEqual(gold.best_panel_rows(records, "a", 4, 3), ["r3", "r4", "r2"])
+        self.assertEqual(gold.best_panel_rows(records, "a", 4, 1), ["r3"])
 
 
 if __name__ == "__main__":

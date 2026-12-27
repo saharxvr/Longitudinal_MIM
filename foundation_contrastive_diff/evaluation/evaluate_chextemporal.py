@@ -747,6 +747,7 @@ def write_panels(panels, items, rows_by_id, source, folder, thresholds=None):
 
     thresholds = thresholds or {}
     folder.mkdir(parents=True, exist_ok=True)
+    written = []
     for number, (row_id, maps) in enumerate(sorted(panels.items()), 1):
         row = rows_by_id[row_id]
         item = items[row["item"]]
@@ -765,11 +766,12 @@ def write_panels(panels, items, rows_by_id, source, folder, thresholds=None):
         for box in row["boxes"]:
             axes[1].add_patch(Rectangle((box["x1"], box["y1"]), box["x2"] - box["x1"], box["y2"] - box["y1"],
                                         fill=False, edgecolor="lime", linewidth=1.2))
+        scores = []
         for axis, ((name, n), canvas) in zip(axes[2:], sorted(maps.items())):
             canvas = np.asarray(canvas, np.float32)
             threshold = thresholds.get(name, 0.5)
             evidence = np.maximum(row["sign"] * canvas, 0.0)
-            region_terms, _ = region_counts(evidence, reference, threshold)
+            region_terms, pixel_terms = region_counts(evidence, reference, threshold)
             auroc = grounding_metrics(evidence, reference)["pixel_auroc"]
             scored = masks_for(evidence, f"components_{CC_CUTOFF}", threshold)[0]
             axis.imshow(images[1], cmap="gray")
@@ -780,6 +782,8 @@ def write_panels(panels, items, rows_by_id, source, folder, thresholds=None):
                 axis.add_patch(Rectangle((box["x1"], box["y1"]), box["x2"] - box["x1"], box["y2"] - box["y1"],
                                          fill=False, edgecolor="lime", linewidth=1.0))
             f1 = float(_region_f1(np.asarray(region_terms, np.float64)))
+            scores.append(dict(name=name, n=n, threshold=threshold, f1=f1, auroc=float(auroc),
+                               dice=float(_pixel_dice(np.asarray(pixel_terms, np.float64)))))
             axis.set_title(f"{name} n={n}" if n else name, fontsize=8)
             axis.set_xlabel(f"F1 {f1:.2f}, AUROC {auroc:.2f} (threshold {threshold:g})", fontsize=7)
             axis.set_xticks([])
@@ -790,8 +794,12 @@ def write_panels(panels, items, rows_by_id, source, folder, thresholds=None):
                         f"{row['subset']} | red = appeared / worse, blue = improved; yellow = scored regions of the "
                         "row's direction; lime = expert boxes", fontsize=9)
         figure.tight_layout()
-        figure.savefig(folder / f"{number:02d}_{row['finding'].replace(' ', '-')}_{row['progression']}.png", dpi=90)
+        file_name = f"{number:02d}_{row['finding'].replace(' ', '-')}_{row['progression']}.png"
+        figure.savefig(folder / file_name, dpi=90)
         plt.close(figure)
+        written.append(dict(file=file_name, finding=row["finding"], progression=row["progression"], sign=row["sign"],
+                            subset=row["subset"], maps=scores))
+    (folder / "panels.json").write_text(json.dumps(written, indent=1) + "\n", encoding="utf-8")
 
 
 def write_index(summary, output, provenance):
@@ -925,6 +933,38 @@ def panel_selection(items, count, seed):
     return chosen
 
 
+def best_panel_rows(records, primary, n, count):
+    """Rows where `primary` with n supports scores best (both-directions mission, example set 0, original order):
+    the best row of every (finding, progression) first, by our F1 then pixel Dice, groups with the best rows first."""
+    groups = defaultdict(list)
+    for record in records:
+        if (record["predictor"] == primary and record["mission"] == "main" and record["control"] == "none"
+                and record["n"] == n and record["draw"] == 0 and record["subset"] == "original"
+                and record.get("region_terms") is not None):
+            f1 = float(_region_f1(np.asarray(record["region_terms"], np.float64)))
+            dice = float(_pixel_dice(np.asarray(record["pixel_terms"], np.float64)))
+            groups[(record["finding"], record["progression"])].append((-f1, -dice, record["row"]))
+    for ranked in groups.values():
+        ranked.sort()
+    order = sorted(groups, key=lambda key: (groups[key][0], key))
+    chosen = []
+    while len(chosen) < count and any(groups.values()):
+        for key in order:
+            if groups[key] and len(chosen) < count:
+                chosen.append(groups[key].pop(0)[2])
+    return chosen
+
+
+def panel_pass(manifest, items, rows, n):
+    """The manifest and items that redraw only the chosen rows' maps: their pairs' both-directions example set 0
+    with n supports (the support sets of the full run) and the support-free maps of those pairs."""
+    keep = {key for key, item in items.items() if any(row["id"] in rows for row in item["rows"])}
+    entries = [dict(entry, queries=[key for key in entry["queries"] if key in keep]) for entry in manifest["entries"]
+               if entry["mission"] == "main" and entry["control"] == "none" and entry["n"] == n
+               and entry["draw"] == 0 and keep & set(entry["queries"])]
+    return dict(manifest, entries=entries), {key: items[key] for key in sorted(keep)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--audit", required=True)
@@ -945,6 +985,10 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--panels", type=int, default=0, help="Example panels (CheXpert images) of this many rows")
     parser.add_argument("--panels_dir", help="Folder outside the repository for the panels")
+    parser.add_argument("--panels_pick", default="spread", choices=("spread", "best"),
+                        help="spread: rows over findings and progressions, chosen before scoring; best: after "
+                             "scoring, the rows where --primary with --primary_n supports scores best (one per finding "
+                             "and progression first), redrawn in a second, small pass")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--precision", default="bf16", choices=("fp32", "bf16"))
     parser.add_argument("--chunk", type=int, default=32)
@@ -985,13 +1029,20 @@ def main(argv=None):
         manifest["meta"].update(missions=sorted(args.missions), sha256=few_shot_manifests.manifest_hash(manifest))
     source = GoldSource(everything, config["rotation_k"], config["flip_horizontal"])
     primary = args.primary or next(name for name, predictor in predictors.items() if predictor.uses_support)
-    panel_rows = panel_selection(items, args.panels, args.seed) if args.panels else ()
+    panel_rows = panel_selection(items, args.panels, args.seed) if args.panels and args.panels_pick == "spread" else ()
     print(f"[chextemporal] {len(items)} pair-findings, {len(pair_items)} pairs, {len(manifest['entries'])} support "
           f"sets, {len(predictors)} predictors", flush=True)
     scorer = RowScorer(args.workers)
     try:
         records, panels = run(manifest, everything, source, extractor, predictors, thresholds, scorer,
                               args.query_chunk, panel_rows, args.primary_n, args.missions)
+        if args.panels and args.panels_pick == "best":
+            panel_rows = best_panel_rows(records, primary, args.primary_n, args.panels)
+            print(f"[chextemporal] panels: the {len(panel_rows)} best rows of {primary} n={args.primary_n}",
+                  flush=True)
+            panel_manifest, panel_items = panel_pass(manifest, items, set(panel_rows), args.primary_n)
+            _, panels = run(panel_manifest, panel_items, source, extractor, predictors, thresholds, scorer,
+                            args.query_chunk, panel_rows, args.primary_n, ["main"])
     finally:
         scorer.close()
     rows = [row for item in items.values() for row in item["rows"]]
